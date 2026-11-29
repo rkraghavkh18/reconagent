@@ -106,6 +106,22 @@ To give Claude Code the tools, start it from this folder with the plugin loaded:
 claude --plugin-dir .
 ```
 
+## Run the engine in Docker
+
+The image holds the deterministic part only (`reconagent demo`, `run` and `score`): no AI
+runs in it and it does not include Claude Code. It is meant for pipelines that need the diff
+and the hints without an assistant.
+
+```bash
+docker build -t reconagent .
+docker run --rm -v "${PWD}:/data" reconagent demo
+docker run --rm -v "${PWD}:/data" reconagent run examples/customers/source.csv examples/customers/target.csv
+```
+
+Mount the folder with your files at `/data`; paths are read relative to it and job folders are
+written to `/data/.reconagent`. On Linux, add `--user "$(id -u):$(id -g)"` so files written to
+the mounted folder belong to you.
+
 ## Development
 
 ```bash

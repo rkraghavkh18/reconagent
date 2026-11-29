@@ -1,0 +1,25 @@
+# The Dockerfile copies only pyproject.toml, uv.lock, .python-version, README.md, LICENSE
+# and src/. Everything below is kept out of the build context.
+
+# Local environment, job state and secrets
+.venv
+.reconagent
+.env
+
+# Version control and CI
+.git
+.github
+
+# Caches and build output
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+dist
+
+# Data: demo output, eval results and DuckDB files
+examples
+evals/results
+**/*.duckdb
+**/*.duckdb.wal

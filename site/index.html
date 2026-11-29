@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ReconAgent</title>
+<meta name="description" content="ReconAgent is a Claude Code plugin that finds out why two versions of a dataset don't match, with SQL proof for every answer.">
+<link rel="canonical" href="https://rkraghavkh18.github.io/reconagent/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ReconAgent">
+<meta property="og:description" content="Find out why two versions of a dataset don't match, with SQL proof for every answer.">
+<meta property="og:url" content="https://rkraghavkh18.github.io/reconagent/">
+<meta property="og:image" content="https://rkraghavkh18.github.io/reconagent/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ReconAgent: find out why two versions of a dataset don't match, with SQL proof for every answer.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231d1d1f'/%3E%3Cg fill='%23f5f5f7'%3E%3Crect x='80' y='152' width='132' height='38' rx='19'/%3E%3Crect x='80' y='237' width='132' height='38' rx='19'/%3E%3Crect x='80' y='322' width='132' height='38' rx='19'/%3E%3Crect x='244' y='152' width='132' height='38' rx='19'/%3E%3Crect x='244' y='322' width='132' height='38' rx='19'/%3E%3C/g%3E%3Ccircle cx='340' cy='256' r='72' fill='%231d1d1f'/%3E%3Ccircle cx='340' cy='256' r='72' fill='none' stroke='%23f5f5f7' stroke-width='20'/%3E%3Cline x1='392' y1='308' x2='438' y2='354' stroke='%23f5f5f7' stroke-width='26' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-alt: #f5f5f7;
+    --card: #ffffff;
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --line: #d2d2d7;
+    --hair: rgba(0, 0, 0, 0.08);
+    --nav: rgba(255, 255, 255, 0.8);
+    --solid: #1d1d1f;
+    --on-solid: #ffffff;
+    --code: #f5f5f7;
+    --radius: 18px;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --bg-alt: #161617;
+      --card: #1d1d1f;
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --line: #424245;
+      --hair: rgba(255, 255, 255, 0.12);
+      --nav: rgba(22, 22, 23, 0.8);
+      --solid: #f5f5f7;
+      --on-solid: #1d1d1f;
+      --code: #1d1d1f;
+    }
+  }
+
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 68px; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+  @media (max-width: 480px) { .wrap { padding: 0 16px; } }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  .skip {
+    position: absolute; left: 16px; top: -60px; z-index: 30;
+    background: var(--solid); color: var(--on-solid);
+    padding: 10px 16px; border-radius: 10px; text-decoration: none;
+  }
+  .skip:focus { top: 8px; }
+
+  /* Navigation */
+  .nav {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--nav);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--hair);
+  }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 17px; text-decoration: none; }
+  .brand svg { width: 24px; height: 24px; flex: none; }
+  .nav ul { display: flex; align-items: center; gap: 22px; list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .nav ul a { color: var(--muted); text-decoration: none; }
+  .nav ul a:hover { color: var(--text); }
+  @media (max-width: 760px) { .nav .opt { display: none; } }
+
+  /* Hero */
+  .hero { text-align: center; padding: clamp(56px, 10vw, 112px) 0 clamp(72px, 11vw, 128px); }
+  .app-icon {
+    display: block; width: clamp(88px, 18vw, 128px); height: auto; margin: 0 auto 28px;
+    border-radius: 22.5%; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  }
+  @media (prefers-color-scheme: dark) { .app-icon { box-shadow: 0 0 0 1px var(--line); } }
+  .eyebrow { margin: 0 0 10px; font-size: clamp(17px, 2vw, 21px); font-weight: 600; color: var(--muted); letter-spacing: 0; }
+  h1 {
+    margin: 0 auto; max-width: 860px;
+    font-size: clamp(40px, 7vw, 72px); line-height: 1.05; letter-spacing: -0.025em; font-weight: 700;
+    text-wrap: balance;
+  }
+  .lead {
+    margin: 20px auto 0; max-width: 680px;
+    font-size: clamp(19px, 2.6vw, 28px); line-height: 1.3; color: var(--muted);
+    text-wrap: balance;
+  }
+  .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 24px; border-radius: 980px;
+    border: 1px solid var(--solid); font-size: 17px; text-decoration: none;
+  }
+  .btn.primary { background: var(--solid); color: var(--on-solid); }
+  .btn.secondary { color: var(--text); }
+  .btn:hover { text-decoration: none; opacity: 0.85; }
+  .fine { margin: 22px auto 0; max-width: 560px; font-size: 14px; color: var(--muted); text-wrap: balance; }
+
+  /* Sections */
+  section { padding: clamp(72px, 11vw, 128px) 0; }
+  .alt { background: var(--bg-alt); }
+  h2 {
+    margin: 0; max-width: 900px;
+    font-size: clamp(32px, 5vw, 56px); line-height: 1.08; letter-spacing: -0.022em; font-weight: 700;
+    text-wrap: balance;
+  }
+  .intro { margin: 22px 0 0; max-width: 720px; font-size: clamp(19px, 2.1vw, 21px); line-height: 1.45; color: var(--muted); }
+  .intro strong { color: var(--text); font-weight: 600; }
+  p { margin: 16px 0 0; }
+  .body { max-width: 720px; color: var(--muted); }
+  .body strong { color: var(--text); font-weight: 600; }
+
+  code {
+    font-family: var(--mono); font-size: 0.88em;
+    background: var(--code); padding: 0.1em 0.38em; border-radius: 6px;
+    overflow-wrap: anywhere;
+  }
+  .alt code { background: var(--card); }
+
+  /* Five steps */
+  .steps { list-style: none; margin: 48px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .steps li {
+    display: grid; grid-template-columns: 56px 1fr; column-gap: 20px;
+    padding: 28px 0; border-bottom: 1px solid var(--line);
+  }
+  .num { font-size: 28px; line-height: 1.2; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .steps h3 {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0;
+    font-size: clamp(21px, 2.4vw, 28px); line-height: 1.2; font-weight: 600; letter-spacing: -0.015em;
+  }
+  .steps p { grid-column: 2; margin: 8px 0 0; max-width: 680px; color: var(--muted); }
+  .tag {
+    display: inline-block; padding: 3px 11px; border-radius: 980px;
+    font-size: 13px; line-height: 1.4; font-weight: 600; letter-spacing: 0;
+    border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+  }
+  .tag.ai { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
+  .tag.you { border-color: var(--text); color: var(--text); }
+  @media (max-width: 480px) {
+    .steps li { grid-template-columns: 32px 1fr; column-gap: 12px; padding: 24px 0; }
+    .num { font-size: 21px; }
+  }
+
+  .callout {
+    margin-top: 40px; padding: clamp(22px, 3.5vw, 32px); border-radius: var(--radius);
+    background: var(--bg-alt);
+    font-size: clamp(19px, 2.2vw, 24px); line-height: 1.35; font-weight: 600; letter-spacing: -0.015em;
+  }
+  .callout span { display: block; margin-top: 8px; font-size: 17px; line-height: 1.5; font-weight: 400; color: var(--muted); letter-spacing: -0.01em; }
+
+  /* Demo stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 48px; }
+  .stat { background: var(--card); border-radius: var(--radius); padding: 24px; }
+  .stat b {
+    display: block; font-size: clamp(34px, 5vw, 48px); line-height: 1.05; letter-spacing: -0.025em;
+    font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .stat span { display: block; margin-top: 8px; font-size: 15px; line-height: 1.35; color: var(--muted); }
+  @media (max-width: 760px) {
+    .stats { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .stat { padding: 20px; }
+  }
+
+  /* Tables */
+  .table-card { margin-top: 16px; padding: 6px 24px; border-radius: var(--radius); background: var(--card); }
+  section:not(.alt) .table-card { background: var(--bg-alt); }
+  .table-card.spaced { margin-top: 40px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+  th, td { padding: 14px 16px 14px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th:last-child, td:last-child { padding-right: 0; }
+  th { font-size: 13px; font-weight: 600; color: var(--muted); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.yes { font-weight: 600; }
+  .table-note { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+
+  @media (max-width: 480px) {
+    .table-card { padding: 4px 16px; }
+    table { font-size: 14px; }
+    th, td { padding: 12px 10px 12px 0; }
+  }
+
+  /* Wide tables become one card per row on narrow screens */
+  @media (max-width: 760px) {
+    .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .stack, .stack tbody, .stack tr, .stack td { display: block; width: 100%; }
+    .stack tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .stack tbody tr:last-child { border-bottom: 0; }
+    .stack td { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border: 0; text-align: right; white-space: normal; }
+    .stack td::before { content: attr(data-label); color: var(--muted); text-align: left; flex: none; }
+    .stack td:first-child { display: block; padding-bottom: 8px; text-align: left; font-weight: 600; }
+    .stack td:first-child::before { content: none; }
+  }
+
+  .note {
+    margin-top: 24px; padding: 20px 24px; border-radius: var(--radius);
+    border: 1px solid var(--line); font-size: 15px; color: var(--muted);
+  }
+  .note strong { color: var(--text); }
+
+  /* Install */
+  .cmd {
+    display: flex; align-items: center; gap: 8px; margin-top: 36px;
+    padding: 6px 6px 6px 20px; border-radius: 14px;
+    background: var(--bg-alt); border: 1px solid var(--hair);
+  }
+  .cmd pre {
+    flex: 1; min-width: 0; margin: 0; padding: 14px 0;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    font-family: var(--mono); font-size: 15px; line-height: 1.4;
+  }
+  .copy {
+    flex: none; min-height: 36px; padding: 0 16px; border-radius: 980px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .copy[hidden] { display: none; }
+  .copy:hover { border-color: var(--text); }
+  .install-notes { margin-top: 28px; max-width: 720px; color: var(--muted); }
+  .install-notes p:first-child { margin-top: 0; }
+
+  .links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+  /* Footer */
+  footer { background: var(--bg-alt); border-top: 1px solid var(--hair); padding: 28px 0 44px; font-size: 13px; color: var(--muted); }
+  footer ul { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; margin: 0; padding: 0; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--text); text-decoration: underline; }
+  footer p { margin: 16px 0 0; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="ReconAgent, back to top">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <mask id="nav-lens"><rect width="512" height="512" fill="#fff"/><circle cx="340" cy="256" r="72" fill="#000"/></mask>
+          <clipPath id="nav-clip"><circle cx="340" cy="256" r="62"/></clipPath>
+        </defs>
+        <g fill="currentColor" mask="url(#nav-lens)">
+          <rect x="80" y="152" width="132" height="38" rx="19"/>
+          <rect x="80" y="237" width="132" height="38" rx="19"/>
+          <rect x="80" y="322" width="132" height="38" rx="19"/>
+          <rect x="244" y="152" width="132" height="38" rx="19"/>
+          <rect x="244" y="322" width="132" height="38" rx="19"/>
+        </g>
+        <rect x="244" y="237" width="84" height="38" rx="19" fill="currentColor" opacity="0.5" clip-path="url(#nav-clip)"/>
+        <circle cx="340" cy="256" r="72" fill="none" stroke="currentColor" stroke-width="24"/>
+        <line x1="392" y1="308" x2="438" y2="354" stroke="currentColor" stroke-width="30" stroke-linecap="round"/>
+      </svg>
+      ReconAgent
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li class="opt"><a href="#how">How it works</a></li>
+        <li class="opt"><a href="#demo">Demo</a></li>
+        <li class="opt"><a href="#evaluation">Evaluation</a></li>
+        <li class="opt"><a href="#security">Security</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="https://github.com/rkraghavkh18/reconagent">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <div class="hero" id="top">
+    <div class="wrap">
+      <svg class="app-icon" viewBox="0 0 512 512" role="img" aria-label="ReconAgent icon: two columns of rows, with a magnifying glass over the one row that differs">
+        <defs><clipPath id="hero-clip"><circle cx="340" cy="256" r="62"/></clipPath></defs>
+        <rect width="512" height="512" fill="#1d1d1f"/>
+        <g fill="#f5f5f7">
+          <rect x="80" y="152" width="132" height="38" rx="19"/>
+          <rect x="80" y="237" width="132" height="38" rx="19"/>
+          <rect x="80" y="322" width="132" height="38" rx="19"/>
+          <rect x="244" y="152" width="132" height="38" rx="19"/>
+          <rect x="244" y="322" width="132" height="38" rx="19"/>
+        </g>
+        <circle cx="340" cy="256" r="72" fill="#1d1d1f"/>
+        <rect x="244" y="237" width="84" height="38" rx="19" fill="#f5f5f7" opacity="0.5" clip-path="url(#hero-clip)"/>
+        <circle cx="340" cy="256" r="72" fill="none" stroke="#f5f5f7" stroke-width="20"/>
+        <line x1="392" y1="308" x2="438" y2="354" stroke="#f5f5f7" stroke-width="26" stroke-linecap="round"/>
+      </svg>
+      <p class="eyebrow">ReconAgent, a plugin for Claude Code</p>
+      <h1>Find out why two versions of a dataset don't match.</h1>
+      <p class="lead">With SQL proof for every answer.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#install">Install</a>
+        <a class="btn secondary" href="https://github.com/rkraghavkh18/reconagent">View on GitHub</a>
+      </div>
+      <p class="fine">Open source under the MIT License. No API key needed: the AI part runs inside your own Claude Code session.</p>
+    </div>
+  </div>
+
+  <section class="alt" id="problem" aria-labelledby="problem-title">
+    <div class="wrap">
+      <p class="eyebrow">The problem</p>
+      <h2 id="problem-title">Working out why thousands of rows differ is where the days go.</h2>
+      <p class="intro">
+        When data moves from one system to another, such as an SAP migration, a warehouse move or a
+        pipeline rewrite, someone has to prove it arrived intact. <strong>Comparing the two sides is
+        easy.</strong> Explaining every difference is the slow part. <strong>ReconAgent does that
+        part.</strong>
+      </p>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-title">SQL does the counting. The model does the reasoning. A verifier checks the model.</h2>
+
+      <ol class="steps">
+        <li>
+          <span class="num" aria-hidden="true">1</span>
+          <h3>Diff <span class="tag">No AI</span></h3>
+          <p>Both files are loaded into DuckDB as text, so <code>00123</code> and <code>31.12.2024</code>
+          stay exactly as they were. Every difference becomes one row in a <code>mismatches</code> table,
+          with hints from simple rules (&ldquo;trimming spaces makes 86 of these equal&rdquo;).</p>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">2</span>
+          <h3>Investigate <span class="tag ai">AI</span></h3>
+          <p>Claude groups the mismatches into causes and writes a SQL query that returns exactly the rows
+          each cause explains.</p>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">3</span>
+          <h3>Verify <span class="tag">No AI</span></h3>
+          <p>The server re-runs that query. A finding is saved only if the query is a single read-only
+          SELECT and returns exactly the number of rows claimed.</p>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">4</span>
+          <h3>Independent review <span class="tag ai">AI</span></h3>
+          <p>A separate reviewer checks each finding against quality dimensions (does the SQL test the
+          cause? is the fix safe?) and runs its own counter-check. It gets the claims and the evidence,
+          not the investigator's reasoning, and it has no tool for submitting findings.</p>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">5</span>
+          <h3>You decide <span class="tag you">You</span></h3>
+          <p>You accept or reject each finding. When the client supports it, the server asks you
+          directly instead of taking the assistant's word. The report and the SQL checks for the next
+          load only include what survived.</p>
+        </li>
+      </ol>
+
+      <div class="callout">
+        The model never produces a number on its own. Every count in the report comes from a query.
+        <span>Each finding in the report carries its evidence SQL, and the report re-runs that SQL before
+        showing the finding.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="demo" aria-labelledby="demo-title">
+    <div class="wrap">
+      <p class="eyebrow">The demo</p>
+      <h2 id="demo-title">2,000 customers, with problems planted on purpose.</h2>
+      <p class="intro">ReconAgent ships with demo data, so you can see a full result before you point it at your own files.</p>
+
+      <div class="stats">
+        <div class="stat"><b>3,755</b><span>mismatches</span></div>
+        <div class="stat"><b>1,402</b><span>come from real data problems</span></div>
+        <div class="stat"><b>2,353</b><span>are cosmetic</span></div>
+        <div class="stat"><b>0</b><span>are not explained yet</span></div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <caption class="sr-only">Causes found in the demo data</caption>
+          <thead>
+            <tr><th scope="col">Cause</th><th scope="col" class="n">Mismatches</th><th scope="col">Real problem?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Dates exported as DD.MM.YYYY, stored as YYYY-MM-DD</td><td class="n">1,978</td><td>No, format only</td></tr>
+            <tr><td>Emails cut off at 30 characters</td><td class="n">717</td><td class="yes">Yes</td></tr>
+            <tr><td>Postal codes lost their leading zeros</td><td class="n">654</td><td class="yes">Yes</td></tr>
+            <tr><td>Credit limits rounded from 3 decimals to 2</td><td class="n">289</td><td>Judgement call</td></tr>
+            <tr><td>Trailing spaces in names trimmed</td><td class="n">86</td><td>No</td></tr>
+            <tr><td>Customers with status BLOCKED never loaded</td><td class="n">14</td><td class="yes">Yes</td></tr>
+            <tr><td>Customers loaded twice</td><td class="n">8</td><td class="yes">Yes</td></tr>
+            <tr><td>Cities changed to a different city</td><td class="n">6</td><td class="yes">Yes</td></tr>
+            <tr><td>Test customers that exist only in the target</td><td class="n">3</td><td class="yes">Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">These figures come from the test suite's reference findings. Agent results are
+      measured separately, in the evaluation below.</p>
+    </div>
+  </section>
+
+  <section id="evaluation" aria-labelledby="eval-title">
+    <div class="wrap">
+      <p class="eyebrow">Evaluation</p>
+      <h2 id="eval-title">Scored against known answers, not an AI judge.</h2>
+      <p class="intro">
+        Because the problems in the demo data are planted, every run can be scored exactly: which planted
+        problems were found, by which finding, with what recall and precision. <code>evals/live_eval.py</code>
+        runs the real plugin in headless Claude Code with the instruction a user would give, then scores
+        the job it produced.
+      </p>
+
+      <div class="table-card spaced">
+        <table class="stack">
+          <caption class="sr-only">Live evaluation runs of the plugin</caption>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Problems found</th>
+              <th scope="col">Precision</th>
+              <th scope="col">Mismatches explained</th>
+              <th scope="col">Mapping</th>
+              <th scope="col" class="n">Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Customers, 2,000 rows</td>
+              <td data-label="Problems found">9 / 9</td>
+              <td data-label="Precision">100%</td>
+              <td data-label="Mismatches explained">100%</td>
+              <td data-label="Mapping">8 / 8 pairs</td>
+              <td data-label="Cost" class="n">$4.86</td>
+            </tr>
+            <tr>
+              <td>Customers, 1,000 rows, other seed</td>
+              <td data-label="Problems found">9 / 9</td>
+              <td data-label="Precision">100%</td>
+              <td data-label="Mismatches explained">100%</td>
+              <td data-label="Mapping">8 / 8 pairs</td>
+              <td data-label="Cost" class="n">$4.59</td>
+            </tr>
+            <tr>
+              <td>Sales orders, 2,000 rows (unseen family)</td>
+              <td data-label="Problems found">8 / 8</td>
+              <td data-label="Precision">100%</td>
+              <td data-label="Mismatches explained">100%</td>
+              <td data-label="Mapping">9 / 9 pairs, composite key</td>
+              <td data-label="Cost" class="n">$3.88</td>
+            </tr>
+            <tr>
+              <td>Sales orders again, after the security hardening</td>
+              <td data-label="Problems found">8 / 8</td>
+              <td data-label="Precision">100%</td>
+              <td data-label="Mismatches explained">100%</td>
+              <td data-label="Mapping">9 / 9 pairs, composite key</td>
+              <td data-label="Cost" class="n">$3.91</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <strong>Read these numbers for what they are.</strong> Every run was measured on demo data with
+        problems planted on purpose, where the right answers are known in advance. They show that the
+        plugin finds known problems in these datasets. They are not a measurement on real-world data.
+      </div>
+
+      <div class="body">
+        <p>The sales orders family was written after the prompts, to check they were not tuned to one
+        dataset. Its first run found <strong>7 of 8</strong>: a two-column swap was explained correctly but
+        split into two findings, one per column. That led to a deterministic cross-column hint and a new
+        review dimension, and the next run found 8 of 8. In every run the agent left the final accept or
+        reject decisions to the user, as instructed.</p>
+        <p>Raw numbers for every run, including the 7 of 8:
+        <a href="https://github.com/rkraghavkh18/reconagent/blob/main/evals/live_results.json">evals/live_results.json</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="security" aria-labelledby="security-title">
+    <div class="wrap">
+      <p class="eyebrow">Security</p>
+      <h2 id="security-title">The server does not trust the model.</h2>
+      <p class="intro">
+        The model that drives the tools can be steered by the data it reads. So agent SQL is checked on
+        DuckDB's parse tree and runs read-only with file access off, inputs must sit inside the project
+        folder, job files can only change through the verifier, and reports re-verify every finding before
+        showing it. An adversarial review reproduced 25 issues against an earlier version; each is fixed
+        with a regression test.
+      </p>
+      <p class="body"><a href="https://github.com/rkraghavkh18/reconagent/blob/main/docs/ARCHITECTURE.md#security">Security details and known limits</a></p>
+    </div>
+  </section>
+
+  <section id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <p class="eyebrow">Install</p>
+      <h2 id="install-title">Get started.</h2>
+
+      <div class="cmd">
+        <pre id="install-cmd">claude plugin install reconagent --marketplace rkraghavkh18/reconagent</pre>
+        <button class="copy" type="button" data-copy="install-cmd" hidden>Copy</button>
+      </div>
+
+      <div class="install-notes">
+        <p>Or inside Claude Code: <code>/plugin marketplace add rkraghavkh18/reconagent</code>, then
+        <code>/plugin install reconagent@reconagent</code>.</p>
+        <p>Needs <a href="https://docs.astral.sh/uv/">uv</a> on your PATH. Then ask Claude Code to
+        &ldquo;reconcile source.csv against target.csv&rdquo;, or run <code>/reconagent:recon</code>.</p>
+      </div>
+
+      <div class="links">
+        <a class="btn primary" href="https://github.com/rkraghavkh18/reconagent">View on GitHub</a>
+        <a class="btn secondary" href="https://github.com/rkraghavkh18/reconagent#try-it-from-a-clone">Try it from a clone</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <ul>
+      <li><a href="https://github.com/rkraghavkh18/reconagent">GitHub</a></li>
+      <li><a href="https://github.com/rkraghavkh18/reconagent#readme">README</a></li>
+      <li><a href="https://github.com/rkraghavkh18/reconagent/blob/main/docs/ARCHITECTURE.md">Architecture</a></li>
+      <li><a href="https://github.com/rkraghavkh18/reconagent/blob/main/evals/live_results.json">Evaluation data</a></li>
+      <li><a href="https://github.com/rkraghavkh18/reconagent/blob/main/LEARNING.md">Learning notes</a></li>
+      <li><a href="https://github.com/rkraghavkh18/reconagent/blob/main/LICENSE">MIT License</a></li>
+    </ul>
+    <p>ReconAgent by Raghav Khandelwal.</p>
+  </div>
+</footer>
+
+<script>
+  // Copy button for the install command. Without clipboard access the button stays hidden.
+  (function () {
+    if (!navigator.clipboard || !window.isSecureContext) return;
+    var buttons = document.querySelectorAll("[data-copy]");
+    for (var i = 0; i < buttons.length; i++) {
+      (function (btn) {
+        btn.hidden = false;
+        btn.addEventListener("click", function () {
+          var text = document.getElementById(btn.getAttribute("data-copy")).textContent;
+          navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = "Copied";
+            setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+          }, function () {
+            btn.textContent = "Copy failed";
+          });
+        });
+      })(buttons[i]);
+    }
+  })();
+</script>
+</body>
+</html>
