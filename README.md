@@ -50,18 +50,20 @@ planted problems were found, by which finding, with what recall and precision. N
 is involved in these numbers. `evals/live_eval.py` runs the real plugin in headless Claude
 Code with the instruction a user would give, then scores the job it produced.
 
-| Data | Problems found | Precision | Mismatches explained | Mapping | Cost |
-|---|---|---|---|---|---|
-| Customers, 2,000 rows | 9 / 9 | 100% | 100% | 8 / 8 pairs | $4.86 |
-| Customers, 1,000 rows, other seed | 9 / 9 | 100% | 100% | 8 / 8 pairs | $4.59 |
-| Sales orders, 2,000 rows (unseen family) | 8 / 8 | 100% | 100% | 9 / 9 pairs, composite key | $3.88 |
-| Sales orders again, after the security hardening | 8 / 8 | 100% | 100% | 9 / 9 pairs, composite key | $3.91 |
+On the current code (after both rounds of security fixes):
 
+| Data | Problems found | Precision | Mismatches explained | Real vs cosmetic | Mapping | Cost |
+|---|---|---|---|---|---|---|
+| Customers, 2,000 rows | 9 / 9 | 100% | 100% | 8 / 8 | 8 / 8 pairs | $5.03 |
+| Sales orders, 2,000 rows (unseen family) | 8 / 8 | 100% | 100% | 7 / 7 | 9 / 9 pairs, composite key | $3.81 |
+
+Earlier versions scored the same on these datasets and on a second customers seed (9 of 9).
 The orders family was written after the prompts, to check they were not tuned to one
 dataset. Its first run found 7 of 8: a two-column swap was explained correctly but split into
 two findings, one per column. That led to a deterministic cross-column hint and a new review
-dimension (`whole_cause`); the next run found 8 of 8. In every run the agent left the final
-accept/reject decisions to the user, as instructed. Raw numbers: [evals/live_results.json](evals/live_results.json).
+dimension (`whole_cause`); every run since has found 8 of 8. In every run the agent left the
+final accept/reject decisions to the user, as instructed. All seven runs, with per-problem
+recall and precision: [evals/live_results.json](evals/live_results.json).
 
 `evals/cases/` also holds a `claude plugin eval` suite that compares Claude Code with and
 without the plugin on the same task.
@@ -72,8 +74,9 @@ The model that drives the tools can be steered by the data it reads, so the serv
 trust it. Agent SQL is checked on DuckDB's parse tree and runs read-only with file access
 off; inputs must sit inside the project folder; job files can only change through the
 verifier; reports re-verify every finding before showing it; and decisions are confirmed by
-the user directly when the client supports it. An adversarial review reproduced 25 issues
-against an earlier version; each is fixed with a regression test. Details:
+the user directly when the client supports it. Two rounds of adversarial review (each
+finding reproduced against the real code before it counted) found 25 issues and then 6
+bypasses of the first fixes; each fix has a regression test. Details:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#security).
 
 ## Install
