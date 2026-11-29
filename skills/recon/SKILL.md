@@ -38,7 +38,10 @@ Call `run_diff`. Note the counts by kind, the per-column hints and the group hin
 ### 4. Investigate
 Make one work item per column with value mismatches and one per row-level kind with a
 non-zero count (missing_in_target, extra_in_target, duplicate_key_source,
-duplicate_key_target). Delegate them to the `recon-investigator` agent:
+duplicate_key_target). If `cross_column_hints` shows a source column's values arriving in
+another target column (two columns swapped, say), that is one cause across both columns:
+put both columns in the same work item and say so, so it becomes one finding, not two.
+Delegate the work items to the `recon-investigator` agent:
 - give each investigator the job id, its work items, and the hints for them, copied from
   the diff summary;
 - use up to four investigators in parallel, splitting work items so each gets a similar

@@ -88,3 +88,21 @@ def test_perfect_agent_scores_full_marks(
     result = score(Job(job_id, root), truth)
     assert result.defects_found == result.defects_total
     assert result.category_accuracy == 1.0
+
+
+def test_cross_column_hint_flags_the_swap(tmp_path: Path, orders: tuple[Path, Path, Truth]) -> None:
+    truth = orders[2]
+    job_id, root = _prepare(tmp_path, orders, truth.mapping.keys)
+    meta = Job(job_id, root).load()
+    assert meta.diff is not None
+    swapped_rows = (
+        len(next(d for d in truth.defects if d.name == "quantity_value_swap").mismatch_ids) // 2
+    )
+    hints = {
+        (h.source_column, h.found_in_target_column): h.rows for h in meta.diff.cross_column_hints
+    }
+    # Quantity landed in net_value on every swapped row. The other direction misses yen rows,
+    # where the swapped value had also been divided by 100, so it may be lower.
+    assert hints[("MENGE", "net_value")] == swapped_rows
+    assert 0 < hints.get(("NETWR", "quantity"), 0) <= swapped_rows
+    assert set(hints) <= {("MENGE", "net_value"), ("NETWR", "quantity")}

@@ -88,3 +88,9 @@ def test_old_job_files_still_load() -> None:
     }
     k = KeyCandidate.model_validate(old)
     assert [(c.source, c.target) for c in k.columns] == [("KUNNR", "customer_id")]
+
+
+def test_no_cross_column_hints_without_a_swap(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, _ = ready_job
+    meta = Job(job_id, root).load()
+    assert meta.diff is not None and meta.diff.cross_column_hints == []

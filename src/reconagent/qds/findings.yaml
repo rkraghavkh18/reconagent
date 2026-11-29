@@ -41,6 +41,15 @@ dimensions:
       The impact names the process or report affected and how many records. The fix names
       the step to change and would not damage correct records.
     fail_if: The impact is generic, or the fix is so broad it could break good data.
+  - id: whole_cause
+    question: Does the finding cover everything its cause produced?
+    check: >
+      Look for the same records showing a related difference in another column or kind (for
+      example two columns swapped shows up in both columns). The evidence includes those
+      mismatch_ids too, or the finding says exactly where they are counted.
+    fail_if: >
+      Part of the same cause is split into another finding without explanation, or related
+      mismatches on the same records are ignored.
   - id: no_overreach
     question: Does the finding claim only what its evidence covers?
     check: >

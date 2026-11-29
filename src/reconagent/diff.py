@@ -17,7 +17,15 @@ from __future__ import annotations
 
 import duckdb
 
-from .models import ColumnDiff, ColumnPair, DiffSummary, ExamplePair, GroupHint, Mapping
+from .models import (
+    ColumnDiff,
+    ColumnPair,
+    CrossColumnHint,
+    DiffSummary,
+    ExamplePair,
+    GroupHint,
+    Mapping,
+)
 from .sql import date_formats_sql, one, qi, ql
 
 KINDS = [
@@ -154,6 +162,9 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
         total_mismatches=sum(by_kind.values()),
         by_kind=by_kind,
         columns=[c for c in columns if c.mismatches > 0],
+        cross_column_hints=_cross_column_hints(
+            con, [p for p, c in zip(compare, columns, strict=True) if c.mismatches > 0]
+        ),
         group_hints=group_hints,
         key_normalization_matches=_key_normalization_matches(con),
         tables=TABLES_NOTE,
@@ -274,6 +285,51 @@ def _group_hints(
                         rows_in_group_with_value=int(in_group),
                         rows_in_group=group_total,
                         all_rows_with_value=int(total),
+                    )
+                )
+    return hints
+
+
+CROSS_COLUMN_MAX = 15
+
+
+def _cross_column_hints(
+    con: duckdb.DuckDBPyConnection, pairs: list[ColumnPair]
+) -> list[CrossColumnHint]:
+    """For each pair of mismatching columns A and B: on how many records where both differ
+    did the source value of A arrive in target column B? Two columns swapped shows up in
+    both directions. Per-column investigation would otherwise split it into two findings."""
+    hints: list[CrossColumnHint] = []
+    pairs = pairs[:CROSS_COLUMN_MAX]
+    for a in pairs:
+        for b in pairs:
+            if a.source == b.source:
+                continue
+            sa, tb = f"s.{qi(a.source)}", f"t.{qi(b.target)}"
+            rows = int(
+                one(
+                    con,
+                    f"""
+                    SELECT count(*)
+                    FROM (SELECT record_key FROM mismatches
+                          WHERE kind = 'value_mismatch' AND source_column = {ql(a.source)}) ma
+                    JOIN (SELECT record_key FROM mismatches
+                          WHERE kind = 'value_mismatch' AND source_column = {ql(b.source)}) mb
+                      ON ma.record_key = mb.record_key
+                    JOIN src_keyed s ON s._key = ma.record_key
+                    JOIN tgt_keyed t ON t._key = ma.record_key
+                    WHERE trim({tb}) = trim({sa})
+                       OR TRY_CAST(trim({tb}) AS DOUBLE) = TRY_CAST(trim({sa}) AS DOUBLE)
+                    """,
+                )[0]
+            )
+            if rows >= 2:
+                hints.append(
+                    CrossColumnHint(
+                        source_column=a.source,
+                        found_in_target_column=b.target,
+                        instead_of_target_column=a.target,
+                        rows=rows,
                     )
                 )
     return hints

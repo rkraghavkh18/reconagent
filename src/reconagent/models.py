@@ -133,6 +133,16 @@ class GroupHint(BaseModel):
     all_rows_with_value: int
 
 
+class CrossColumnHint(BaseModel):
+    """Records where a source column's value shows up in a different target column, such as
+    two columns swapped. One cause across two columns, so it belongs in one finding."""
+
+    source_column: str
+    found_in_target_column: str
+    instead_of_target_column: str
+    rows: int
+
+
 class DiffSummary(BaseModel):
     source_rows: int
     target_rows: int
@@ -143,6 +153,7 @@ class DiffSummary(BaseModel):
     by_kind: dict[str, int]
     columns: list[ColumnDiff]
     group_hints: list[GroupHint]
+    cross_column_hints: list[CrossColumnHint] = Field(default_factory=list)
     key_normalization_matches: int = Field(
         description="Missing keys that match an extra key after trimming, lowercasing "
         "and dropping leading zeros"
