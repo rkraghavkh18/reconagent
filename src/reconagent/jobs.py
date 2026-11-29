@@ -10,12 +10,19 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
 from .models import JobMeta
 
 _JOB_ID = re.compile(r"^[a-z0-9][a-z0-9-]{3,63}$")
+
+# One lock per job folder. The MCP server may run tool calls in parallel (for example two
+# investigator subagents submitting findings at once). Without this, both could load
+# job.json, each append a finding, and the second save would silently drop the first.
+_LOCKS: dict[str, threading.RLock] = {}
+_LOCKS_GUARD = threading.Lock()
 
 
 def workspace() -> Path:
@@ -44,6 +51,12 @@ class Job:
         job = cls(f"{slug}-{secrets.token_hex(3)}", root)
         job.dir.mkdir(parents=True, exist_ok=False)
         return job
+
+    @property
+    def lock(self) -> threading.RLock:
+        key = str(self.dir.resolve())
+        with _LOCKS_GUARD:
+            return _LOCKS.setdefault(key, threading.RLock())
 
     @property
     def db_path(self) -> Path:

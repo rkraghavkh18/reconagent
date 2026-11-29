@@ -139,3 +139,23 @@ def test_report_is_written(ready_job: tuple[str, Path, Truth]) -> None:
     checks = Path(paths.checks_sql).read_text("utf-8")
     assert "duplicate_key_target" in checks  # real issues get a check
     assert "ERDAT" not in checks  # cosmetic ones do not
+
+
+def test_parallel_submissions_are_all_saved(ready_job: tuple[str, Path, Truth]) -> None:
+    """Investigators may submit at the same moment; no finding may be lost or share an id."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    job_id, root, truth = ready_job
+    with ThreadPoolExecutor(max_workers=len(truth.defects)) as pool:
+        results = list(
+            pool.map(
+                lambda d: engine.submit(
+                    job_id, oracle_finding(d.name, len(d.mismatch_ids)), root=root
+                ),
+                truth.defects,
+            )
+        )
+    assert all(r.verified for r in results)
+    saved = engine.findings(job_id, root=root).findings
+    assert len(saved) == len(truth.defects)
+    assert len({f.finding_id for f in saved}) == len(saved)

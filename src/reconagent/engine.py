@@ -88,49 +88,52 @@ def set_mapping(
     root: Path | None = None,
 ) -> Mapping:
     job = Job(job_id, root)
-    meta = job.load()
-    key_set = {(k.source, k.target) for k in keys}
-    if compare is None:
-        compare = [
-            ColumnPair(source=p.source, target=p.target)
-            for p in meta.suggestion.pairs
-            if (p.source, p.target) not in key_set
-        ]
-    mapping = Mapping(keys=keys, compare=compare)
-    check_columns(mapping, meta.source.columns, meta.target.columns)
-    meta.mapping = mapping
-    meta.diff = None
-    meta.findings = []  # findings belong to one mapping; a new mapping starts fresh
-    job.save(meta)
-    return mapping
+    with job.lock:
+        meta = job.load()
+        key_set = {(k.source, k.target) for k in keys}
+        if compare is None:
+            compare = [
+                ColumnPair(source=p.source, target=p.target)
+                for p in meta.suggestion.pairs
+                if (p.source, p.target) not in key_set
+            ]
+        mapping = Mapping(keys=keys, compare=compare)
+        check_columns(mapping, meta.source.columns, meta.target.columns)
+        meta.mapping = mapping
+        meta.diff = None
+        meta.findings = []  # findings belong to one mapping; a new mapping starts fresh
+        job.save(meta)
+        return mapping
 
 
 def diff(job_id: str, root: Path | None = None) -> DiffSummary:
     job = Job(job_id, root)
-    meta = job.load()
-    if meta.mapping is None:
-        raise ValueError("Set the mapping first with set_mapping.")
-    con = duckdb.connect(str(job.db_path))
-    try:
-        summary = run_diff(con, meta.mapping)
-    finally:
-        con.close()
-    meta.diff = summary
-    meta.findings = []
-    job.save(meta)
-    return summary
+    with job.lock:
+        meta = job.load()
+        if meta.mapping is None:
+            raise ValueError("Set the mapping first with set_mapping.")
+        con = duckdb.connect(str(job.db_path))
+        try:
+            summary = run_diff(con, meta.mapping)
+        finally:
+            con.close()
+        meta.diff = summary
+        meta.findings = []
+        job.save(meta)
+        return summary
 
 
 def profile(
     job_id: str, side: Literal["source", "target"], column: str, root: Path | None = None
 ) -> ColumnProfile:
     job = Job(job_id, root)
-    meta = job.load()
-    columns = meta.source.columns if side == "source" else meta.target.columns
-    if column not in columns:
-        raise ValueError(f"No column {column!r} in {side}. Columns: {columns}")
-    with sandbox(job.db_path) as con:
-        return profile_column(con, side, column)
+    with job.lock:
+        meta = job.load()
+        columns = meta.source.columns if side == "source" else meta.target.columns
+        if column not in columns:
+            raise ValueError(f"No column {column!r} in {side}. Columns: {columns}")
+        with sandbox(job.db_path) as con:
+            return profile_column(con, side, column)
 
 
 def sample(
@@ -141,65 +144,70 @@ def sample(
     root: Path | None = None,
 ) -> QueryResult:
     job = Job(job_id, root)
-    meta = job.load()
-    if meta.diff is None:
-        raise ValueError("Run run_diff first.")
-    if source_column is not None and source_column not in meta.source.columns:
-        raise ValueError(f"No source column {source_column!r}.")
-    order = "ORDER BY hash(m.mismatch_id)"
-    if kind in ("missing_in_target", "duplicate_key_source"):
-        sql = (
-            "SELECT m.mismatch_id, s.* EXCLUDE (_key) FROM mismatches m "
-            f"JOIN src_keyed s ON s._key = m.record_key WHERE m.kind = {ql(kind)} {order}"
-        )
-    elif kind in ("extra_in_target", "duplicate_key_target"):
-        sql = (
-            "SELECT m.mismatch_id, t.* EXCLUDE (_key) FROM mismatches m "
-            f"JOIN tgt_keyed t ON t._key = m.record_key WHERE m.kind = {ql(kind)} {order}"
-        )
-    else:
-        filters = []
-        if kind:
-            filters.append(f"m.kind = {ql(kind)}")
-        if source_column:
-            filters.append(f"m.source_column = {ql(source_column)}")
-        where = f"WHERE {' AND '.join(filters)}" if filters else ""
-        sql = (
-            "SELECT m.mismatch_id, m.kind, m.record_key, m.source_column, m.source_value, "
-            f"m.target_value, m.detail FROM mismatches m {where} {order}"
-        )
-    return run_readonly(job.db_path, sql, limit)
+    with job.lock:
+        meta = job.load()
+        if meta.diff is None:
+            raise ValueError("Run run_diff first.")
+        if source_column is not None and source_column not in meta.source.columns:
+            raise ValueError(f"No source column {source_column!r}.")
+        order = "ORDER BY hash(m.mismatch_id)"
+        if kind in ("missing_in_target", "duplicate_key_source"):
+            sql = (
+                "SELECT m.mismatch_id, s.* EXCLUDE (_key) FROM mismatches m "
+                f"JOIN src_keyed s ON s._key = m.record_key WHERE m.kind = {ql(kind)} {order}"
+            )
+        elif kind in ("extra_in_target", "duplicate_key_target"):
+            sql = (
+                "SELECT m.mismatch_id, t.* EXCLUDE (_key) FROM mismatches m "
+                f"JOIN tgt_keyed t ON t._key = m.record_key WHERE m.kind = {ql(kind)} {order}"
+            )
+        else:
+            filters = []
+            if kind:
+                filters.append(f"m.kind = {ql(kind)}")
+            if source_column:
+                filters.append(f"m.source_column = {ql(source_column)}")
+            where = f"WHERE {' AND '.join(filters)}" if filters else ""
+            sql = (
+                "SELECT m.mismatch_id, m.kind, m.record_key, m.source_column, m.source_value, "
+                f"m.target_value, m.detail FROM mismatches m {where} {order}"
+            )
+        return run_readonly(job.db_path, sql, limit)
 
 
 def sql(job_id: str, query: str, limit: int = 100, root: Path | None = None) -> QueryResult:
     job = Job(job_id, root)
-    job.load()
-    return run_readonly(job.db_path, query, limit)
+    with job.lock:
+        job.load()
+        return run_readonly(job.db_path, query, limit)
 
 
 def submit(
     job_id: str, finding: FindingInput, replace_id: str | None = None, root: Path | None = None
 ) -> Verification:
     job = Job(job_id, root)
-    return verify_and_save(job, job.load(), finding, replace_id)
+    with job.lock:
+        return verify_and_save(job, job.load(), finding, replace_id)
 
 
 def findings(job_id: str, root: Path | None = None) -> FindingsView:
     job = Job(job_id, root)
-    meta = job.load()
-    if meta.diff is None:
-        raise ValueError("Run run_diff first.")
-    with sandbox(job.db_path) as con:
-        cov = coverage(con, meta.findings)
-    return FindingsView(findings=meta.findings, coverage=cov)
+    with job.lock:
+        meta = job.load()
+        if meta.diff is None:
+            raise ValueError("Run run_diff first.")
+        with sandbox(job.db_path) as con:
+            cov = coverage(con, meta.findings)
+        return FindingsView(findings=meta.findings, coverage=cov)
 
 
 def review(job_id: str, finding_id: str, result: Review, root: Path | None = None) -> Finding:
     job = Job(job_id, root)
-    meta = job.load()
-    finding = record_review(meta, finding_id, result)
-    job.save(meta)
-    return finding
+    with job.lock:
+        meta = job.load()
+        finding = record_review(meta, finding_id, result)
+        job.save(meta)
+        return finding
 
 
 def decide(
@@ -210,12 +218,14 @@ def decide(
     root: Path | None = None,
 ) -> Finding:
     job = Job(job_id, root)
-    meta = job.load()
-    finding = record_decision(meta, finding_id, decision, note)
-    job.save(meta)
-    return finding
+    with job.lock:
+        meta = job.load()
+        finding = record_decision(meta, finding_id, decision, note)
+        job.save(meta)
+        return finding
 
 
 def report(job_id: str, root: Path | None = None) -> ReportPaths:
     job = Job(job_id, root)
-    return write_report(job, job.load())
+    with job.lock:
+        return write_report(job, job.load())
