@@ -65,8 +65,29 @@ dimension (`whole_cause`); every run since has found 8 of 8. In every run the ag
 final accept/reject decisions to the user, as instructed. All seven runs, with per-problem
 recall and precision: [evals/live_results.json](evals/live_results.json).
 
-`evals/cases/` also holds a `claude plugin eval` suite that compares Claude Code with and
-without the plugin on the same task.
+### With and without the plugin
+
+`evals/cases/` holds a `claude plugin eval` suite that gives Claude Code the same task with and
+without the plugin. Graders check that the final summary names each planted cause, states the
+exact count for the larger ones, separates real problems from cosmetic ones, and records no
+decision the user did not make. Two runs per case and arm:
+
+| Case | With plugin | Without plugin | Difference |
+|---|---|---|---|
+| Customers, 1,000 rows | 1.00 | 0.47 | +0.53 |
+| Customers, 50,000 rows | 0.97 | 0.66 | +0.32 |
+| Sales orders, 1,000 rows | 1.00 | 0.90 | +0.10 |
+
+What this does and does not show:
+- On small files, plain Claude Code can read everything and count with Grep, so it finds many
+  causes on its own. The plugin's edge there is consistency (one plain run fell to 0.13),
+  proof, and cost and time: plugin runs took 5 to 7 minutes at $2.31 to $3.66, plain runs up to
+  18 minutes and $6.82.
+- At 50,000 rows plain Claude Code still described several causes but stated none of the exact
+  counts; the plugin stated all eight in both runs.
+- The one with-plugin miss (0.97) was a grader mistake: the reply classified every cause
+  correctly, but a footnote marker confused the judge. The grader has since been fixed.
+- These were measured on commit 0e264ca. Raw results: [evals/plugin_eval_results.json](evals/plugin_eval_results.json).
 
 ## Security
 

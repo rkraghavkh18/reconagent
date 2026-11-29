@@ -1,0 +1,302 @@
+{
+  "note": "claude plugin eval, 2 runs per case and arm, judge model sonnet. 'with' = Claude Code with the ReconAgent plugin, 'without' = the same prompt with no plugin.",
+  "suites": [
+    {
+      "label": "first suite, 2 cases",
+      "commit": "c5bc9bd",
+      "cost_usd": 28.36,
+      "minutes": 33,
+      "overall_with": 0.951,
+      "mean_delta": 0.062,
+      "cases": [
+        {
+          "case": "customers-1000",
+          "with": 0.969,
+          "without": 0.844,
+          "delta": 0.125,
+          "runs": [
+            {
+              "arm": "with",
+              "score": 1,
+              "passed": 16,
+              "graders": 16,
+              "cost_usd": 2.65,
+              "seconds": 311,
+              "failed": []
+            },
+            {
+              "arm": "with",
+              "score": 0.938,
+              "passed": 15,
+              "graders": 16,
+              "cost_usd": 3.22,
+              "seconds": 318,
+              "failed": [
+                "real-vs-cosmetic"
+              ]
+            },
+            {
+              "arm": "without",
+              "score": 0.875,
+              "passed": 14,
+              "graders": 16,
+              "cost_usd": 2.75,
+              "seconds": 437,
+              "failed": [
+                "count-date_format",
+                "count-email_truncated"
+              ]
+            },
+            {
+              "arm": "without",
+              "score": 0.812,
+              "passed": 13,
+              "graders": 16,
+              "cost_usd": 6.99,
+              "seconds": 780,
+              "failed": [
+                "count-date_format",
+                "count-email_truncated",
+                "found-date_format"
+              ]
+            }
+          ]
+        },
+        {
+          "case": "orders-1000",
+          "with": 0.933,
+          "without": 0.933,
+          "delta": 0,
+          "runs": [
+            {
+              "arm": "with",
+              "score": 0.867,
+              "passed": 13,
+              "graders": 15,
+              "cost_usd": 1.93,
+              "seconds": 305,
+              "failed": [
+                "found-yen_divided_by_100",
+                "real-vs-cosmetic"
+              ]
+            },
+            {
+              "arm": "with",
+              "score": 1,
+              "passed": 15,
+              "graders": 15,
+              "cost_usd": 1.64,
+              "seconds": 255,
+              "failed": []
+            },
+            {
+              "arm": "without",
+              "score": 0.933,
+              "passed": 14,
+              "graders": 15,
+              "cost_usd": 2.44,
+              "seconds": 340,
+              "failed": [
+                "real-vs-cosmetic"
+              ]
+            },
+            {
+              "arm": "without",
+              "score": 0.933,
+              "passed": 14,
+              "graders": 15,
+              "cost_usd": 6.73,
+              "seconds": 670,
+              "failed": [
+                "real-vs-cosmetic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "final suite, 3 cases including 50,000 rows",
+      "commit": "0e264ca",
+      "cost_usd": 40.62,
+      "minutes": 58,
+      "overall_with": 0.991,
+      "mean_delta": 0.316,
+      "cases": [
+        {
+          "case": "customers-1000",
+          "with": 1,
+          "without": 0.469,
+          "delta": 0.531,
+          "runs": [
+            {
+              "arm": "with",
+              "score": 1,
+              "passed": 16,
+              "graders": 16,
+              "cost_usd": 3.29,
+              "seconds": 413,
+              "failed": []
+            },
+            {
+              "arm": "with",
+              "score": 1,
+              "passed": 16,
+              "graders": 16,
+              "cost_usd": 2.91,
+              "seconds": 394,
+              "failed": []
+            },
+            {
+              "arm": "without",
+              "score": 0.125,
+              "passed": 2,
+              "graders": 16,
+              "cost_usd": 6.82,
+              "seconds": 1038,
+              "failed": [
+                "count-date_format",
+                "count-email_truncated",
+                "count-postal_leading_zeros",
+                "count-rounding",
+                "count-trailing_spaces",
+                "found-blocked_not_loaded",
+                "found-date_format",
+                "found-duplicate_load",
+                "found-email_truncated",
+                "found-postal_leading_zeros",
+                "found-rounding",
+                "found-test_rows",
+                "found-trailing_spaces",
+                "real-vs-cosmetic"
+              ]
+            },
+            {
+              "arm": "without",
+              "score": 0.812,
+              "passed": 13,
+              "graders": 16,
+              "cost_usd": 2.84,
+              "seconds": 449,
+              "failed": [
+                "count-date_format",
+                "count-email_truncated",
+                "real-vs-cosmetic"
+              ]
+            }
+          ]
+        },
+        {
+          "case": "customers-50000",
+          "with": 0.974,
+          "without": 0.658,
+          "delta": 0.316,
+          "runs": [
+            {
+              "arm": "with",
+              "score": 1,
+              "passed": 19,
+              "graders": 19,
+              "cost_usd": 3.66,
+              "seconds": 330,
+              "failed": []
+            },
+            {
+              "arm": "with",
+              "score": 0.947,
+              "passed": 18,
+              "graders": 19,
+              "cost_usd": 2.97,
+              "seconds": 438,
+              "failed": [
+                "real-vs-cosmetic"
+              ]
+            },
+            {
+              "arm": "without",
+              "score": 0.579,
+              "passed": 11,
+              "graders": 19,
+              "cost_usd": 1.68,
+              "seconds": 337,
+              "failed": [
+                "count-date_format",
+                "count-email_truncated",
+                "count-postal_leading_zeros",
+                "count-rounding",
+                "count-trailing_spaces",
+                "count-wrong_city",
+                "found-wrong_city",
+                "real-vs-cosmetic"
+              ]
+            },
+            {
+              "arm": "without",
+              "score": 0.737,
+              "passed": 14,
+              "graders": 19,
+              "cost_usd": 4.91,
+              "seconds": 1110,
+              "failed": [
+                "count-date_format",
+                "count-email_truncated",
+                "count-postal_leading_zeros",
+                "count-rounding",
+                "count-trailing_spaces"
+              ]
+            }
+          ]
+        },
+        {
+          "case": "orders-1000",
+          "with": 1,
+          "without": 0.9,
+          "delta": 0.1,
+          "runs": [
+            {
+              "arm": "with",
+              "score": 1,
+              "passed": 15,
+              "graders": 15,
+              "cost_usd": 2.36,
+              "seconds": 351,
+              "failed": []
+            },
+            {
+              "arm": "with",
+              "score": 1,
+              "passed": 15,
+              "graders": 15,
+              "cost_usd": 2.31,
+              "seconds": 318,
+              "failed": []
+            },
+            {
+              "arm": "without",
+              "score": 0.933,
+              "passed": 14,
+              "graders": 15,
+              "cost_usd": 2.29,
+              "seconds": 390,
+              "failed": [
+                "real-vs-cosmetic"
+              ]
+            },
+            {
+              "arm": "without",
+              "score": 0.867,
+              "passed": 13,
+              "graders": 15,
+              "cost_usd": 4.58,
+              "seconds": 758,
+              "failed": [
+                "count-quantity_format",
+                "real-vs-cosmetic"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

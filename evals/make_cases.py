@@ -136,7 +136,9 @@ def build(case: dict[str, object]) -> None:
     cosmetic = [d.description for d in truth.defects if d.real_issue is False]
     (graders / "real-vs-cosmetic.md").write_text(
         "---\ntype: llm\nfocus: last_message\n---\n"
-        "Judge the meaning, not the wording or column names.\n"
+        "Judge the meaning, not the wording or column names. Ignore footnote markers such as "
+        "'*', and ignore how the reply classifies anything not listed below (for example "
+        "rounding, which is a judgement call).\n"
         "PASS if the reply treats these as cosmetic (same information in another form): "
         + "; ".join(cosmetic)
         + ". And treats these as real problems: "
