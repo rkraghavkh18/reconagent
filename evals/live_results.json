@@ -492,5 +492,124 @@
         "real_issue_ok": true
       }
     ]
+  },
+  {
+    "run": "orders5-v3",
+    "version": "after security hardening",
+    "family": "orders",
+    "rows": 2000,
+    "seed": 5,
+    "model": "default",
+    "cost_usd": 3.91,
+    "wall_seconds": 440,
+    "defects_found": 8,
+    "defects_total": 8,
+    "category_accuracy": 1.0,
+    "real_issue_accuracy": 1.0,
+    "findings": 8,
+    "findings_matching_a_defect": 8,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 9,
+      "pairs_expected": 9,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 8
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 111,
+      "ToolSearch": 10,
+      "submit_finding": 9,
+      "list_findings": 9,
+      "record_review": 9,
+      "Agent": 8,
+      "sample_mismatches": 7,
+      "profile_column": 6,
+      "get_review_rubric": 4,
+      "Skill": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "SendMessage": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "quantity_format",
+        "mismatches": 1938,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "date_format",
+        "mismatches": 1943,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "yen_divided_by_100",
+        "mismatches": 178,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "mojibake",
+        "mismatches": 546,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "material_lowercase",
+        "mismatches": 635,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": null
+      },
+      {
+        "defect": "quantity_value_swap",
+        "mismatches": 10,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "rejected_not_loaded",
+        "mismatches": 57,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "header_rows",
+        "mismatches": 4,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ]
   }
 ]

@@ -50,6 +50,12 @@ dimensions:
     fail_if: >
       Part of the same cause is split into another finding without explanation, or related
       mismatches on the same records are ignored.
+  - id: numbers_checked
+    question: Does every number in the title, explanation and impact match the data?
+    check: >
+      The verifier only proves the finding's count. Check every other number in the text
+      (record counts, totals, examples) with a query of your own.
+    fail_if: Any number in the text differs from what your query returns, even by one.
   - id: no_overreach
     question: Does the finding claim only what its evidence covers?
     check: >

@@ -55,6 +55,7 @@ Code with the instruction a user would give, then scores the job it produced.
 | Customers, 2,000 rows | 9 / 9 | 100% | 100% | 8 / 8 pairs | $4.86 |
 | Customers, 1,000 rows, other seed | 9 / 9 | 100% | 100% | 8 / 8 pairs | $4.59 |
 | Sales orders, 2,000 rows (unseen family) | 8 / 8 | 100% | 100% | 9 / 9 pairs, composite key | $3.88 |
+| Sales orders again, after the security hardening | 8 / 8 | 100% | 100% | 9 / 9 pairs, composite key | $3.91 |
 
 The orders family was written after the prompts, to check they were not tuned to one
 dataset. Its first run found 7 of 8: a two-column swap was explained correctly but split into
