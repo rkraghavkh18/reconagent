@@ -14,7 +14,7 @@ from .synth import Truth, write_dataset
 
 
 def _demo(args: argparse.Namespace) -> None:
-    source, target, truth = write_dataset(Path(args.out), args.rows, args.seed)
+    source, target, truth = write_dataset(Path(args.out), args.rows, args.seed, args.family)
     print(f"Wrote {source}, {target} and {truth}")
 
 
@@ -23,8 +23,7 @@ def _run(args: argparse.Namespace) -> None:
     if args.key:
         keys = [ColumnPair(source=s, target=t) for s, t in (k.split("=", 1) for k in args.key)]
     elif summary.suggestion.key_candidates:
-        best = summary.suggestion.key_candidates[0]
-        keys = [ColumnPair(source=best.source, target=best.target)]
+        keys = summary.suggestion.key_candidates[0].columns
     else:
         raise SystemExit("No key found. Pass one with --key SOURCE_COL=TARGET_COL.")
     engine.set_mapping(summary.job_id, keys)
@@ -55,6 +54,7 @@ def main() -> None:
     demo.add_argument("--out", default="examples/customers")
     demo.add_argument("--rows", type=int, default=2000)
     demo.add_argument("--seed", type=int, default=7)
+    demo.add_argument("--family", default="customers", choices=["customers", "orders"])
     demo.set_defaults(func=_demo)
 
     run = sub.add_parser("run", help="Load two files and run the diff, no AI involved")

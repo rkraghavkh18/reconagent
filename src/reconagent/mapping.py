@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from difflib import SequenceMatcher
+from itertools import combinations
 
 import duckdb
 
@@ -88,36 +89,87 @@ def suggest_mapping(
     )
 
 
-def _uniqueness(con: duckdb.DuckDBPyConnection, table: str, column: str) -> tuple[float, int]:
-    c = qi(column)
+COMPOSITE_SEARCH_COLUMNS = 10
+
+
+def _key_expr(columns: list[str]) -> str:
+    if len(columns) == 1:
+        return qi(columns[0])
+    return "concat_ws('|', " + ", ".join(f"coalesce({qi(c)}, '')" for c in columns) + ")"
+
+
+def _uniqueness(
+    con: duckdb.DuckDBPyConnection, table: str, columns: list[str]
+) -> tuple[float, int]:
+    expr = _key_expr(columns)
+    null_check = " OR ".join(f"{qi(c)} IS NULL" for c in columns)
     rows, distinct, nulls = one(
-        con, f"SELECT count(*), count(DISTINCT {c}), count(*) - count({c}) FROM {table}"
+        con,
+        f"SELECT count(*), count(DISTINCT {expr}), count(*) FILTER (WHERE {null_check}) "
+        f"FROM {table}",
     )
     return (distinct / rows if rows else 0.0), int(nulls)
+
+
+def _identifier_like(con: duckdb.DuckDBPyConnection, table: str, column: str) -> bool:
+    """False for columns that hold decimal amounts. Unique by chance is not an identifier:
+    random net values can all differ without being a key."""
+    c = qi(column)
+    decimals, filled = one(
+        con,
+        f"SELECT count(*) FILTER (WHERE contains({c}, '.') AND TRY_CAST(trim({c}) AS DOUBLE) "
+        f"IS NOT NULL), count({c}) FROM {table}",
+    )
+    return bool(filled) and decimals / filled < 0.5
+
+
+def _candidate(
+    con: duckdb.DuckDBPyConnection, pairs: list[ColumnPair]
+) -> tuple[KeyCandidate, bool]:
+    s_ratio, s_nulls = _uniqueness(con, "src", [p.source for p in pairs])
+    t_ratio, t_nulls = _uniqueness(con, "tgt", [p.target for p in pairs])
+    candidate = KeyCandidate(
+        columns=[ColumnPair(source=p.source, target=p.target) for p in pairs],
+        source_distinct_ratio=round(s_ratio, 4),
+        target_distinct_ratio=round(t_ratio, 4),
+        source_nulls=s_nulls,
+        target_nulls=t_nulls,
+    )
+    return candidate, s_ratio >= 0.95 and t_ratio >= 0.9
 
 
 def key_candidates(
     con: duckdb.DuckDBPyConnection, pairs: list[PairSuggestion] | list[ColumnPair]
 ) -> list[KeyCandidate]:
+    usable = [
+        ColumnPair(source=p.source, target=p.target)
+        for p in pairs
+        if _identifier_like(con, "src", p.source) and _identifier_like(con, "tgt", p.target)
+    ]
     found: list[KeyCandidate] = []
-    for p in pairs:
-        s_ratio, s_nulls = _uniqueness(con, "src", p.source)
-        t_ratio, t_nulls = _uniqueness(con, "tgt", p.target)
-        if s_ratio >= 0.95 and t_ratio >= 0.9:
-            found.append(
-                KeyCandidate(
-                    source=p.source,
-                    target=p.target,
-                    source_distinct_ratio=round(s_ratio, 4),
-                    target_distinct_ratio=round(t_ratio, 4),
-                    source_nulls=s_nulls,
-                    target_nulls=t_nulls,
-                )
-            )
+    unique_alone: set[str] = set()
+    for p in usable:
+        cand, ok = _candidate(con, [p])
+        if ok:
+            found.append(cand)
+        if cand.source_distinct_ratio == 1.0:
+            unique_alone.add(p.source)
 
-    def rank(k: KeyCandidate) -> tuple[bool, bool, float]:
+    # No single column identifies a row (order lines: order no + line no). Try pairs, and
+    # keep only minimal ones: a pair is pointless if either column is unique on its own.
+    if not any(k.source_distinct_ratio == 1.0 and k.source_nulls == 0 for k in found):
+        for a, b in combinations(usable[:COMPOSITE_SEARCH_COLUMNS], 2):
+            if a.source in unique_alone or b.source in unique_alone:
+                continue
+            cand, ok = _candidate(con, [a, b])
+            if ok and cand.source_distinct_ratio == 1.0:
+                found.append(cand)
+
+    def rank(k: KeyCandidate) -> tuple[bool, bool, int, float]:
         unique_in_source = k.source_distinct_ratio == 1.0 and k.source_nulls == 0
-        named_like_key = bool(KEY_NAME_HINT.search(k.source) or KEY_NAME_HINT.search(k.target))
-        return (not unique_in_source, not named_like_key, -k.target_distinct_ratio)
+        named_like_key = any(
+            KEY_NAME_HINT.search(c.source) or KEY_NAME_HINT.search(c.target) for c in k.columns
+        )
+        return (not unique_in_source, not named_like_key, len(k.columns), -k.target_distinct_ratio)
 
     return sorted(found, key=rank)[:5]

@@ -6,10 +6,12 @@ defect's mismatches and at least 90% of that finding's evidence belongs to the d
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from pydantic import BaseModel
 
 from .jobs import Job
-from .models import Finding
+from .models import Finding, JobMeta
 from .sql import check_select, execute, sandbox
 from .synth import Truth
 from .verify import active, coverage, evidence_ids_sql
@@ -48,16 +50,39 @@ def evidence_sets(job: Job, findings: list[Finding]) -> dict[str, set[str]]:
     return out
 
 
+def _key_order(truth: Truth, meta: JobMeta) -> Callable[[str], str]:
+    """Rewrite truth ids when the agent chose the same composite key in another order.
+
+    (order, line) and (line, order) identify the same rows; only the text of the key
+    differs. Picking a different order is not a mistake, so it should not cost points.
+    """
+    truth_keys = [k.source for k in truth.mapping.keys]
+    job_keys = [k.source for k in meta.mapping.keys] if meta.mapping else truth_keys
+    if job_keys == truth_keys or sorted(job_keys) != sorted(truth_keys):
+        return lambda mid: mid
+    perm = [truth_keys.index(k) for k in job_keys]
+
+    def remap(mid: str) -> str:
+        prefix, rest = mid.split(":", 1)
+        key, column = rest.rsplit(":", 1) if prefix == "value" else (rest, None)
+        parts = key.split("|")
+        key = "|".join(parts[i] for i in perm)
+        return f"{prefix}:{key}" + (f":{column}" if column else "")
+
+    return remap
+
+
 def score(job: Job, truth: Truth) -> Score:
     meta = job.load()
     findings = active(meta.findings)
     sets = evidence_sets(job, findings)
     by_id = {f.finding_id: f for f in findings}
+    remap = _key_order(truth, meta)
 
     results: list[DefectScore] = []
     matched_findings: set[str] = set()
     for d in truth.defects:
-        target = set(d.mismatch_ids)
+        target = {remap(i) for i in d.mismatch_ids}
         best_id, best_recall, best_precision = None, 0.0, 0.0
         for fid, ids in sets.items():
             shared = len(target & ids)

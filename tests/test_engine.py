@@ -21,7 +21,7 @@ def test_mapping_suggestion_matches_names_and_values(
     # Names and values both differ: left for the agent to pair.
     assert "ERDAT" in summary.suggestion.unmatched_source
     assert "created_on" in summary.suggestion.unmatched_target
-    assert summary.suggestion.key_candidates[0].source == "KUNNR"
+    assert summary.suggestion.key_candidates[0].columns[0].source == "KUNNR"
 
 
 def test_values_are_loaded_as_text(tmp_path: Path, demo: tuple[Path, Path, Truth]) -> None:
@@ -73,3 +73,18 @@ def test_sample_returns_full_rows_for_missing_records(ready_job: tuple[str, Path
     assert "STATUS" in result.columns
     status = result.columns.index("STATUS")
     assert {row[status] for row in result.rows} == {"BLOCKED"}
+
+
+def test_old_job_files_still_load() -> None:
+    from reconagent.models import KeyCandidate
+
+    old = {
+        "source": "KUNNR",
+        "target": "customer_id",
+        "source_distinct_ratio": 1.0,
+        "target_distinct_ratio": 0.99,
+        "source_nulls": 0,
+        "target_nulls": 0,
+    }
+    k = KeyCandidate.model_validate(old)
+    assert [(c.source, c.target) for c in k.columns] == [("KUNNR", "customer_id")]

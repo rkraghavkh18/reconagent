@@ -6,9 +6,9 @@ Claude, so these classes are also the contract the agent has to follow.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 MismatchKind = Literal[
     "missing_in_target",
@@ -51,11 +51,21 @@ class PairSuggestion(ColumnPair):
     reason: str
 
 
-class KeyCandidate(ColumnPair):
+class KeyCandidate(BaseModel):
+    columns: list[ColumnPair] = Field(description="One pair, or several for a composite key")
     source_distinct_ratio: float
     target_distinct_ratio: float
     source_nulls: int
     target_nulls: int
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_single_column_form(cls, data: Any) -> Any:
+        # Jobs saved by 0.1.0 stored one key column as top-level source/target.
+        if isinstance(data, dict) and "columns" not in data and "source" in data:
+            data = dict(data)
+            data["columns"] = [{"source": data.pop("source"), "target": data.pop("target")}]
+        return data
 
 
 class MappingSuggestion(BaseModel):

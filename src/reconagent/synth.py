@@ -299,8 +299,225 @@ def generate(
     return source, [{c: r[c] for c in TARGET_ORDER} for r in target], truth
 
 
-def write_dataset(out_dir: Path, rows: int = 2000, seed: int = 7) -> tuple[Path, Path, Path]:
-    source, target, truth = generate(rows, seed)
+ORDER_COLUMNS = {
+    "VBELN": "order_id",
+    "POSNR": "line_no",
+    "KUNNR": "customer_id",
+    "NAME1": "customer_name",
+    "MATNR": "material",
+    "WERKS": "plant",
+    "MENGE": "quantity",
+    "WAERS": "currency",
+    "NETWR": "net_value",
+    "AUDAT": "order_date",
+    "ABGRU": "rejection_reason",
+}
+NAMES_PLAIN = [
+    "Becker Bau",
+    "Schmidt Logistik",
+    "Weber Foods",
+    "Klein Textil",
+    "Wagner Metall",
+    "Hoffmann Pharma",
+    "Koch Retail",
+    "Richter Chemie",
+    "Wolf Motors",
+    "Neumann Pack",
+]
+NAMES_UMLAUT = [
+    "Müller Handel",
+    "Schäfer Technik",
+    "Größe Werke",
+    "Bäckerei Jürgens",
+    "Köhler Elektro",
+    "Krüger Möbel",
+]
+
+
+def generate_orders(
+    rows: int = 2000, seed: int = 7
+) -> tuple[list[dict[str, str]], list[dict[str, str]], Truth]:
+    """Sales order lines. Composite key (VBELN + POSNR) and a different set of problems:
+    yen amounts divided by 100, mojibake in names, lowercased materials for one plant,
+    quantities reformatted, rejected lines dropped, header rows added, and two columns
+    swapped in a few rows (one cause across two columns)."""
+    rng = random.Random(seed)
+    customers = []
+    for i in range(60):
+        pool = NAMES_UMLAUT if rng.random() < 0.25 else NAMES_PLAIN
+        customers.append((f"{200000 + i:010d}", rng.choice(pool) + f" {rng.choice(SUFFIXES)}"))
+
+    source: list[dict[str, str]] = []
+    order_no = 0
+    while len(source) < rows:
+        order_no += 1
+        vbeln = f"{4500000000 + order_no:010d}"
+        kunnr, name = rng.choice(customers)
+        currency = rng.choices(["EUR", "USD", "JPY"], weights=[60, 30, 10])[0]
+        ordered = date(2024, 1, 1) + timedelta(days=rng.randint(0, 700))
+        for j in range(rng.randint(1, 5)):
+            amount = rng.randint(1_000, 900_000)  # in minor units
+            net = str(amount) if currency == "JPY" else f"{Decimal(amount) / 100:.2f}"
+            source.append(
+                {
+                    "VBELN": vbeln,
+                    "POSNR": f"{(j + 1) * 10:06d}",
+                    "KUNNR": kunnr,
+                    "NAME1": name,
+                    "MATNR": f"MAT-{rng.randint(10000, 99999)}",
+                    "WERKS": rng.choice(["1000", "1100", "1200"]),
+                    "MENGE": str(rng.randint(1, 250)),
+                    "WAERS": currency,
+                    "NETWR": net,
+                    "AUDAT": ordered.strftime("%Y%m%d"),
+                    "ABGRU": "02" if rng.random() < 0.02 else "",
+                }
+            )
+    source = source[:rows]
+
+    def key(r: dict[str, str]) -> str:
+        return f"{r['VBELN']}|{r['POSNR']}"
+
+    rejected = {key(r) for r in source if r["ABGRU"] == "02"}
+    loaded = [r for r in source if key(r) not in rejected]
+    swapped = set(rng.sample([key(r) for r in loaded], max(3, rows // 400)))
+
+    target: list[dict[str, str]] = []
+    for r in loaded:
+        k = key(r)
+        quantity = f"{int(r['MENGE']):.3f}"
+        net_value = r["NETWR"]
+        if r["WAERS"] == "JPY":
+            net_value = f"{Decimal(r['NETWR']) / 100:.2f}"
+        if k in swapped:
+            quantity, net_value = net_value, quantity
+        target.append(
+            {
+                "order_id": r["VBELN"],
+                "line_no": r["POSNR"],
+                "customer_id": r["KUNNR"],
+                "customer_name": r["NAME1"].encode("utf-8").decode("latin-1"),
+                "material": r["MATNR"].lower() if r["WERKS"] == "1100" else r["MATNR"],
+                "plant": r["WERKS"],
+                "quantity": quantity,
+                "currency": r["WAERS"],
+                "net_value": net_value,
+                "order_date": datetime.strptime(r["AUDAT"], "%Y%m%d").date().isoformat(),
+                "rejection_reason": r["ABGRU"],
+            }
+        )
+    headers = sorted({r["VBELN"] for r in loaded})[: max(3, rows // 500)]
+    for vbeln in headers:
+        first = next(t for t in target if t["order_id"] == vbeln)
+        target.append(
+            {**first, "line_no": "000000", "material": "", "quantity": "", "net_value": ""}
+        )
+    rng.shuffle(target)
+
+    def vid(k: str, col: str) -> str:
+        return f"value:{k}:{col}"
+
+    plain = [r for r in loaded if key(r) not in swapped]
+    defects = [
+        PlantedDefect(
+            name="quantity_format",
+            description="Quantities written with three decimals in the target (5 -> 5.000)",
+            categories=["format_difference"],
+            real_issue=False,
+            kind="value_mismatch",
+            source_column="MENGE",
+            mismatch_ids=[vid(key(r), "MENGE") for r in plain],
+        ),
+        PlantedDefect(
+            name="date_format",
+            description="AUDAT as YYYYMMDD, order_date as ISO",
+            categories=["format_difference"],
+            real_issue=False,
+            kind="value_mismatch",
+            source_column="AUDAT",
+            mismatch_ids=[vid(key(r), "AUDAT") for r in loaded],
+        ),
+        PlantedDefect(
+            name="yen_divided_by_100",
+            description="JPY amounts divided by 100 (yen has no minor unit)",
+            categories=["unit_or_scale"],
+            real_issue=True,
+            kind="value_mismatch",
+            source_column="NETWR",
+            mismatch_ids=[vid(key(r), "NETWR") for r in plain if r["WAERS"] == "JPY"],
+        ),
+        PlantedDefect(
+            name="mojibake",
+            description="UTF-8 names read as Latin-1 (Müller -> MÃ¼ller)",
+            categories=["other", "value_change", "format_difference"],
+            real_issue=True,
+            kind="value_mismatch",
+            source_column="NAME1",
+            mismatch_ids=[vid(key(r), "NAME1") for r in loaded if r["NAME1"].isascii() is False],
+        ),
+        PlantedDefect(
+            name="material_lowercase",
+            description="Material numbers lowercased for plant 1100",
+            categories=["whitespace_or_case", "format_difference"],
+            real_issue=None,
+            kind="value_mismatch",
+            source_column="MATNR",
+            mismatch_ids=[vid(key(r), "MATNR") for r in loaded if r["WERKS"] == "1100"],
+        ),
+        PlantedDefect(
+            name="quantity_value_swap",
+            description="Quantity and net value swapped in a few rows",
+            categories=["mapping_error", "value_change"],
+            real_issue=True,
+            kind="value_mismatch",
+            source_column=None,
+            mismatch_ids=sorted(vid(k, col) for k in swapped for col in ("MENGE", "NETWR")),
+        ),
+        PlantedDefect(
+            name="rejected_not_loaded",
+            description="Lines with rejection reason 02 were not loaded",
+            categories=["missing_rows"],
+            real_issue=True,
+            kind="missing_in_target",
+            source_column=None,
+            mismatch_ids=[f"missing:{k}" for k in sorted(rejected)],
+        ),
+        PlantedDefect(
+            name="header_rows",
+            description="Order header rows (line 000000) exist only in the target",
+            categories=["extra_rows"],
+            real_issue=True,
+            kind="extra_in_target",
+            source_column=None,
+            mismatch_ids=[f"extra:{v}|000000" for v in headers],
+        ),
+    ]
+    mapping = Mapping(
+        keys=[
+            ColumnPair(source="VBELN", target="order_id"),
+            ColumnPair(source="POSNR", target="line_no"),
+        ],
+        compare=[
+            ColumnPair(source=s, target=t)
+            for s, t in ORDER_COLUMNS.items()
+            if s not in ("VBELN", "POSNR")
+        ],
+    )
+    truth = Truth(
+        seed=seed, rows=rows, mapping=mapping, defects=[d for d in defects if d.mismatch_ids]
+    )
+    return source, target, truth
+
+
+FAMILIES = {"customers": generate, "orders": generate_orders}
+
+
+def write_dataset(
+    out_dir: Path, rows: int = 2000, seed: int = 7, family: str = "customers"
+) -> tuple[Path, Path, Path]:
+    if family not in FAMILIES:
+        raise ValueError(f"Unknown family {family!r}. Choose from {sorted(FAMILIES)}.")
+    source, target, truth = FAMILIES[family](rows, seed)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = (out_dir / "source.csv", out_dir / "target.csv", out_dir / "truth.json")
     for path, data in ((paths[0], source), (paths[1], target)):

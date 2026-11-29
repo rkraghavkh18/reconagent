@@ -70,8 +70,68 @@ ORACLE: dict[str, tuple[str, bool, str]] = {
 }
 
 
-def oracle_finding(defect: str, count: int) -> FindingInput:
-    category, real, sql = ORACLE[defect]
+ORACLE_ORDERS: dict[str, tuple[str, bool, str]] = {
+    "quantity_format": (
+        "format_difference",
+        False,
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'value_mismatch' "
+        "AND source_column = 'MENGE' "
+        "AND TRY_CAST(source_value AS DOUBLE) = TRY_CAST(target_value AS DOUBLE)",
+    ),
+    "date_format": (
+        "format_difference",
+        False,
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'value_mismatch' "
+        "AND source_column = 'AUDAT' "
+        "AND try_strptime(source_value, '%Y%m%d') = try_strptime(target_value, '%Y-%m-%d')",
+    ),
+    "yen_divided_by_100": (
+        "unit_or_scale",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m JOIN src_keyed s ON s._key = m.record_key "
+        "WHERE m.kind = 'value_mismatch' AND m.source_column = 'NETWR' AND s.WAERS = 'JPY' "
+        "AND abs(CAST(m.source_value AS DOUBLE) / 100 - TRY_CAST(m.target_value AS DOUBLE)) < 0.001",
+    ),
+    "mojibake": (
+        "other",
+        True,
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'value_mismatch' "
+        "AND source_column = 'NAME1' AND target_value LIKE '%Ã%'",
+    ),
+    "material_lowercase": (
+        "whitespace_or_case",
+        False,
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'value_mismatch' "
+        "AND source_column = 'MATNR' AND lower(source_value) = target_value",
+    ),
+    "quantity_value_swap": (
+        "mapping_error",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m "
+        "JOIN src_keyed s ON s._key = m.record_key JOIN tgt_keyed t ON t._key = m.record_key "
+        "WHERE m.kind = 'value_mismatch' AND m.source_column IN ('MENGE', 'NETWR') "
+        "AND TRY_CAST(t.net_value AS DOUBLE) = TRY_CAST(s.MENGE AS DOUBLE) "
+        "AND abs(TRY_CAST(t.quantity AS DOUBLE) - TRY_CAST(s.NETWR AS DOUBLE) "
+        "/ CASE WHEN s.WAERS = 'JPY' THEN 100 ELSE 1 END) < 0.001",
+    ),
+    "rejected_not_loaded": (
+        "missing_rows",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m JOIN src_keyed s ON s._key = m.record_key "
+        "WHERE m.kind = 'missing_in_target' AND s.ABGRU = '02'",
+    ),
+    "header_rows": (
+        "extra_rows",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m JOIN tgt_keyed t ON t._key = m.record_key "
+        "WHERE m.kind = 'extra_in_target' AND t.line_no = '000000'",
+    ),
+}
+ORACLES = {"customers": ORACLE, "orders": ORACLE_ORDERS}
+
+
+def oracle_finding(defect: str, count: int, family: str = "customers") -> FindingInput:
+    category, real, sql = ORACLES[family][defect]
     return FindingInput(
         title=f"Planted defect: {defect}",
         category=category,  # type: ignore[arg-type]
