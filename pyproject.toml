@@ -26,11 +26,10 @@ dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML"]
 link-mode = "copy"
 
 [build-system]
-requires = ["hatchling>=1.25,<2"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/reconagent"]
+# uv's own build backend. When uv is the frontend and the version matches, uv builds with
+# its bundled copy, so nothing is downloaded and run from PyPI at install time.
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 100

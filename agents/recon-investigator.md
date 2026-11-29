@@ -39,8 +39,11 @@ mismatches, or a row-level kind such as missing_in_target) and the hints the dif
    same but do not (for example rows with STATUS = BLOCKED that did reach the target, or rows
    in the column that still differ after applying the rule). Tighten the query until it
    returns exactly the rows the cause explains.
-4. **Submit.** Evidence must return the same rows every run: use only the job's tables, no
-   random(), now() or sampling, and always ORDER BY when you LIMIT. Call `submit_finding` with:
+4. **Submit.** Evidence must return the same rows every run, so it selects rows with WHERE
+   only: the job's tables, no LIMIT or OFFSET, no window functions, no sampling, no
+   first()/any_value()/string_agg(), no random(), now() or CURRENT_DATE. (Exploration queries
+   may use any of these.) The server's error message says what to change. Call
+   `submit_finding` with:
    - `title`: the cause in plain words on one line, e.g. "Emails cut off at 30 characters";
    - `category`: format_difference, rounding, whitespace_or_case, truncation, missing_rows,
      extra_rows, duplicate_keys, value_change, unit_or_scale, mapping_error or other;

@@ -44,7 +44,7 @@ def _distinct_values(
     con: duckdb.DuckDBPyConnection, table: str, column: str, limit: int
 ) -> set[str]:
     rows = con.execute(
-        f"SELECT DISTINCT trim({qi(column)}) FROM {table} "
+        f"SELECT DISTINCT left(trim({qi(column)}), 200) FROM {table} "
         f"WHERE {qi(column)} IS NOT NULL LIMIT {limit}"
     ).fetchall()
     return {str(r[0]) for r in rows}

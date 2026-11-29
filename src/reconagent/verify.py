@@ -37,7 +37,7 @@ def valid_body(con: duckdb.DuckDBPyConnection, finding: Finding) -> str | None:
     """The finding's evidence if it still passes every check, else None. Stored findings are
     re-checked rather than trusted, in case job.json was edited by hand."""
     try:
-        return check_select(con, finding.evidence_sql)
+        return check_select(con, finding.evidence_sql, evidence=True)
     except SQLRejected:
         return None
 
@@ -84,8 +84,12 @@ def coverage(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> Coverag
     cosmetic_sql = _union(con, [f for f in live if not f.real_issue])
     if cosmetic_sql and real_sql:
         # A mismatch explained by both a real and a cosmetic finding counts as real, so the
-        # headline numbers always add up: real + cosmetic + unexplained = total.
-        cosmetic_sql = f"{cosmetic_sql}\nEXCEPT\n{real_sql}"
+        # headline numbers always add up: real + cosmetic + unexplained = total. Each side is
+        # wrapped: UNION and EXCEPT share a precedence and would otherwise mix left to right.
+        cosmetic_sql = (
+            f"SELECT mismatch_id FROM (\n{cosmetic_sql}\n) AS c\nEXCEPT\n"
+            f"SELECT mismatch_id FROM (\n{real_sql}\n) AS r"
+        )
     return Coverage(
         total_mismatches=total,
         explained=explained,
@@ -122,10 +126,10 @@ def verify_and_save(
     actual: int | None = None
     kinds: list[str] = []
 
-    with sandbox(job.db_path) as con:
+    with sandbox(job.db_path, deterministic=True) as con:
         body: str | None = None
         try:
-            body = check_select(con, finding.evidence_sql)
+            body = check_select(con, finding.evidence_sql, evidence=True)
             columns, _ = execute(con, f"SELECT * FROM {wrap(body)} AS q LIMIT 0")
             if "mismatch_id" not in columns:
                 problems.append("The evidence SQL must return a column named mismatch_id.")

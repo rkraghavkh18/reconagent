@@ -94,10 +94,13 @@ WHERE m.kind = 'missing_in_target' AND s.STATUS = 'BLOCKED'
 Check the count with `run_sql` first (`SELECT count(*) FROM (<your query>)`), then submit
 with that exact `claimed_count`.
 
-Evidence must give the same rows every time it runs, because the report re-runs it. The
-server rejects random(), now(), current_setting() and similar functions, sampling, LIMIT
-without ORDER BY, table functions, and any table other than src, tgt, src_keyed, tgt_keyed
-and mismatches. Titles are one line.
+Evidence must give the same rows every time it runs, because the report and checks.sql
+re-run it. So evidence selects rows with WHERE only: no LIMIT or OFFSET, no window
+functions, no sampling, no order-dependent aggregates (first, any_value, string_agg, ...),
+and no functions whose result can change between runs (random, now, CURRENT_DATE, ...). It
+may only read src, tgt, src_keyed, tgt_keyed and mismatches, and quoted text may not contain
+line breaks (use chr(10) to match one). Exploration queries in run_sql may use LIMIT and
+window functions freely. Titles are one line.
 
 ## Changing course
 

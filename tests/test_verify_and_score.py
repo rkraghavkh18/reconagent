@@ -50,7 +50,9 @@ def test_wrong_count_is_not_saved(ready_job: tuple[str, Path, Truth]) -> None:
 def test_evidence_must_return_mismatch_ids(ready_job: tuple[str, Path, Truth]) -> None:
     job_id, root, _ = ready_job
     finding = oracle_finding("duplicate_load", 1)
-    finding.evidence_sql = "SELECT record_key FROM mismatches ORDER BY record_key LIMIT 1"
+    finding.evidence_sql = (
+        "SELECT DISTINCT record_key FROM mismatches WHERE kind = 'duplicate_key_target'"
+    )
     result = engine.submit(job_id, finding, root=root)
     assert not result.verified
     assert "mismatch_id" in result.notes[0]
@@ -74,14 +76,17 @@ def test_overlap_is_reported_and_findings_can_be_revised(
     )
     assert first.verified and first.finding_id == "F1"
 
-    broad = oracle_finding("email_truncated", 1)
-    broad.evidence_sql = (
+    # A narrower finding over some of the same rows: keys ending in 1.
+    subset = (
         "SELECT mismatch_id FROM mismatches WHERE kind = 'value_mismatch' "
-        "AND source_column = 'SMTP_ADDR' ORDER BY mismatch_id LIMIT 3"
+        "AND source_column = 'SMTP_ADDR' AND record_key LIKE '%1'"
     )
-    broad.claimed_count = 3
+    n = engine.sql(job_id, f"SELECT count(*) FROM ({subset})", root=root).rows[0][0]
+    assert isinstance(n, int) and n > 0
+    broad = oracle_finding("email_truncated", n)
+    broad.evidence_sql = subset
     second = engine.submit(job_id, broad, root=root)
-    assert second.verified and second.overlaps == {"F1": 3}
+    assert second.verified and second.overlaps == {"F1": n}
 
     revised = engine.submit(
         job_id, oracle_finding("wrong_city", _count(truth, "wrong_city")), "F2", root=root

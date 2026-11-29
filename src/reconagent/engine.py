@@ -57,21 +57,31 @@ def resolve_path(raw: str) -> Path:
     # already makes a network request that can leak the Windows login hash.
     if text.startswith(("\\\\", "//")) or PureWindowsPath(text).drive.startswith("\\\\"):
         raise ValueError("Network and device paths are not allowed. Copy the file locally first.")
-    if GLOB_CHARS & set(Path(text).name):
+    if GLOB_CHARS & set(text):
         raise ValueError(
-            f"File names containing any of {''.join(sorted(GLOB_CHARS))} are not supported, "
-            "because DuckDB would treat them as a pattern. Rename the file."
+            f"Paths containing any of {''.join(sorted(GLOB_CHARS))} are not supported, "
+            "because DuckDB would treat them as a pattern. Rename the file or folder."
         )
     path = Path(text).expanduser()
     if not path.is_absolute():
         path = _project_dir() / path
     path = path.resolve()
     roots = allowed_roots()
-    if not any(path.is_relative_to(r) for r in roots):
+    root = next((r for r in roots if path.is_relative_to(r)), None)
+    if root is None:
         raise ValueError(
             f"{path} is outside the project folder. ReconAgent only reads files under "
             f"{', '.join(str(r) for r in roots)}. To allow another folder, add it to the "
             "RECONAGENT_DATA_DIRS environment variable."
+        )
+    # Dot-files and dot-folders inside the project hold settings and secrets (.env, .claude,
+    # .git, .mcp.json). Only the part below the allowed folder is checked, so a project that
+    # itself lives under a dot-folder still works.
+    hidden = [p for p in path.relative_to(root).parts if p.startswith(".")]
+    if hidden:
+        raise ValueError(
+            f"{path.name}: hidden files and files in hidden folders ({hidden[0]}) are not "
+            "loaded. Copy the data to a normal folder in the project."
         )
     if path.is_file():
         limit_mb = int(os.environ.get("RECONAGENT_MAX_FILE_MB", DEFAULT_MAX_FILE_MB))
@@ -130,13 +140,19 @@ def start(
     )
 
 
-def _guard_findings(meta: JobMeta, discard_findings: bool, action: str) -> None:
-    if meta.findings and not discard_findings:
+def _guard_findings(job: Job, meta: JobMeta, discard_findings: bool, action: str) -> None:
+    if not meta.findings:
+        return
+    if not discard_findings:
         decided = sum(f.decision != "pending" for f in meta.findings)
         raise ValueError(
             f"{action} would discard {len(meta.findings)} findings ({decided} with the user's "
             "decision). Ask the user first, then call again with discard_findings=true."
         )
+    # Keep a copy, so discarded findings and decisions can always be recovered.
+    stamp = now_iso().replace(":", "").replace("-", "")
+    backup = job.dir / f"job.discarded-{stamp}.json"
+    backup.write_text(meta.model_dump_json(indent=2), "utf-8")
 
 
 def set_mapping(
@@ -149,7 +165,7 @@ def set_mapping(
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
-        _guard_findings(meta, discard_findings, "Changing the mapping")
+        _guard_findings(job, meta, discard_findings, "Changing the mapping")
         key_set = {(k.source, k.target) for k in keys}
         if compare is None:
             compare = [
@@ -172,7 +188,7 @@ def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) 
         meta = job.load()
         if meta.mapping is None:
             raise ValueError("Set the mapping first with set_mapping.")
-        _guard_findings(meta, discard_findings, "Running the diff again")
+        _guard_findings(job, meta, discard_findings, "Running the diff again")
         con = _write_connection(job)
         con.execute("SET enable_external_access = false")  # the diff never reads files
         try:
@@ -183,6 +199,12 @@ def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) 
         meta.findings = []
         job.save(meta)
         return summary
+
+
+def has_diff(job_id: str, root: Path | None = None) -> bool:
+    job = Job(job_id, root)
+    with job.lock:
+        return job.load().diff is not None
 
 
 def profile(
@@ -258,7 +280,7 @@ def findings(job_id: str, root: Path | None = None) -> FindingsView:
         meta = job.load()
         if meta.diff is None:
             raise ValueError("Run run_diff first.")
-        with sandbox(job.db_path) as con:
+        with sandbox(job.db_path, deterministic=True) as con:
             cov = coverage(con, meta.findings)
         return FindingsView(findings=meta.findings, coverage=cov)
 

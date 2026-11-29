@@ -207,6 +207,25 @@ defences.
    evidence and leaves out anything that no longer verifies, so a hand-edited `job.json`
    cannot put a fake finding in front of a user.
 
+**Round two: re-testing the fixes**
+
+A second workflow (34 agents) re-ran every attack against the fixed code and hunted for
+bypasses. Only 4 of the 25 were fully fixed; 6 new bypasses were reproduced. What it taught:
+
+8. **I wrote "allow-lists beat deny-lists" and then shipped a deny-list.** The function check
+   was a list of bad names. `current_query_id()` let evidence tell the verifier's run from the
+   report's run, `CURRENT_TIMESTAMP` written as a keyword parsed as a column, and macros such
+   as `ago()` expanded into `current_timestamp` after the check. The fix uses DuckDB's own
+   catalog: a function is allowed only if DuckDB records it as `CONSISTENT`.
+9. **Two parsers, two answers.** `len([ '];\n.shell echo pwned' ])` is one valid SELECT to
+   DuckDB, but a SQLite-style shell splits it at the `;` and runs the rest. The fix refuses
+   line breaks inside quoted text, and writes `checks.sql` as the query DuckDB regenerates
+   from its own parse tree, on one line.
+10. **Re-test your fixes adversarially.** The first fixes closed the exact payloads that were
+    reported and missed their neighbours. Expect that, and budget for a second round.
+11. **Some bugs need no attacker.** `a UNION b EXCEPT c UNION d` groups left to right, so the
+    cosmetic count was wrong whenever there were two real findings. A test now covers it.
+
 **Check yourself**
 1. Why is `ORDER BY kind LIMIT 3` still risky when many rows share the same kind?
 2. Where would you enforce "only read files in the project": in the prompt, in Claude Code's

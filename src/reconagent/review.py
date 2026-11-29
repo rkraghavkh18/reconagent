@@ -48,8 +48,13 @@ def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
         raise ValueError(
             f"Review must score every dimension once. Missing {missing}, unknown {unknown}."
         )
-    if review.verdict == "accept" and not all(r.passed for r in review.results):
+    all_passed = all(r.passed for r in review.results)
+    if review.verdict == "accept" and not all_passed:
         raise ValueError("Accept only when every dimension passes. Use revise or reject.")
+    if review.verdict != "accept" and all_passed:
+        raise ValueError(
+            f"A {review.verdict} needs at least one failed dimension that says what is wrong."
+        )
     finding.review = review
     return finding
 

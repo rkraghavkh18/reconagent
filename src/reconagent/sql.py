@@ -1,24 +1,34 @@
-"""SQL helpers, and the read-only sandbox for every query the agent writes.
+"""SQL helpers, and the sandbox for every query the agent writes.
 
-The agent's SQL is untrusted input, and a verified finding must mean the same thing every
-time its evidence runs. So agent SQL passes five layers:
+Agent SQL is untrusted, and a verified finding must mean the same thing every time its
+evidence runs. Two policies, both checked on DuckDB's own parse tree (json_serialize_sql):
 
-1. exactly one statement, and DuckDB must classify it as a SELECT;
-2. a check on DuckDB's own parse tree (json_serialize_sql): only plain SELECT nodes, only
-   the job's five tables, no table functions, no sampling, no LIMIT without ORDER BY, and no
-   functions whose result changes between runs or reveals the environment (random, now,
-   current_setting, current_query, getenv, ...);
-3. a read-only connection, so the job database cannot change;
-4. external access off and settings locked, so no file or network reads or writes;
-5. a time limit, a row limit and a cap on the size of each returned value.
+Security, for every agent query (run_sql and evidence):
+  one SELECT; only the job's five tables; no table functions, SHOW or macros; every
+  function must exist in DuckDB's catalog as a scalar, aggregate or window function; nothing
+  that reveals the environment (current_setting, version, current_user, ...), including the
+  keyword forms written without parentheses; CTE names may not shadow catalog objects.
+
+Evidence, additionally, because the report and checks.sql re-run it:
+  only functions DuckDB marks CONSISTENT (same input, same output); no order- or
+  tie-dependent aggregates, no window functions, no LIMIT, OFFSET or sampling; no control or
+  invisible characters anywhere. Evidence runs single-threaded with insertion order kept.
+
+Underneath both: a read-only connection, external access off and settings locked, UTC, a
+time limit, a row limit and a cap on each returned value.
+
+Known limit: DuckDB cannot interrupt every operation, so one query building a huge value can
+use a lot of memory before the timeout fires.
 """
 
 from __future__ import annotations
 
 import json
 import threading
+import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -40,38 +50,23 @@ MAX_CELL_CHARS = 1000
 
 JOB_TABLES = frozenset({"src", "tgt", "src_keyed", "tgt_keyed", "mismatches"})
 ALLOWED_NODES = frozenset({"SELECT_NODE", "SET_OPERATION_NODE", "RECURSIVE_CTE_NODE", "CTE_NODE"})
-ALLOWED_TABLE_REFS = frozenset(
-    {"BASE_TABLE", "JOIN", "SUBQUERY", "EMPTY", "EXPRESSION_LIST", "PIVOT", "SHOW_REF"}
-)
-# Functions whose result differs between runs, or that reveal or reach the environment.
-DENIED_FUNCTIONS = frozenset(
+ALLOWED_TABLE_REFS = frozenset({"BASE_TABLE", "JOIN", "SUBQUERY", "EMPTY", "EXPRESSION_LIST"})
+USABLE_FUNCTION_TYPES = frozenset({"scalar", "aggregate", "window"})
+
+# Reveal or depend on the environment. Refused in every query.
+ENVIRONMENT_FUNCTIONS = frozenset(
     {
-        "random",
-        "setseed",
-        "uuid",
-        "gen_random_uuid",
-        "uuidv4",
-        "uuidv7",
-        "now",
-        "today",
-        "current_date",
-        "current_time",
-        "current_timestamp",
-        "get_current_time",
-        "get_current_timestamp",
-        "current_localtime",
-        "current_localtimestamp",
-        "localtime",
-        "localtimestamp",
-        "transaction_timestamp",
-        "statement_timestamp",
         "current_setting",
         "current_query",
+        "current_query_id",
+        "current_transaction_id",
+        "current_connection_id",
         "current_database",
         "current_catalog",
         "current_schema",
         "current_schemas",
         "current_user",
+        "current_role",
         "session_user",
         "user",
         "getenv",
@@ -85,6 +80,86 @@ DENIED_FUNCTIONS = frozenset(
         "json_deserialize_sql",
         "json_serialize_sql",
         "json_serialize_plan",
+        "stats",
+        "vector_type",
+        "write_log",
+        "repeat",
+    }
+)
+# DuckDB binds these single-word column names to functions (CURRENT_TIMESTAMP and friends).
+KEYWORD_FUNCTIONS = frozenset(
+    {
+        "current_timestamp",
+        "current_date",
+        "current_time",
+        "localtimestamp",
+        "localtime",
+        "current_user",
+        "current_role",
+        "session_user",
+        "user",
+        "current_catalog",
+        "current_schema",
+    }
+)
+# DuckDB defines some everyday functions as macros. Macros expand to arbitrary SQL (ago()
+# becomes current_timestamp), so only these reviewed, deterministic ones are allowed.
+SAFE_MACROS = frozenset(
+    {
+        "split_part",
+        "if",
+        "nullif",
+        "date_add",
+        "days_in_month",
+        "fdiv",
+        "array_append",
+        "array_prepend",
+        "array_pop_back",
+        "array_pop_front",
+        "array_push_back",
+        "array_push_front",
+        "array_reverse",
+        "list_append",
+        "list_prepend",
+        "list_reverse",
+        "list_count",
+        "list_sum",
+        "list_min",
+        "list_max",
+        "list_avg",
+        "json",
+        "geomean",
+        "geometric_mean",
+        "weighted_avg",
+        "wavg",
+    }
+)
+# Results depend on row order or on ties, so the same data can give different answers.
+ORDER_DEPENDENT = frozenset(
+    {
+        "first",
+        "last",
+        "any_value",
+        "arbitrary",
+        "list",
+        "array_agg",
+        "string_agg",
+        "group_concat",
+        "listagg",
+        "min_by",
+        "max_by",
+        "arg_min",
+        "arg_max",
+        "argmin",
+        "argmax",
+        "arg_min_null",
+        "arg_max_null",
+        "mode",
+        "approx_count_distinct",
+        "approx_quantile",
+        "approx_top_k",
+        "reservoir_quantile",
+        "age",
     }
 )
 
@@ -115,12 +190,33 @@ def one(con: duckdb.DuckDBPyConnection, sql: str, params: list[Any] | None = Non
     return row
 
 
+@cache
+def _function_catalog() -> dict[str, frozenset[tuple[str, str | None]]]:
+    """Function name -> set of (type, stability), from DuckDB's own catalog."""
+    con = duckdb.connect()
+    try:
+        rows = con.execute(
+            "SELECT lower(function_name), function_type, stability FROM duckdb_functions()"
+        ).fetchall()
+    finally:
+        con.close()
+    out: dict[str, set[tuple[str, str | None]]] = {}
+    for name, ftype, stability in rows:
+        out.setdefault(str(name), set()).add((str(ftype), stability))
+    return {k: frozenset(v) for k, v in out.items()}
+
+
 @contextmanager
-def sandbox(db_path: Path) -> Iterator[duckdb.DuckDBPyConnection]:
+def sandbox(db_path: Path, deterministic: bool = False) -> Iterator[duckdb.DuckDBPyConnection]:
     con = duckdb.connect(str(db_path), read_only=True)
     try:
         con.execute("SET memory_limit = '2GB'")
-        con.execute("SET threads = 2")
+        # Evidence runs single-threaded with insertion order kept, so order-sensitive
+        # operations cannot give a different answer on the next run.
+        con.execute(f"SET threads = {1 if deterministic else 2}")
+        con.execute("SET preserve_insertion_order = true")
+        con.execute("SET TimeZone = 'UTC'")
+        con.execute("SET Calendar = 'gregorian'")
         con.execute("SET max_temp_directory_size = '1GB'")
         con.execute("SET autoinstall_known_extensions = false")
         con.execute("SET autoload_known_extensions = false")
@@ -168,17 +264,78 @@ def _walk(obj: Any) -> Iterator[dict[str, Any]]:
             yield from _walk(value)
 
 
-def check_tree(con: duckdb.DuckDBPyConnection, body: str) -> None:
-    """Reject anything in the parse tree that could make the query reach outside the job's
-    tables or return different rows on another run."""
+def _strings(obj: Any) -> Iterator[str]:
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, dict):
+        for value in obj.values():
+            yield from _strings(value)
+    elif isinstance(obj, list):
+        for value in obj:
+            yield from _strings(value)
+
+
+def has_hidden_characters(text: str) -> bool:
+    """Control, format (bidi, zero-width) and line or paragraph separator characters."""
+    return any(unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") for ch in text)
+
+
+def serialize(con: duckdb.DuckDBPyConnection, body: str) -> dict[str, Any]:
     try:
         raw = one(con, "SELECT json_serialize_sql(?::VARCHAR)", [body])[0]
     except duckdb.Error as exc:
         raise SQLRejected(f"The SQL could not be checked: {exc}") from exc
-    tree = json.loads(raw)
+    tree: dict[str, Any] = json.loads(raw)
     if tree.get("error"):
         raise SQLRejected(f"The SQL could not be checked: {tree.get('error_message', 'unknown')}")
+    return tree
 
+
+def _binds_as_table(con: duckdb.DuckDBPyConnection, name: str) -> bool:
+    """Ask DuckDB itself whether a bare name already means a table or view (system views
+    such as pg_tables included)."""
+    try:
+        con.execute(f"DESCRIBE SELECT * FROM {qi(name)}")
+    except duckdb.Error:
+        return False
+    return True
+
+
+def _check_function(node: dict[str, Any], name: str, evidence: bool) -> None:
+    fn = name.lower()
+    if fn in ENVIRONMENT_FUNCTIONS or fn.startswith(("duckdb_", "pragma_", "pg_", "current_")):
+        raise SQLRejected(f"{name}() is not allowed: it depends on or reveals the environment.")
+    if fn in SAFE_MACROS:
+        return
+    usable = {
+        (t, s) for t, s in _function_catalog().get(fn, frozenset()) if t in USABLE_FUNCTION_TYPES
+    }
+    if not usable:
+        raise SQLRejected(
+            f"{name}() is not allowed. Use built-in scalar, aggregate or window functions."
+        )
+    if not evidence:
+        return
+    if node.get("class") == "WINDOW" or all(t == "window" for t, _ in usable):
+        raise SQLRejected(
+            f"{name}() OVER (...) is not allowed in evidence. Window results can depend on row "
+            "order; select the mismatch_ids with a WHERE clause instead."
+        )
+    if fn in ORDER_DEPENDENT:
+        raise SQLRejected(
+            f"{name}() is not allowed in evidence: its result depends on row order or ties."
+        )
+    if not any(s == "CONSISTENT" for _, s in usable):
+        raise SQLRejected(
+            f"{name}() is not allowed in evidence: its result can change between runs, so the "
+            "evidence could not be re-verified."
+        )
+
+
+def check_tree(con: duckdb.DuckDBPyConnection, body: str, evidence: bool = False) -> None:
+    """Reject anything that could reach outside the job's tables or reveal the environment
+    and, for evidence, anything that could return different rows on another run."""
+    tree = serialize(con, body)
     nodes = list(_walk(tree))
     cte_names = {
         str(entry.get("key", "")).lower()
@@ -186,17 +343,30 @@ def check_tree(con: duckdb.DuckDBPyConnection, body: str) -> None:
         if isinstance(node.get("cte_map"), dict)
         for entry in node["cte_map"].get("map", [])
     }
+    # A CTE named like an existing view would let a reference outside the CTE's scope reach
+    # that view, so CTE names must not mean anything on their own.
+    clash = sorted(n for n in cte_names if n in JOB_TABLES or _binds_as_table(con, n))
+    if clash:
+        raise SQLRejected(f"Rename the CTE {clash[0]!r}: it shadows a table or view.")
     allowed_tables = JOB_TABLES | cte_names
+
+    if evidence and any(has_hidden_characters(s) for s in _strings(tree)):
+        raise SQLRejected(
+            "Evidence may not contain line breaks, control characters or invisible characters "
+            "inside quoted text or names. Use chr(10) if you need to match a newline."
+        )
 
     for node in nodes:
         kind = node.get("type")
         if isinstance(kind, str) and kind.endswith("_NODE") and kind not in ALLOWED_NODES:
             raise SQLRejected(f"Only plain SELECT queries are allowed (found {kind}).")
-        if node.get("sample") is not None and "sample" in node:
+        if "sample" in node and node.get("sample") is not None:
             raise SQLRejected("Sampling returns different rows on every run. Remove USING SAMPLE.")
-        if "table_name" in node or kind == "TABLE_FUNCTION":
+        if "table_name" in node or kind in ("TABLE_FUNCTION", "SHOW_REF"):
             if kind not in ALLOWED_TABLE_REFS:
-                raise SQLRejected("Table functions are not allowed. Query the job's tables.")
+                raise SQLRejected(
+                    "Table functions and SHOW are not allowed. Query the job's tables."
+                )
             if kind == "BASE_TABLE":
                 name = str(node.get("table_name", "")).lower()
                 schema = str(node.get("schema_name") or "").lower()
@@ -206,30 +376,35 @@ def check_tree(con: duckdb.DuckDBPyConnection, body: str) -> None:
                         f"Unknown table {name!r}. Query only src, tgt, src_keyed, tgt_keyed "
                         "and mismatches."
                     )
+        if node.get("class") == "COLUMN_REF":
+            parts = node.get("column_names") or []
+            if len(parts) == 1 and str(parts[0]).lower() in KEYWORD_FUNCTIONS:
+                raise SQLRejected(
+                    f"{parts[0]} is not allowed: it depends on the environment. To use a column "
+                    'with this name, qualify it (s."name").'
+                )
         function = node.get("function_name")
         if isinstance(function, str):
-            fn = function.lower()
-            if fn in DENIED_FUNCTIONS or fn.startswith(("duckdb_", "pragma_")):
-                raise SQLRejected(
-                    f"{function}() is not allowed: its result changes between runs or depends "
-                    "on the environment, so evidence using it could not be re-verified."
-                )
-        modifiers = node.get("modifiers")
-        if isinstance(modifiers, list):
-            types = {m.get("type") for m in modifiers if isinstance(m, dict)}
-            if (
-                types & {"LIMIT_MODIFIER", "LIMIT_PERCENT_MODIFIER"}
-                and "ORDER_MODIFIER" not in types
-            ):
-                raise SQLRejected(
-                    "LIMIT without ORDER BY can return different rows on each run. Add ORDER BY."
-                )
+            _check_function(node, function, evidence)
+        if evidence:
+            modifiers = node.get("modifiers")
+            if isinstance(modifiers, list):
+                types = {m.get("type") for m in modifiers if isinstance(m, dict)}
+                if types & {"LIMIT_MODIFIER", "LIMIT_PERCENT_MODIFIER"}:
+                    raise SQLRejected(
+                        "LIMIT and OFFSET are not allowed in evidence: they cannot express a "
+                        "cause. Select exactly the rows the cause explains with WHERE."
+                    )
 
 
-def check_select(con: duckdb.DuckDBPyConnection, sql: str) -> str:
-    """Return the SQL, ready to use as a subquery, if it passes every check."""
+def check_select(con: duckdb.DuckDBPyConnection, sql: str, evidence: bool = False) -> str:
+    """Return the SQL, ready to use as a subquery, if it passes the policy."""
     if not sql.strip():
         raise SQLRejected("The SQL is empty.")
+    if evidence and has_hidden_characters(
+        sql.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+    ):
+        raise SQLRejected("Evidence may not contain control or invisible characters.")
     try:
         statements = con.extract_statements(sql)
     except duckdb.Error as exc:
@@ -241,12 +416,19 @@ def check_select(con: duckdb.DuckDBPyConnection, sql: str) -> str:
     body = _cut_terminator(sql).strip()
     if not body:
         raise SQLRejected("The SQL is empty.")
-    check_tree(con, body)
+    check_tree(con, body, evidence)
     try:
         con.execute(f"DESCRIBE SELECT * FROM {wrap(body)} AS q")
     except duckdb.Error as exc:
         raise SQLRejected(f"The SQL does not work as a query: {exc}") from exc
     return body
+
+
+def canonical(con: duckdb.DuckDBPyConnection, body: str) -> str:
+    """The query as DuckDB regenerates it from its own parse tree: no comments, and on one
+    line because evidence cannot contain line breaks in quoted text."""
+    text = str(one(con, "SELECT json_deserialize_sql(json_serialize_sql(?::VARCHAR))", [body])[0])
+    return " ".join(text.split("\n"))
 
 
 def execute(

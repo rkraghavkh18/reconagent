@@ -105,16 +105,21 @@ model that calls the tools can be steered by what it reads. An adversarial revie
 lenses, every finding reproduced against the real code) found 25 issues; all were fixed with a
 regression test each, then re-tested by a second review that also hunted for bypasses.
 
-**Agent SQL**
+**Agent SQL.** Two policies, both checked on DuckDB's parse tree. A second review showed
+that a deny-list of function names leaks (`current_query_id()`, `CURRENT_TIMESTAMP` written
+as a keyword, macros such as `ago()`, `first()`), so functions are now allowed only from
+DuckDB's own catalog, using the stability DuckDB records for each function.
 
-| Layer | What it stops |
-|---|---|
-| One statement, DuckDB must classify it as SELECT | writes, DDL, `SET`, `ATTACH`, `INSTALL`, stacked statements |
-| Parse-tree allow-list (`json_serialize_sql`) | other tables, table functions (`read_csv`, `query`, `duckdb_databases`), sampling, `LIMIT` without `ORDER BY`, DML inside CTEs, functions that change between runs or read the environment (`random`, `now`, `current_setting`, `current_query`, `getenv`) |
-| Evidence fingerprinted twice at submit | anything non-deterministic the allow-list misses |
-| Read-only connection | any change to the job database |
-| `enable_external_access = false`, then `lock_configuration = true`, extension autoload off | file and network access, turning the setting back on |
-| 15 second timeout, row limit, value size cap | runaway queries, flooding the model's context |
+| Layer | Applies to | What it stops |
+|---|---|---|
+| One statement, DuckDB must classify it as SELECT | every query | writes, DDL, `SET`, `ATTACH`, `INSTALL`, stacked statements |
+| Only the job's five tables; CTE names may not shadow any table or view (tested by binding) | every query | system views (`pg_tables`, `information_schema`), other databases |
+| No table functions, `SHOW` or macros (except a reviewed list of deterministic ones); functions must be catalog scalar, aggregate or window functions | every query | `read_csv`, `query()`, `duckdb_databases()`, `ago()`, `pg_sleep()` |
+| Environment functions and their keyword forms refused | every query | `current_setting`, `current_query_id`, `getenv`, `CURRENT_USER` |
+| Only `CONSISTENT` functions; no order-dependent aggregates, window functions, `LIMIT`/`OFFSET` or sampling; no control or invisible characters anywhere | evidence | answers that change between runs, evidence that detects which run it is in, text that a shell would split differently or that displays deceptively |
+| Single-threaded, insertion-ordered, UTC execution; evidence fingerprinted twice at submit | evidence | anything order- or clock-sensitive the rules miss |
+| Read-only connection, external access off and settings locked, extension autoload off | every query | any change to the job database, file and network access |
+| 15 second timeout, row limit, value size cap | every query | runaway queries, flooding the model's context |
 
 **Files and paths**
 
@@ -141,12 +146,22 @@ regression test each, then re-tested by a second review that also hunted for byp
 
 | Layer | What it stops |
 |---|---|
-| Titles cannot contain control characters; one-line rendering everywhere | a newline ending a SQL comment in `checks.sql` and adding a statement |
-| `checks.sql` starts with external access off and settings locked; bodies re-validated | `COPY`, `ATTACH` or file reads if anything slips into the file |
+| Titles cannot contain control, format or separator characters; one-line rendering everywhere | a newline ending a SQL comment in `checks.sql` and adding a statement |
+| `checks.sql` holds the query as DuckDB regenerates it from the parse tree (no comments, one line), re-checked to return the same rows | a multi-line string that a sqlite-style shell would split into extra statements or dot-commands |
+| `checks.sql` starts with external access off and settings locked | `COPY`, `ATTACH` or file reads if anything slips into the file |
+| Rejected findings listed with who rejected them; uncompared columns named in the headline | findings or gaps disappearing without a trace |
 | HTML escaped, Markdown escaped, code fences longer than any backtick run | script or Markdown injection from column names and model text |
 
-**Supply chain:** `uv run --frozen --no-dev` (no silent re-locking), `mcp` pinned to 2.x, CI token
-read-only, GitHub Actions pinned to commit SHAs.
+**Supply chain:** `uv run --frozen --no-dev` (no silent re-locking); the package builds with
+uv's bundled `uv_build` backend, so nothing is downloaded and run from PyPI at install time
+(verified with `UV_OFFLINE=1`); `mcp` pinned to 2.x; CI token read-only; GitHub Actions
+pinned to commit SHAs; Docker base images pinned by digest.
+
+**Inputs:** besides confinement to the project folder, hidden files and hidden folders inside
+it (`.env`, `.claude`, `.git`, `.mcp.json`) are never loaded; row counts (checked from
+Parquet metadata before loading) and value lengths are capped; composite keys escape `|`
+and `\` so records from the two files cannot collide; discarding findings asks the user when
+the client supports it and always keeps a backup.
 
 **Known limits:** a single very large value can still use a lot of memory before the timeout
 fires (DuckDB cannot interrupt every operation), and when the client cannot ask the user

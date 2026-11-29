@@ -32,7 +32,8 @@ def workspace() -> Path:
     path = Path(root) if root else Path.cwd() / ".reconagent"
     path.mkdir(parents=True, exist_ok=True)
     ignore = path / ".gitignore"
-    if not ignore.exists():
+    lines = ignore.read_text("utf-8").splitlines() if ignore.exists() else []
+    if "*" not in (line.strip() for line in lines):
         ignore.write_text(WORKSPACE_GITIGNORE, "utf-8")
     return path
 

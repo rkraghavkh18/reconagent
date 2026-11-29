@@ -6,9 +6,10 @@ Claude, so these classes are also the contract the agent has to follow.
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 MismatchKind = Literal[
     "missing_in_target",
@@ -166,12 +167,7 @@ class DiffSummary(BaseModel):
 class FindingInput(BaseModel):
     """One explained group of mismatches, as the investigator submits it."""
 
-    title: str = Field(
-        min_length=5,
-        max_length=140,
-        pattern=r"^[^\x00-\x1f\x7f]+$",
-        description="One line, no line breaks",
-    )
+    title: str = Field(min_length=5, max_length=140, description="One line, no line breaks")
     category: Category
     real_issue: bool = Field(
         description="True when information was lost, added, duplicated or changed. "
@@ -186,6 +182,15 @@ class FindingInput(BaseModel):
     explanation: str
     business_impact: str
     suggested_fix: str
+
+    @field_validator("title")
+    @classmethod
+    def _title_is_one_plain_line(cls, value: str) -> str:
+        # Control, format (bidi, zero-width) and line or paragraph separator characters could
+        # break out of a comment in checks.sql or disguise text, so none are allowed.
+        if any(unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") for ch in value):
+            raise ValueError("The title must be one line of plain text.")
+        return value
 
 
 class QDResult(BaseModel):
@@ -261,6 +266,8 @@ class Rubric(BaseModel):
 
 class ReportPaths(BaseModel):
     headline: str
+    not_compared: list[str] = Field(default_factory=list)
+    awaiting_review: int = 0
     html: str
     markdown: str
     checks_sql: str

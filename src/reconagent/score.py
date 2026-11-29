@@ -43,9 +43,9 @@ class Score(BaseModel):
 
 def evidence_sets(job: Job, findings: list[Finding]) -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
-    with sandbox(job.db_path) as con:
+    with sandbox(job.db_path, deterministic=True) as con:
         for f in findings:
-            body = check_select(con, f.evidence_sql)
+            body = check_select(con, f.evidence_sql, evidence=True)
             out[f.finding_id] = {str(r[0]) for r in execute(con, evidence_ids_sql(body), 60)[1]}
     return out
 
@@ -110,7 +110,7 @@ def score(job: Job, truth: Truth) -> Score:
         )
 
     graded_real = [r for r in results if r.real_issue_ok is not None]
-    with sandbox(job.db_path) as con:
+    with sandbox(job.db_path, deterministic=True) as con:
         cov = coverage(con, meta.findings)
     return Score(
         defects=results,

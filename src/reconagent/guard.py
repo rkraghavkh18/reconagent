@@ -31,15 +31,31 @@ MESSAGE = (
 )
 
 
+def _real(path: str) -> str:
+    """Resolve a path the way the file system will: strip \\\\?\\ and \\\\.\\ prefixes, expand
+    8.3 short names and follow junctions and symlinks, so text tricks cannot hide a target."""
+    for prefix in ("\\\\?\\", "\\\\.\\", "//?/", "//./"):
+        if path.startswith(prefix):
+            path = path[len(prefix) :]
+    try:
+        return os.path.realpath(path)
+    except (OSError, ValueError):
+        return path
+
+
 def _in_workspace(path: str) -> bool:
-    parts = {p.lower() for p in PurePath(path.replace("\\", "/")).parts}
-    if ".reconagent" in parts:
-        return True
+    candidates = {path, _real(path)}
+    for candidate in candidates:
+        parts = {p.lower() for p in PurePath(candidate.replace("\\", "/")).parts}
+        if ".reconagent" in parts:
+            return True
     home = os.environ.get("RECONAGENT_HOME")
     if home:
-        target = os.path.normcase(os.path.abspath(path))
-        root = os.path.normcase(os.path.abspath(home))
-        return target == root or target.startswith(root.rstrip("\\/") + os.sep)
+        root = os.path.normcase(_real(home)).rstrip("\\/")
+        for candidate in candidates:
+            target = os.path.normcase(_real(candidate))
+            if target == root or target.startswith(root + os.sep):
+                return True
     return False
 
 

@@ -112,13 +112,45 @@ def profile_column(
     return engine.profile(job_id, side, column)
 
 
+def _can_ask_user(ctx: Context) -> bool:
+    try:
+        caps = ctx.client_capabilities
+    except Exception:
+        return False
+    return bool(caps is not None and getattr(caps, "elicitation", None) is not None)
+
+
+class DiscardPrompt(BaseModel):
+    discard: bool = Field(description="Discard the findings, reviews and decisions?")
+
+
+async def _confirm_discard(ctx: Context, job_id: str, discard_findings: bool) -> None:
+    """The discard flag comes from the model, so when the client can ask the user, the server
+    asks before anything is thrown away. A backup is written either way."""
+    if not discard_findings or not _can_ask_user(ctx):
+        return
+    view = engine.findings(job_id) if engine.has_diff(job_id) else None
+    if view is None or not view.findings:
+        return
+    decided = sum(f.decision != "pending" for f in view.findings)
+    answer = await ctx.elicit(
+        message=(
+            f"ReconAgent: this discards {len(view.findings)} findings, their reviews and "
+            f"{decided} of your decisions (a backup copy is kept). Continue?"
+        ),
+        schema=DiscardPrompt,
+    )
+    if answer.action != "accept" or answer.data is None or not answer.data.discard:
+        raise ValueError("The user did not agree to discard the findings. Nothing changed.")
+
+
 @server.tool(annotations=DESTRUCTIVE)
-@explain_errors
-def set_mapping(
+async def set_mapping(
     job_id: JobId,
     keys: Annotated[
         list[ColumnPair], Field(description="Column(s) that identify a record on each side")
     ],
+    ctx: Context,
     compare: Annotated[
         list[ColumnPair] | None,
         Field(description="Column pairs to compare. Omit to use every suggested pair."),
@@ -126,22 +158,33 @@ def set_mapping(
     discard_findings: DiscardFindings = False,
 ) -> Mapping:
     """Save the mapping the user confirmed. If the job already has findings, changing the
-    mapping discards them with their reviews and decisions, and needs discard_findings=true."""
-    return engine.set_mapping(job_id, keys, compare, discard_findings)
+    mapping discards them with their reviews and decisions, and needs discard_findings=true;
+    the user is then asked to confirm when the client supports it."""
+    try:
+        await _confirm_discard(ctx, job_id, discard_findings)
+        return engine.set_mapping(job_id, keys, compare, discard_findings)
+    except (ValueError, FileNotFoundError) as exc:
+        raise ToolError(str(exc)) from exc
 
 
 @server.tool(annotations=DESTRUCTIVE)
-@explain_errors
-def run_diff(job_id: JobId, discard_findings: DiscardFindings = False) -> DiffSummary:
+async def run_diff(
+    job_id: JobId, ctx: Context, discard_findings: DiscardFindings = False
+) -> DiffSummary:
     """Compare every record and build the mismatches table.
 
     Returns counts by kind, per-column mismatch counts with hints (how many mismatches simple
     rules explain, such as same_after_trim or same_date_other_format), cross-column hints
     (values that landed in another column), group hints (values shared by most missing or
     extra rows) and a description of the tables run_sql can query. Running it again on a job
-    with findings discards them, and needs discard_findings=true.
+    with findings discards them, and needs discard_findings=true; the user is then asked to
+    confirm when the client supports it.
     """
-    return engine.diff(job_id, discard_findings)
+    try:
+        await _confirm_discard(ctx, job_id, discard_findings)
+        return engine.diff(job_id, discard_findings)
+    except (ValueError, FileNotFoundError) as exc:
+        raise ToolError(str(exc)) from exc
 
 
 @server.tool(annotations=READ_ONLY)
@@ -213,14 +256,6 @@ def record_review(job_id: JobId, finding_id: str, review: Review) -> Finding:
 class DecisionPrompt(BaseModel):
     decision: Literal["accepted", "rejected"] = Field(description="Your decision")
     note: str = Field(default="", description="Optional note")
-
-
-def _can_ask_user(ctx: Context) -> bool:
-    try:
-        caps = ctx.client_capabilities
-    except Exception:
-        return False
-    return bool(caps is not None and getattr(caps, "elicitation", None) is not None)
 
 
 @server.tool(annotations=WRITES_JOB)

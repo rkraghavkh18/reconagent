@@ -116,7 +116,7 @@ def test_user_decisions_beat_reviews_and_cannot_be_overwritten(
     job_id, root, truth = ready_job
     n = _count(truth, "test_rows")
     engine.submit(job_id, oracle_finding("test_rows", n), root=root)
-    engine.review(job_id, "F1", _review("reject"), root=root)
+    engine.review(job_id, "F1", _review("reject", failing="evidence_tests_cause"), root=root)
     assert engine.findings(job_id, root=root).coverage.explained == 0
     engine.decide(job_id, "F1", "accepted", root=root)
     assert engine.findings(job_id, root=root).coverage.explained == n  # the user wins
@@ -161,7 +161,8 @@ def test_tampered_findings_are_left_out_of_the_report(ready_job: tuple[str, Path
     job.meta_path.write_text(json.dumps(data), "utf-8")
     paths = engine.report(job_id, root=root)
     html = Path(paths.html).read_text("utf-8")
-    assert "no longer verify" in html
+    assert "Left out of the counts" in html
+    assert "not the 9999 that were verified" in html
     assert "0 come from real data problems" in paths.headline
 
 
@@ -196,11 +197,110 @@ def test_colliding_mismatch_ids_are_refused(tmp_path: Path) -> None:
         engine.diff(job_id, root=tmp_path / "ws")
 
 
-def test_ambiguous_composite_keys_are_refused(tmp_path: Path) -> None:
-    src = "a,b,v\nx|y,z,1\nx,y|z,1\n"
-    job_id = _job_from_csv(tmp_path, src, src, [("a", "a"), ("b", "b")], [("v", "v")])
-    with pytest.raises(ValueError, match="contain"):
-        engine.diff(job_id, root=tmp_path / "ws")
+def test_composite_keys_cannot_collide_across_files(tmp_path: Path) -> None:
+    # ('x|y', 'z') and ('x', 'y|z') would both read "x|y|z" without escaping, and the two
+    # unrelated records would be paired. Escaping keeps them apart: one missing, one extra.
+    job_id = _job_from_csv(
+        tmp_path, "a,b,v\nx|y,z,1\n", "a,b,v\nx,y|z,2\n", [("a", "a"), ("b", "b")], [("v", "v")]
+    )
+    summary = engine.diff(job_id, root=tmp_path / "ws")
+    assert summary.by_kind["missing_in_target"] == 1
+    assert summary.by_kind["extra_in_target"] == 1
+    assert summary.by_kind["value_mismatch"] == 0
+
+
+def test_round_two_bypasses_are_refused(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, truth = ready_job
+    n = _count(truth, "duplicate_load")
+    payloads = [
+        # detects which run it is in (verifier vs report)
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'duplicate_key_target' "
+        "OR current_query_id() NOT IN (10, 11)",
+        # newline inside a string: a sqlite-style shell would split checks.sql here
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'duplicate_key_target' "
+        "AND len([ '];\n.shell echo pwned\n' ]) = 1",
+        # time switch through a keyword that looks like a column
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'duplicate_key_target' "
+        "OR CURRENT_DATE > DATE '2999-01-01'",
+    ]
+    for sql in payloads:
+        finding = oracle_finding("duplicate_load", n)
+        finding.evidence_sql = sql
+        result = engine.submit(job_id, finding, root=root)
+        assert not result.verified, sql
+
+
+def test_checks_sql_has_one_line_per_check(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, truth = ready_job
+    for name in ("duplicate_load", "blocked_not_loaded"):
+        engine.submit(job_id, oracle_finding(name, _count(truth, name)), root=root)
+    lines = Path(engine.report(job_id, root=root).checks_sql).read_text("utf-8").splitlines()
+    checks = [line for line in lines if line and not line.startswith(("--", "SET "))]
+    assert len(checks) == 2 and all(line.endswith(";") for line in checks)
+    assert not any(line.lstrip().startswith(".") for line in lines)
+
+
+def test_hidden_files_in_the_project_are_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "proj"
+    (project / ".claude").mkdir(parents=True)
+    (project / ".claude" / "settings.csv").write_text("a\n1\n")
+    (project / ".env.csv").write_text("a\n1\n")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project))
+    monkeypatch.delenv("RECONAGENT_DATA_DIRS", raising=False)
+    for name in (".claude/settings.csv", ".env.csv"):
+        with pytest.raises(ValueError, match="hidden"):
+            engine.resolve_path(name)
+
+
+def test_projects_inside_dot_folders_still_work(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / ".work" / "proj"
+    project.mkdir(parents=True)
+    (project / "data.csv").write_text("a\n1\n")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project))
+    monkeypatch.delenv("RECONAGENT_DATA_DIRS", raising=False)
+    assert engine.resolve_path("data.csv").name == "data.csv"
+
+
+def test_discarding_findings_keeps_a_backup(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, truth = ready_job
+    engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+    engine.diff(job_id, discard_findings=True, root=root)
+    backups = list(Job(job_id, root).dir.glob("job.discarded-*.json"))
+    assert len(backups) == 1 and "test_rows" in backups[0].read_text("utf-8")
+
+
+def test_reject_needs_a_failed_dimension(ready_job: tuple[str, Path, Truth]) -> None:
+    from .test_verify_and_score import _review
+
+    job_id, root, truth = ready_job
+    engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+    with pytest.raises(ValueError, match="failed dimension"):
+        engine.review(job_id, "F1", _review("reject"), root=root)
+
+
+def test_rejected_findings_stay_visible_in_the_report(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, truth = ready_job
+    engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+    engine.decide(job_id, "F1", "rejected", root=root)
+    html = Path(engine.report(job_id, root=root).html).read_text("utf-8")
+    assert "rejected by you" in html
+
+
+def test_cosmetic_count_with_several_real_findings(ready_job: tuple[str, Path, Truth]) -> None:
+    # UNION and EXCEPT share a precedence; unwrapped, two real findings and one cosmetic one
+    # gave a wrong cosmetic count even without any attacker.
+    job_id, root, truth = ready_job
+    for name in ("email_truncated", "postal_leading_zeros", "date_format"):
+        engine.submit(job_id, oracle_finding(name, _count(truth, name)), root=root)
+    cov = engine.findings(job_id, root=root).coverage
+    assert cov.cosmetic_mismatches == _count(truth, "date_format")
+    assert cov.real_issue_mismatches == _count(truth, "email_truncated") + _count(
+        truth, "postal_leading_zeros"
+    )
 
 
 # --- guard hook and decisions ---------------------------------------------------------

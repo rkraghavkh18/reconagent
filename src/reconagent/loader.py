@@ -6,6 +6,7 @@ Every value is stored as text. If DuckDB guessed types, '00123' would become 123
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import duckdb
@@ -24,12 +25,24 @@ READERS = {
 }
 
 
+def _limit(name: str, default: int) -> int:
+    return int(os.environ.get(name, default))
+
+
 def load_table(con: duckdb.DuckDBPyConnection, table: str, path: Path) -> SideInfo:
     if not path.is_file():
         raise FileNotFoundError(f"File not found: {path}")
     reader = READERS.get(path.suffix.lower())
     if reader is None:
         raise ValueError(f"Unsupported file type {path.suffix!r}. Use CSV, TSV, Parquet or JSON.")
+    max_rows = _limit("RECONAGENT_MAX_ROWS", 5_000_000)
+    if reader == "read_parquet":
+        # A small Parquet file can expand to a huge table; check its row count first.
+        declared = one(con, f"SELECT sum(num_rows) FROM parquet_file_metadata({ql(str(path))})")[0]
+        if declared and int(declared) > max_rows:
+            raise ValueError(
+                f"{path.name} has {int(declared):,} rows, above the {max_rows:,} limit."
+            )
     if reader == "read_csv":
         source = f"read_csv({ql(str(path))}, all_varchar = true, header = true, sample_size = -1)"
     else:
@@ -46,4 +59,18 @@ def load_table(con: duckdb.DuckDBPyConnection, table: str, path: Path) -> SideIn
     con.execute(f"CREATE OR REPLACE TABLE {table} AS SELECT {select} FROM _raw")
     con.execute("DROP VIEW _raw")
     rows = int(one(con, f"SELECT count(*) FROM {table}")[0])
+    longest = int(
+        one(
+            con,
+            f"SELECT coalesce(max(greatest({', '.join(f'length({qi(c)})' for c in columns)})), 0) FROM {table}",
+        )[0]
+    )
+    max_value = _limit("RECONAGENT_MAX_VALUE_KB", 1024) * 1024
+    if rows > max_rows or longest > max_value:
+        con.execute(f"DROP TABLE {table}")
+        raise ValueError(
+            f"{path.name} is too large to reconcile safely ({rows:,} rows, longest value "
+            f"{longest:,} characters; limits {max_rows:,} rows and {max_value:,} characters). "
+            "Raise RECONAGENT_MAX_ROWS or RECONAGENT_MAX_VALUE_KB if you have the memory."
+        )
     return SideInfo(path=str(path), rows=rows, columns=columns)

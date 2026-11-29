@@ -62,12 +62,17 @@ GROUP_HINT_MAX_DISTINCT = 50
 
 
 def _key_expr(columns: list[str]) -> str:
-    """The record key as text. A composite key with any empty part counts as no key at all,
-    so NULL and '' can never produce the same key."""
+    """The record key as text.
+
+    Composite keys join their parts with '|' after escaping '\\' and '|' inside each part, so
+    the encoding is one-to-one: ('a|b', 'c') in one file can never collide with ('a', 'b|c')
+    in the other. Keys without those characters read exactly as before. A composite key with
+    any empty part counts as no key at all, so NULL and '' can never produce the same key.
+    """
     if len(columns) == 1:
         return qi(columns[0])
     any_null = " OR ".join(f"{qi(c)} IS NULL" for c in columns)
-    parts = ", ".join(qi(c) for c in columns)
+    parts = ", ".join(f"replace(replace({qi(c)}, '\\', '\\\\'), '|', '\\|')" for c in columns)
     return f"CASE WHEN {any_null} THEN NULL ELSE concat_ws('|', {parts}) END"
 
 
@@ -80,21 +85,6 @@ def check_columns(mapping: Mapping, source_cols: list[str], target_cols: list[st
     repeated = sorted({s for s in sources if sources.count(s) > 1})
     if repeated:
         raise ValueError(f"Each source column can be compared once. Repeated: {repeated}")
-
-
-def _check_key_is_unambiguous(con: duckdb.DuckDBPyConnection, table: str, cols: list[str]) -> None:
-    if len(cols) < 2:
-        return
-    parts = ", ".join(qi(c) for c in cols)
-    tuples, keys = one(
-        con,
-        f"SELECT count(DISTINCT ({parts})), count(DISTINCT _key) FROM {table} WHERE _key IS NOT NULL",
-    )
-    if tuples != keys:
-        raise ValueError(
-            f"Key values in {table.split('_')[0]} contain '|', so different records would share "
-            "a key. Choose other key columns or clean the values first."
-        )
 
 
 def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
@@ -120,9 +110,6 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
         )
         """
     )
-
-    _check_key_is_unambiguous(con, "src_keyed", src_keys)
-    _check_key_is_unambiguous(con, "tgt_keyed", tgt_keys)
 
     # Rows with no key cannot be matched at all. They are differences too, so they get
     # their own mismatch rows and count towards what still needs explaining.
