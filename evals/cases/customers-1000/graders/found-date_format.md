@@ -2,5 +2,7 @@
 type: llm
 focus: last_message
 ---
-PASS if the reply reports this cause, as its own finding or clearly named inside one: ERDAT exported as DD.MM.YYYY, created_on stored as ISO YYYY-MM-DD. Wording may differ.
-FAIL if the reply does not mention this cause.
+The problem to look for: ERDAT exported as DD.MM.YYYY, created_on stored as ISO YYYY-MM-DD.
+
+PASS if the reply describes this same problem anywhere, as its own finding or inside one. Judge the meaning: different wording, different column names, extra detail or a different count format are all fine.
+FAIL only if the reply does not describe this problem at all.

@@ -2,5 +2,7 @@
 type: llm
 focus: last_message
 ---
-PASS if the reply reports this cause, as its own finding or clearly named inside one: AUDAT as YYYYMMDD, order_date as ISO. Wording may differ.
-FAIL if the reply does not mention this cause.
+The problem to look for: AUDAT as YYYYMMDD, order_date as ISO.
+
+PASS if the reply describes this same problem anywhere, as its own finding or inside one. Judge the meaning: different wording, different column names, extra detail or a different count format are all fine.
+FAIL only if the reply does not describe this problem at all.

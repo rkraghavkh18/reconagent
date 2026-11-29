@@ -16,6 +16,10 @@ Each case gets:
     no-unasked-decisions.md  tool check: record_decision is never called, since the
                         prompt says the user decides.
 
+Graders were calibrated against real output: the first version used technical wording
+("Trailing spaces in NAME1") and a small judge marked correct answers as missing. Read the
+evidence behind failed llm graders before trusting them, and run the judge on a capable model.
+
 `claude plugin eval` has no custom-code graders, so the set-based recall/precision scoring
 lives in evals/live_eval.py. These cases add the official with/without-plugin comparison.
 """
@@ -94,9 +98,11 @@ def build(case: dict[str, object]) -> None:
     for d in truth.defects:
         (graders / f"found-{d.name}.md").write_text(
             "---\ntype: llm\nfocus: last_message\n---\n"
-            f"PASS if the reply reports this cause, as its own finding or clearly named inside "
-            f"one: {d.description}. Wording may differ.\n"
-            "FAIL if the reply does not mention this cause.\n",
+            f"The problem to look for: {d.description}.\n\n"
+            "PASS if the reply describes this same problem anywhere, as its own finding or "
+            "inside one. Judge the meaning: different wording, different column names, extra "
+            "detail or a different count format are all fine.\n"
+            "FAIL only if the reply does not describe this problem at all.\n",
             "utf-8",
         )
         if len(d.mismatch_ids) >= 50:
@@ -109,6 +115,7 @@ def build(case: dict[str, object]) -> None:
     cosmetic = [d.description for d in truth.defects if d.real_issue is False]
     (graders / "real-vs-cosmetic.md").write_text(
         "---\ntype: llm\nfocus: last_message\n---\n"
+        "Judge the meaning, not the wording or column names.\n"
         "PASS if the reply treats these as cosmetic (same information in another form): "
         + "; ".join(cosmetic)
         + ". And treats these as real problems: "
