@@ -1,23 +1,50 @@
-"""Write the reconciliation report (HTML and Markdown) and the SQL checks for the next load."""
+"""Write the reconciliation report (HTML and Markdown) and the SQL checks for the next load.
+
+Everything in a report can come from untrusted places: column names and file names from the
+data, titles and explanations from the model. So text is escaped for each format, one-line
+fields are kept on one line, and stored findings are re-verified before they are reported.
+"""
 
 from __future__ import annotations
 
 import html
+import re
+
+import duckdb
 
 from .jobs import Job
 from .models import Coverage, Finding, JobMeta, ReportPaths
 from .sql import sandbox
-from .verify import active, coverage
+from .verify import active, coverage, fingerprint, valid_body
+
+_MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~])")
+
+
+def one_line(text: object) -> str:
+    """Collapse all whitespace, including line breaks and control characters."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in str(text)).split())
+
+
+def md(text: object) -> str:
+    """Escape text for Markdown and keep it on one line."""
+    return _MD_SPECIAL.sub(r"\\\1", one_line(text))
+
+
+def fence(code: str, lang: str = "sql") -> list[str]:
+    """A code block whose fence is longer than any run of backticks inside it."""
+    longest = max((len(m) for m in re.findall(r"`+", code)), default=0)
+    ticks = "`" * max(3, longest + 1)
+    return [f"{ticks}{lang}", code, ticks]
 
 
 def _status(f: Finding) -> str:
-    decision = {
-        "accepted": "Accepted by you",
-        "rejected": "Rejected by you",
-        "pending": "Waiting for your decision",
-    }
-    review = f"Reviewer: {f.review.verdict}" if f.review else "Not reviewed"
-    return f"{decision[f.decision]} · {review}"
+    if f.decision == "pending":
+        decision = "Waiting for your decision"
+    else:
+        decision = "Accepted" if f.decision == "accepted" else "Rejected"
+        decision += " (relayed by the assistant)" if "assistant" in f.decision_source else " by you"
+    review = f"AI reviewer: {f.review.verdict}" if f.review else "Not reviewed"
+    return f"{decision} · {review}"
 
 
 def headline(cov: Coverage) -> str:
@@ -28,21 +55,63 @@ def headline(cov: Coverage) -> str:
     )
 
 
-def _markdown(meta: JobMeta, cov: Coverage, findings: list[Finding]) -> str:
-    assert meta.diff is not None
+def _integrity(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> dict[str, str]:
+    """Re-run every finding's evidence. Returns finding id -> problem for those that no
+    longer verify (for example because job.json was edited by hand)."""
+    broken: dict[str, str] = {}
+    for f in findings:
+        body = valid_body(con, f)
+        if body is None:
+            broken[f.finding_id] = "its evidence SQL no longer passes the safety checks"
+            continue
+        count, _ = fingerprint(con, body)
+        if count != f.verified_count:
+            broken[f.finding_id] = f"its evidence now returns {count}, not {f.verified_count}"
+    return broken
+
+
+def _not_compared(meta: JobMeta) -> tuple[list[str], list[str]]:
+    assert meta.mapping is not None
+    used = meta.mapping.keys + meta.mapping.compare
+    src = [c for c in meta.source.columns if c not in {p.source for p in used}]
+    tgt = [c for c in meta.target.columns if c not in {p.target for p in used}]
+    return src, tgt
+
+
+def _markdown(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dict[str, str]) -> str:
+    assert meta.diff is not None and meta.mapping is not None
     d = meta.diff
+    src_left, tgt_left = _not_compared(meta)
     lines = [
-        f"# Reconciliation report: {meta.name}",
+        f"# Reconciliation report: {md(meta.name)}",
         "",
         f"**{headline(cov)}**",
         "",
-        f"- Source: `{meta.source.path}` ({d.source_rows:,} rows)",
-        f"- Target: `{meta.target.path}` ({d.target_rows:,} rows)",
+        f"- Source: {md(meta.source.path)} ({d.source_rows:,} rows)",
+        f"- Target: {md(meta.target.path)} ({d.target_rows:,} rows)",
         f"- Keys compared on both sides: {d.matched_keys:,}",
         "",
+        "## What was compared",
+        "",
+        "Key: " + ", ".join(f"{md(k.source)} = {md(k.target)}" for k in meta.mapping.keys),
+        "",
+        "| Source column | Target column |",
+        "|---|---|",
+        *[f"| {md(p.source)} | {md(p.target)} |" for p in meta.mapping.compare],
+        "",
+    ]
+    if src_left or tgt_left:
+        lines += [
+            "**Not compared** (differences in these columns are not checked): "
+            + "; ".join(
+                [f"source {md(c)}" for c in src_left] + [f"target {md(c)}" for c in tgt_left]
+            ),
+            "",
+        ]
+    lines += [
         "| Kind | Mismatches |",
         "|---|---|",
-        *[f"| {k} | {n:,} |" for k, n in d.by_kind.items() if n],
+        *[f"| {md(k)} | {n:,} |" for k, n in d.by_kind.items() if n],
         "",
         "## Findings",
         "",
@@ -51,34 +120,40 @@ def _markdown(meta: JobMeta, cov: Coverage, findings: list[Finding]) -> str:
         lines.append("No findings yet.")
     for f in findings:
         lines += [
-            f"### {f.finding_id}. {f.title}",
+            f"### {md(f.finding_id)}. {md(f.title)}",
             "",
-            f"- **{'Real issue' if f.real_issue else 'Cosmetic'}** · {f.category} · "
+            f"- **{'Real issue' if f.real_issue else 'Cosmetic'}** · {md(f.category)} · "
             f"{f.verified_count:,} mismatches (verified)",
-            f"- {_status(f)}",
+            f"- {md(_status(f))}",
             "",
-            f.explanation,
+            md(f.explanation),
             "",
-            f"**Business impact:** {f.business_impact}",
+            f"**Business impact:** {md(f.business_impact)}",
             "",
-            f"**Fix:** {f.suggested_fix}",
+            f"**Fix:** {md(f.suggested_fix)}",
             "",
-            "```sql",
-            f.evidence_sql.strip(),
-            "```",
+            *fence(f.evidence_sql.strip()),
             "",
         ]
+        lines += [f"- Verifier: {md(n)}" for n in f.verifier_notes]
         if f.review:
-            failed = [r for r in f.review.results if not r.passed]
-            lines.append(f"Reviewer summary: {f.review.summary}")
-            lines += [f"- Failed {r.qd}: {r.comment}" for r in failed]
-            lines.append("")
+            lines.append(f"AI reviewer summary: {md(f.review.summary)}")
+            lines += [
+                f"- Failed {md(r.qd)}: {md(r.comment)}" for r in f.review.results if not r.passed
+            ]
+        lines.append("")
+    if broken:
+        lines += ["## Left out: findings that no longer verify", ""]
+        lines += [f"- {md(fid)}: {md(why)}" for fid, why in broken.items()]
+        lines.append("")
     lines += ["## Not explained yet", ""]
     if cov.unexplained == 0:
         lines.append("Every mismatch is covered by a finding.")
     else:
-        lines += [f"- {k}: {n:,}" for k, n in cov.unexplained_by_kind.items()]
-        lines += [f"- value_mismatch in {c}: {n:,}" for c, n in cov.unexplained_by_column.items()]
+        lines += [f"- {md(k)}: {n:,}" for k, n in cov.unexplained_by_kind.items()]
+        lines += [
+            f"- value_mismatch in {md(c)}: {n:,}" for c, n in cov.unexplained_by_column.items()
+        ]
     return "\n".join(lines) + "\n"
 
 
@@ -99,16 +174,21 @@ h1 { font-size: 30px; margin: 0 0 8px; }
        background: var(--soft); margin-right: 6px; }
 .real { background: var(--ink); color: #fff; }
 .muted { color: var(--muted); font-size: 14px; }
-pre { background: var(--soft); padding: 12px; border-radius: 10px; overflow-x: auto; font-size: 13px; }
+.warn { border-left: 4px solid var(--ink); padding: 8px 12px; background: var(--soft); }
+pre { background: var(--soft); padding: 12px; border-radius: 10px; overflow-x: auto; font-size: 13px;
+      white-space: pre-wrap; }
 table { border-collapse: collapse; width: 100%; }
 td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 """
 
 
-def _html(meta: JobMeta, cov: Coverage, findings: list[Finding]) -> str:
-    assert meta.diff is not None
-    e = html.escape
+def _html(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dict[str, str]) -> str:
+    assert meta.diff is not None and meta.mapping is not None
     d = meta.diff
+
+    def e(text: object) -> str:
+        return html.escape(one_line(text))
+
     stats = [
         ("Mismatches", cov.total_mismatches),
         ("Real problems", cov.real_issue_mismatches),
@@ -123,11 +203,12 @@ def _html(meta: JobMeta, cov: Coverage, findings: list[Finding]) -> str:
             if not r.passed
         )
         review_html = (
-            f"<p class='muted'>Reviewer: {e(f.review.summary)}</p>"
+            f"<p class='muted'>AI reviewer: {e(f.review.summary)}</p>"
             + (f"<ul class='muted'>{failed}</ul>" if failed else "")
             if f.review
             else ""
         )
+        notes = "".join(f"<li>{e(n)}</li>" for n in f.verifier_notes)
         cards.append(
             f"""
             <div class="card">
@@ -140,14 +221,35 @@ def _html(meta: JobMeta, cov: Coverage, findings: list[Finding]) -> str:
               <p>{e(f.explanation)}</p>
               <p><b>Business impact.</b> {e(f.business_impact)}</p>
               <p><b>Fix.</b> {e(f.suggested_fix)}</p>
-              <details><summary>Evidence SQL</summary><pre>{e(f.evidence_sql.strip())}</pre></details>
+              <details><summary>Evidence SQL</summary><pre>{html.escape(f.evidence_sql.strip())}</pre></details>
+              {f"<ul class='muted'>{notes}</ul>" if notes else ""}
               {review_html}
             </div>"""
         )
+    src_left, tgt_left = _not_compared(meta)
+    not_compared = (
+        "<p class='warn'><b>Not compared:</b> "
+        + e("; ".join([f"source {c}" for c in src_left] + [f"target {c}" for c in tgt_left]))
+        + ". Differences in these columns are not checked.</p>"
+        if src_left or tgt_left
+        else ""
+    )
+    pairs = "".join(
+        f"<tr><td>{e(p.source)}</td><td>{e(p.target)}</td></tr>" for p in meta.mapping.compare
+    )
+    keys = e(", ".join(f"{k.source} = {k.target}" for k in meta.mapping.keys))
+    broken_html = (
+        "<h2>Left out: findings that no longer verify</h2><ul>"
+        + "".join(f"<li>{e(fid)}: {e(why)}</li>" for fid, why in broken.items())
+        + "</ul>"
+        if broken
+        else ""
+    )
     unexplained = "".join(
         f"<tr><td>{e(k)}</td><td>{n:,}</td></tr>" for k, n in cov.unexplained_by_kind.items()
     )
     kinds = "".join(f"<tr><td>{e(k)}</td><td>{n:,}</td></tr>" for k, n in d.by_kind.items() if n)
+    stat_html = "".join(f'<div class="stat"><b>{n:,}</b>{e(label)}</div>' for label, n in stats)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -157,9 +259,14 @@ def _html(meta: JobMeta, cov: Coverage, findings: list[Finding]) -> str:
 <p class="muted">Source {e(meta.source.path)} ({d.source_rows:,} rows) ·
 Target {e(meta.target.path)} ({d.target_rows:,} rows)</p>
 <p class="headline">{e(headline(cov))}</p>
-<div class="grid">{"".join(f'<div class="stat"><b>{n:,}</b>{e(label)}</div>' for label, n in stats)}</div>
+<div class="grid">{stat_html}</div>
+<h2>What was compared</h2>
+<p>Key: {keys}</p>
+<table><tr><th>Source column</th><th>Target column</th></tr>{pairs}</table>
+{not_compared}
 <h2>Mismatches by kind</h2><table>{kinds}</table>
 <h2>Findings</h2>{"".join(cards) or "<p>No findings yet.</p>"}
+{broken_html}
 <h2>Not explained yet</h2>
 {"<p>Every mismatch is covered by a finding.</p>" if cov.unexplained == 0 else f"<table>{unexplained}</table>"}
 <p class="muted">Generated by ReconAgent. Every count above comes from a SQL query, not from the model.</p>
@@ -167,31 +274,42 @@ Target {e(meta.target.path)} ({d.target_rows:,} rows)</p>
 """
 
 
-def _checks(findings: list[Finding]) -> str:
+def _checks(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> str:
     out = [
         "-- SQL checks from ReconAgent.",
         "-- Run each one against the ReconAgent job for the next load.",
         "-- Each should return zero rows once its issue is fixed.",
+        "-- The first two lines stop anything in this file from reading or writing files.",
+        "SET enable_external_access = false;",
+        "SET lock_configuration = true;",
         "",
     ]
     for f in findings:
-        if f.real_issue:
-            out += [f"-- {f.finding_id}: {f.title}", f.evidence_sql.strip().rstrip(";") + ";", ""]
+        body = valid_body(con, f)
+        if f.real_issue and body is not None:
+            # One-line title so nothing can escape the comment; the body was re-validated
+            # just now, and the terminator sits on its own line so a trailing -- comment in
+            # the query cannot swallow it.
+            out += [f"-- {one_line(f.finding_id)}: {one_line(f.title)}", body, ";", ""]
     return "\n".join(out)
 
 
 def write_report(job: Job, meta: JobMeta) -> ReportPaths:
-    if meta.diff is None:
+    if meta.diff is None or meta.mapping is None:
         raise ValueError("Run run_diff before writing a report.")
     with sandbox(job.db_path) as con:
-        cov = coverage(con, meta.findings)
-    findings = active(meta.findings)
+        live = active(meta.findings)
+        broken = _integrity(con, live)
+        trusted = [f for f in meta.findings if f.finding_id not in broken]
+        cov = coverage(con, trusted)
+        findings = [f for f in live if f.finding_id not in broken]
+        checks = _checks(con, findings)
     paths = {
         "html": job.dir / "report.html",
         "markdown": job.dir / "report.md",
         "checks_sql": job.dir / "checks.sql",
     }
-    paths["html"].write_text(_html(meta, cov, findings), "utf-8")
-    paths["markdown"].write_text(_markdown(meta, cov, findings), "utf-8")
-    paths["checks_sql"].write_text(_checks(findings), "utf-8")
+    paths["html"].write_text(_html(meta, cov, findings, broken), "utf-8")
+    paths["markdown"].write_text(_markdown(meta, cov, findings, broken), "utf-8")
+    paths["checks_sql"].write_text(checks, "utf-8")
     return ReportPaths(headline=headline(cov), **{k: str(v) for k, v in paths.items()})

@@ -2,11 +2,12 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --quiet --project \"${CLAUDE_PLUGIN_ROOT}\" python -m reconagent.guard"
+            "command": "uv run --frozen --no-dev --quiet --project \"${CLAUDE_PLUGIN_ROOT}\" python -I -m reconagent.guard",
+            "timeout": 30
           }
         ]
       }

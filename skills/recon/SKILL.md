@@ -93,3 +93,15 @@ WHERE m.kind = 'missing_in_target' AND s.STATUS = 'BLOCKED'
 
 Check the count with `run_sql` first (`SELECT count(*) FROM (<your query>)`), then submit
 with that exact `claimed_count`.
+
+Evidence must give the same rows every time it runs, because the report re-runs it. The
+server rejects random(), now(), current_setting() and similar functions, sampling, LIMIT
+without ORDER BY, table functions, and any table other than src, tgt, src_keyed, tgt_keyed
+and mismatches. Titles are one line.
+
+## Changing course
+
+`set_mapping` and `run_diff` on a job that already has findings discard them, with their
+reviews and decisions. The server refuses unless you pass `discard_findings=true`; ask the
+user before you do. If the server says a file is outside the project folder, tell the user;
+they can allow another folder with the `RECONAGENT_DATA_DIRS` environment variable.

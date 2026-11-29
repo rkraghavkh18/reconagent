@@ -16,6 +16,8 @@ MismatchKind = Literal[
     "duplicate_key_source",
     "duplicate_key_target",
     "value_mismatch",
+    "null_key_source",
+    "null_key_target",
 ]
 
 Category = Literal[
@@ -164,7 +166,12 @@ class DiffSummary(BaseModel):
 class FindingInput(BaseModel):
     """One explained group of mismatches, as the investigator submits it."""
 
-    title: str = Field(min_length=5, max_length=140)
+    title: str = Field(
+        min_length=5,
+        max_length=140,
+        pattern=r"^[^\x00-\x1f\x7f]+$",
+        description="One line, no line breaks",
+    )
     category: Category
     real_issue: bool = Field(
         description="True when information was lost, added, duplicated or changed. "
@@ -201,6 +208,11 @@ class Finding(FindingInput):
     review: Review | None = None
     decision: Literal["pending", "accepted", "rejected"] = "pending"
     decision_note: str = ""
+    decision_source: str = Field(
+        default="",
+        description="'confirmed by you' when the user answered a prompt from the server, "
+        "'relayed by the assistant' when the client could not ask the user directly",
+    )
 
 
 class Coverage(BaseModel):

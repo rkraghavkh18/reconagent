@@ -50,7 +50,7 @@ def test_wrong_count_is_not_saved(ready_job: tuple[str, Path, Truth]) -> None:
 def test_evidence_must_return_mismatch_ids(ready_job: tuple[str, Path, Truth]) -> None:
     job_id, root, _ = ready_job
     finding = oracle_finding("duplicate_load", 1)
-    finding.evidence_sql = "SELECT record_key FROM mismatches LIMIT 1"
+    finding.evidence_sql = "SELECT record_key FROM mismatches ORDER BY record_key LIMIT 1"
     result = engine.submit(job_id, finding, root=root)
     assert not result.verified
     assert "mismatch_id" in result.notes[0]

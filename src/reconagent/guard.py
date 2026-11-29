@@ -2,11 +2,14 @@
 
 The verifier only protects findings that go through submit_finding. An agent that wrote
 job.json itself could add a "verified" finding with no checked evidence. This hook blocks
-that path: file edits inside a .reconagent folder, and shell commands that touch job.json or
-job.duckdb. Reports can still be opened; they just cannot be hand-edited.
+that path: file edits inside a .reconagent folder, and shell commands (Bash or PowerShell)
+that touch job.json or job.duckdb. Reports can still be opened; they just cannot be
+hand-edited. As a second line of defence the report re-verifies every finding, so a
+tampered job.json cannot put an unverified finding into a report.
 
 Claude Code sends the pending tool call as JSON on stdin. Exit code 2 blocks the call and
-shows our message to the model.
+shows our message to the model. hooks.json runs this with `python -I`, so a json.py or
+reconagent/ folder planted in the project cannot be imported in place of the real ones.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from pathlib import PurePath
 from typing import Any
 
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+SHELL_TOOLS = {"Bash", "PowerShell"}
 JOB_FILES = re.compile(r"job\.(json|duckdb)\b", re.IGNORECASE)
 MESSAGE = (
     "Blocked by ReconAgent: job files can only change through the reconagent tools "
@@ -33,8 +37,9 @@ def _in_workspace(path: str) -> bool:
         return True
     home = os.environ.get("RECONAGENT_HOME")
     if home:
-        norm = os.path.normcase(os.path.abspath(path))
-        return norm.startswith(os.path.normcase(os.path.abspath(home)))
+        target = os.path.normcase(os.path.abspath(path))
+        root = os.path.normcase(os.path.abspath(home))
+        return target == root or target.startswith(root.rstrip("\\/") + os.sep)
     return False
 
 
@@ -44,19 +49,28 @@ def blocked(event: dict[str, Any]) -> bool:
     if tool in EDIT_TOOLS:
         path = str(args.get("file_path") or args.get("notebook_path") or "")
         return bool(path) and _in_workspace(path)
-    if tool == "Bash":
+    if tool in SHELL_TOOLS:
         return bool(JOB_FILES.search(str(args.get("command", ""))))
     return False
 
 
 def main() -> None:
+    raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
     try:
-        event = json.load(sys.stdin)
-    except json.JSONDecodeError:
-        sys.exit(0)  # not our business; never break the session on bad input
-    if isinstance(event, dict) and blocked(event):
-        print(MESSAGE, file=sys.stderr)
-        sys.exit(2)
+        event = json.loads(raw)
+    except ValueError:
+        sys.exit(0)  # not a tool call we understand; never break the session on bad input
+    try:
+        if isinstance(event, dict) and blocked(event):
+            print(MESSAGE, file=sys.stderr)
+            sys.exit(2)
+    except SystemExit:
+        raise
+    except Exception:
+        # Fail closed only when the call clearly concerns job files.
+        if JOB_FILES.search(raw) or ".reconagent" in raw.lower():
+            print(MESSAGE, file=sys.stderr)
+            sys.exit(2)
     sys.exit(0)
 
 

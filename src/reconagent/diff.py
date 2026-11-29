@@ -26,7 +26,14 @@ from .models import (
     GroupHint,
     Mapping,
 )
-from .sql import date_formats_sql, one, qi, ql
+from .sql import clip, date_formats_sql, one, qi, ql
+
+EXAMPLE_CHARS = 200
+
+
+def _short(value: str | None) -> str | None:
+    return None if value is None else clip(value, EXAMPLE_CHARS)
+
 
 KINDS = [
     "missing_in_target",
@@ -34,6 +41,8 @@ KINDS = [
     "duplicate_key_source",
     "duplicate_key_target",
     "value_mismatch",
+    "null_key_source",
+    "null_key_target",
 ]
 
 TABLES_NOTE = (
@@ -41,19 +50,25 @@ TABLES_NOTE = (
     "tgt_keyed (the same rows plus _key, the record key as text); mismatches(mismatch_id, kind, "
     "record_key, source_column, target_column, source_value, target_value, detail). kind is one "
     "of missing_in_target, extra_in_target, duplicate_key_source, duplicate_key_target, "
-    "value_mismatch. mismatch_id is 'value:<key>:<source column>', 'missing:<key>', "
-    "'extra:<key>', 'dup_src:<key>' or 'dup_tgt:<key>'. To see the full source row behind a "
-    "mismatch, join src_keyed ON src_keyed._key = mismatches.record_key. Evidence SQL for a "
-    "finding must return a mismatch_id column."
+    "value_mismatch, null_key_source, null_key_target. mismatch_id is "
+    "'value:<key>:<source column>', 'missing:<key>', 'extra:<key>', 'dup_src:<key>', "
+    "'dup_tgt:<key>', or 'null_src:<row>' / 'null_tgt:<row>' for rows with an empty key. "
+    "To see the full source row behind a mismatch, join src_keyed ON src_keyed._key = "
+    "mismatches.record_key. Evidence SQL for a finding must return a mismatch_id column, use "
+    "only these tables, and give the same rows on every run."
 )
 
 GROUP_HINT_MAX_DISTINCT = 50
 
 
 def _key_expr(columns: list[str]) -> str:
+    """The record key as text. A composite key with any empty part counts as no key at all,
+    so NULL and '' can never produce the same key."""
     if len(columns) == 1:
         return qi(columns[0])
-    return "concat_ws('|', " + ", ".join(f"coalesce({qi(c)}, '')" for c in columns) + ")"
+    any_null = " OR ".join(f"{qi(c)} IS NULL" for c in columns)
+    parts = ", ".join(qi(c) for c in columns)
+    return f"CASE WHEN {any_null} THEN NULL ELSE concat_ws('|', {parts}) END"
 
 
 def check_columns(mapping: Mapping, source_cols: list[str], target_cols: list[str]) -> None:
@@ -61,6 +76,25 @@ def check_columns(mapping: Mapping, source_cols: list[str], target_cols: list[st
     missing += [p.target for p in mapping.keys + mapping.compare if p.target not in target_cols]
     if missing:
         raise ValueError(f"Unknown columns in mapping: {sorted(set(missing))}")
+    sources = [p.source for p in mapping.compare]
+    repeated = sorted({s for s in sources if sources.count(s) > 1})
+    if repeated:
+        raise ValueError(f"Each source column can be compared once. Repeated: {repeated}")
+
+
+def _check_key_is_unambiguous(con: duckdb.DuckDBPyConnection, table: str, cols: list[str]) -> None:
+    if len(cols) < 2:
+        return
+    parts = ", ".join(qi(c) for c in cols)
+    tuples, keys = one(
+        con,
+        f"SELECT count(DISTINCT ({parts})), count(DISTINCT _key) FROM {table} WHERE _key IS NOT NULL",
+    )
+    if tuples != keys:
+        raise ValueError(
+            f"Key values in {table.split('_')[0]} contain '|', so different records would share "
+            "a key. Choose other key columns or clean the values first."
+        )
 
 
 def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
@@ -86,6 +120,24 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
         )
         """
     )
+
+    _check_key_is_unambiguous(con, "src_keyed", src_keys)
+    _check_key_is_unambiguous(con, "tgt_keyed", tgt_keys)
+
+    # Rows with no key cannot be matched at all. They are differences too, so they get
+    # their own mismatch rows and count towards what still needs explaining.
+    for table, prefix, kind in (
+        ("src_keyed", "null_src", "null_key_source"),
+        ("tgt_keyed", "null_tgt", "null_key_target"),
+    ):
+        con.execute(
+            f"""
+            INSERT INTO mismatches
+            SELECT '{prefix}:' || rowid, '{kind}', NULL, NULL, NULL, NULL, NULL,
+                   'record key is empty'
+            FROM {table} WHERE _key IS NULL
+            """
+        )
 
     for table, prefix, kind in (
         ("src_keyed", "dup_src", "duplicate_key_source"),
@@ -139,6 +191,16 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
             FROM u_src s JOIN u_tgt t ON s._key = t._key
             WHERE s.{sc} IS DISTINCT FROM t.{tc}
             """
+        )
+
+    # Every mismatch must have its own id, or a verified count could cover the wrong rows.
+    clash = con.execute(
+        "SELECT mismatch_id FROM mismatches GROUP BY 1 HAVING count(*) > 1 LIMIT 1"
+    ).fetchone()
+    if clash:
+        raise ValueError(
+            f"Two differences share the id {clash[0]!r}. Key values or column names that "
+            "contain ':' can cause this. Rename the column or choose another key."
         )
 
     by_kind = dict.fromkeys(KINDS, 0)
@@ -242,7 +304,10 @@ def _column_diff(con: duckdb.DuckDBPyConnection, pair: ColumnPair) -> ColumnDiff
         mismatches=total,
         hints=hints,
         examples=[
-            ExamplePair(record_key=k, source_value=a, target_value=b) for k, a, b in examples
+            ExamplePair(
+                record_key=clip(k, EXAMPLE_CHARS), source_value=_short(a), target_value=_short(b)
+            )
+            for k, a, b in examples
         ],
     )
 
@@ -281,7 +346,7 @@ def _group_hints(
                     GroupHint(
                         kind=kind,  # type: ignore[arg-type]
                         column=col,
-                        value=value,
+                        value=_short(value),
                         rows_in_group_with_value=int(in_group),
                         rows_in_group=group_total,
                         all_rows_with_value=int(total),

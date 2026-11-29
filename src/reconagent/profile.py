@@ -7,7 +7,7 @@ from typing import Literal
 import duckdb
 
 from .models import ColumnProfile, ValueCount
-from .sql import date_formats_sql, one, qi
+from .sql import clip, date_formats_sql, one, qi
 
 TABLES = {"source": "src", "target": "tgt"}
 
@@ -46,5 +46,5 @@ def profile_column(
         max_length=max_len,
         numeric_share=round(float(numeric_share), 3),
         date_share=round(float(date_share), 3),
-        top_values=[ValueCount(value=v, count=n) for v, n in top],
+        top_values=[ValueCount(value=None if v is None else clip(v, 200), count=n) for v, n in top],
     )

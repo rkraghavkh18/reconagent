@@ -144,6 +144,13 @@ def oracle_finding(defect: str, count: int, family: str = "customers") -> Findin
     )
 
 
+@pytest.fixture(autouse=True)
+def _allow_test_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test data lives in pytest's temp folder, outside the project, so allow it the way a
+    user would allow another data folder."""
+    monkeypatch.setenv("RECONAGENT_DATA_DIRS", str(tmp_path))
+
+
 @pytest.fixture
 def demo(tmp_path: Path) -> tuple[Path, Path, Truth]:
     source, target, truth = write_dataset(tmp_path / "data", rows=600, seed=11)

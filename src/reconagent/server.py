@@ -12,10 +12,10 @@ import functools
 from collections.abc import Callable
 from typing import Annotated, Literal, ParamSpec, TypeVar
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from . import engine
 from .models import (
@@ -52,6 +52,13 @@ server = MCPServer(name="reconagent", instructions=INSTRUCTIONS)
 
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 WRITES_JOB = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
+DESTRUCTIVE = ToolAnnotations(
+    read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False
+)
+DiscardFindings = Annotated[
+    bool,
+    Field(description="Set to true only after the user agreed to discard the existing findings"),
+]
 
 JobId = Annotated[str, Field(description="Job id returned by start_recon")]
 
@@ -105,7 +112,7 @@ def profile_column(
     return engine.profile(job_id, side, column)
 
 
-@server.tool(annotations=WRITES_JOB)
+@server.tool(annotations=DESTRUCTIVE)
 @explain_errors
 def set_mapping(
     job_id: JobId,
@@ -116,21 +123,25 @@ def set_mapping(
         list[ColumnPair] | None,
         Field(description="Column pairs to compare. Omit to use every suggested pair."),
     ] = None,
+    discard_findings: DiscardFindings = False,
 ) -> Mapping:
-    """Save the mapping the user confirmed. This clears any earlier diff and findings."""
-    return engine.set_mapping(job_id, keys, compare)
+    """Save the mapping the user confirmed. If the job already has findings, changing the
+    mapping discards them with their reviews and decisions, and needs discard_findings=true."""
+    return engine.set_mapping(job_id, keys, compare, discard_findings)
 
 
-@server.tool(annotations=WRITES_JOB)
+@server.tool(annotations=DESTRUCTIVE)
 @explain_errors
-def run_diff(job_id: JobId) -> DiffSummary:
+def run_diff(job_id: JobId, discard_findings: DiscardFindings = False) -> DiffSummary:
     """Compare every record and build the mismatches table.
 
     Returns counts by kind, per-column mismatch counts with hints (how many mismatches simple
-    rules explain, such as same_after_trim or same_date_other_format), group hints (values
-    shared by most missing or extra rows) and a description of the tables run_sql can query.
+    rules explain, such as same_after_trim or same_date_other_format), cross-column hints
+    (values that landed in another column), group hints (values shared by most missing or
+    extra rows) and a description of the tables run_sql can query. Running it again on a job
+    with findings discards them, and needs discard_findings=true.
     """
-    return engine.diff(job_id)
+    return engine.diff(job_id, discard_findings)
 
 
 @server.tool(annotations=READ_ONLY)
@@ -199,16 +210,59 @@ def record_review(job_id: JobId, finding_id: str, review: Review) -> Finding:
     return engine.review(job_id, finding_id, review)
 
 
+class DecisionPrompt(BaseModel):
+    decision: Literal["accepted", "rejected"] = Field(description="Your decision")
+    note: str = Field(default="", description="Optional note")
+
+
+def _can_ask_user(ctx: Context) -> bool:
+    try:
+        caps = ctx.client_capabilities
+    except Exception:
+        return False
+    return bool(caps is not None and getattr(caps, "elicitation", None) is not None)
+
+
 @server.tool(annotations=WRITES_JOB)
-@explain_errors
-def record_decision(
+async def record_decision(
     job_id: JobId,
     finding_id: str,
     decision: Literal["accepted", "rejected"],
+    ctx: Context,
     note: str = "",
 ) -> Finding:
-    """Save the user's own decision on a finding. Only call this after the user has said it."""
-    return engine.decide(job_id, finding_id, decision, note)
+    """Save the user's decision on a finding. Only call this after the user has said it.
+
+    When the client supports it, the server asks the user directly to confirm, so a decision
+    can never come from the model alone. Otherwise the decision is recorded and labelled
+    'relayed by the assistant' in the report."""
+    try:
+        finding = next(
+            (f for f in engine.findings(job_id).findings if f.finding_id == finding_id), None
+        )
+        if finding is None:
+            raise ValueError(f"No finding {finding_id!r}.")
+        source = "relayed by the assistant"
+        if _can_ask_user(ctx):
+            answer = await ctx.elicit(
+                message=(
+                    f"ReconAgent: {finding.finding_id}. {finding.title} "
+                    f"({finding.verified_count:,} mismatches, "
+                    f"{'real problem' if finding.real_issue else 'cosmetic'}). "
+                    f"The assistant proposes: {decision}. Accept or reject this finding?"
+                ),
+                schema=DecisionPrompt,
+            )
+            if answer.action != "accept" or answer.data is None:
+                raise ValueError("The user did not confirm, so no decision was recorded.")
+            decision, note, source = (
+                answer.data.decision,
+                answer.data.note or note,
+                "confirmed by you",
+            )
+        return engine.decide(job_id, finding_id, decision, note, source)
+    except (ValueError, FileNotFoundError) as exc:
+        raise ToolError(str(exc)) from exc
 
 
 @server.tool(annotations=WRITES_JOB)

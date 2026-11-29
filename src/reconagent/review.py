@@ -33,6 +33,11 @@ def _find(meta: JobMeta, finding_id: str) -> Finding:
 
 def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
     finding = _find(meta, finding_id)
+    if finding.decision != "pending":
+        raise ValueError(
+            f"{finding_id} already has the user's decision ({finding.decision}); a review can "
+            "no longer change it."
+        )
     expected = {d.id for d in load_rubric().dimensions}
     given = [r.qd for r in review.results]
     if len(given) != len(set(given)):
@@ -50,9 +55,14 @@ def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
 
 
 def record_decision(
-    meta: JobMeta, finding_id: str, decision: Literal["accepted", "rejected"], note: str
+    meta: JobMeta,
+    finding_id: str,
+    decision: Literal["accepted", "rejected"],
+    note: str,
+    source: str = "",
 ) -> Finding:
     finding = _find(meta, finding_id)
     finding.decision = decision
     finding.decision_note = note
+    finding.decision_source = source
     return finding

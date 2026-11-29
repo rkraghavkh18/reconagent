@@ -23,17 +23,39 @@ def evidence_ids_sql(body: str) -> str:
 
 
 def active(findings: list[Finding]) -> list[Finding]:
-    """Findings that still count: not rejected by the reviewer or by the user."""
+    """Findings that count. The user's own decision always wins. Without one, a reviewer's
+    reject takes the finding out."""
     return [
         f
         for f in findings
-        if f.decision != "rejected" and not (f.review and f.review.verdict == "reject")
+        if f.decision == "accepted"
+        or (f.decision == "pending" and not (f.review and f.review.verdict == "reject"))
     ]
 
 
+def valid_body(con: duckdb.DuckDBPyConnection, finding: Finding) -> str | None:
+    """The finding's evidence if it still passes every check, else None. Stored findings are
+    re-checked rather than trusted, in case job.json was edited by hand."""
+    try:
+        return check_select(con, finding.evidence_sql)
+    except SQLRejected:
+        return None
+
+
 def _union(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> str | None:
-    parts = [evidence_ids_sql(check_select(con, f.evidence_sql)) for f in findings]
+    bodies = [b for b in (valid_body(con, f) for f in findings) if b is not None]
+    parts = [evidence_ids_sql(b) for b in bodies]
     return "\nUNION\n".join(parts) if parts else None
+
+
+def fingerprint(con: duckdb.DuckDBPyConnection, body: str) -> tuple[int, int]:
+    """Count and order-independent hash of the ids a query returns."""
+    row = execute(
+        con,
+        f"SELECT count(*), coalesce(bit_xor(hash(mismatch_id)), 0) FROM ({evidence_ids_sql(body)})",
+        60,
+    )[1][0]
+    return int(row[0]), int(row[1])
 
 
 def _count_in(con: duckdb.DuckDBPyConnection, ids_sql: str | None) -> int:
@@ -58,12 +80,18 @@ def coverage(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> Coverag
         60,
     )[1]
     explained = _count_in(con, explained_sql)
+    real_sql = _union(con, [f for f in live if f.real_issue])
+    cosmetic_sql = _union(con, [f for f in live if not f.real_issue])
+    if cosmetic_sql and real_sql:
+        # A mismatch explained by both a real and a cosmetic finding counts as real, so the
+        # headline numbers always add up: real + cosmetic + unexplained = total.
+        cosmetic_sql = f"{cosmetic_sql}\nEXCEPT\n{real_sql}"
     return Coverage(
         total_mismatches=total,
         explained=explained,
         unexplained=total - explained,
-        real_issue_mismatches=_count_in(con, _union(con, [f for f in live if f.real_issue])),
-        cosmetic_mismatches=_count_in(con, _union(con, [f for f in live if not f.real_issue])),
+        real_issue_mismatches=_count_in(con, real_sql),
+        cosmetic_mismatches=_count_in(con, cosmetic_sql),
         unexplained_by_kind={str(k): int(n) for k, n in by_kind},
         unexplained_by_column={str(c): int(n) for c, n in by_col},
     )
@@ -79,8 +107,15 @@ def verify_and_save(
 ) -> Verification:
     if meta.diff is None:
         raise ValueError("Run run_diff before submitting findings.")
-    if replace_id and not any(f.finding_id == replace_id for f in meta.findings):
-        raise ValueError(f"No finding {replace_id!r} to replace.")
+    if replace_id:
+        old = next((f for f in meta.findings if f.finding_id == replace_id), None)
+        if old is None:
+            raise ValueError(f"No finding {replace_id!r} to replace.")
+        if old.decision != "pending":
+            raise ValueError(
+                f"{replace_id} already has the user's decision ({old.decision}). Submit a new "
+                "finding instead; the user will decide on it separately."
+            )
 
     problems: list[str] = []
     overlaps: dict[str, int] = {}
@@ -125,6 +160,10 @@ def verify_and_save(
                 problems.append(
                     f"You claimed {finding.claimed_count} but the evidence returns {distinct}."
                 )
+            if fingerprint(con, body) != fingerprint(con, body):
+                problems.append(
+                    "The evidence returns different rows on each run, so it cannot be verified."
+                )
             kinds = [
                 str(r[0])
                 for r in execute(
@@ -134,9 +173,9 @@ def verify_and_save(
                 )[1]
             ]
             for other in active(meta.findings):
-                if other.finding_id == replace_id:
+                other_body = valid_body(con, other)
+                if other.finding_id == replace_id or other_body is None:
                     continue
-                other_body = check_select(con, other.evidence_sql)
                 shared = int(
                     execute(
                         con,

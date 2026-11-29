@@ -5,18 +5,27 @@ on:
     branches: [main]
   pull_request:
 
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      # Actions pinned to commit SHAs so a moved tag cannot change what runs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.13.10"
       - run: uv sync --frozen
       - name: Lint
-        run: uv run ruff check .
+        run: uv run --frozen ruff check .
       - name: Format
-        run: uv run ruff format --check .
+        run: uv run --frozen ruff format --check .
       - name: Types
-        run: uv run mypy
+        run: uv run --frozen mypy
       - name: Tests
-        run: uv run pytest -q
+        run: uv run --frozen pytest -q

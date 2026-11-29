@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Literal
 
 import duckdb
@@ -35,24 +35,73 @@ from .review import record_decision, record_review
 from .sql import ql, run_readonly, sandbox
 from .verify import coverage, verify_and_save
 
+GLOB_CHARS = set("*?[]{}")
+DEFAULT_MAX_FILE_MB = 2048
+
+
+def _project_dir() -> Path:
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd()).resolve()
+
+
+def allowed_roots() -> list[Path]:
+    """Folders start_recon may read from: the project folder, plus any listed in
+    RECONAGENT_DATA_DIRS (separated by os.pathsep). The model can be steered by the data it
+    reads, so it must not be able to load arbitrary files, such as SSH keys or .env files."""
+    extra = os.environ.get("RECONAGENT_DATA_DIRS", "")
+    return [_project_dir(), *(Path(p).resolve() for p in extra.split(os.pathsep) if p.strip())]
+
 
 def resolve_path(raw: str) -> Path:
-    path = Path(raw).expanduser()
+    text = raw.strip()
+    # UNC and device paths are refused before anything resolves them: resolving \\host\share
+    # already makes a network request that can leak the Windows login hash.
+    if text.startswith(("\\\\", "//")) or PureWindowsPath(text).drive.startswith("\\\\"):
+        raise ValueError("Network and device paths are not allowed. Copy the file locally first.")
+    if GLOB_CHARS & set(Path(text).name):
+        raise ValueError(
+            f"File names containing any of {''.join(sorted(GLOB_CHARS))} are not supported, "
+            "because DuckDB would treat them as a pattern. Rename the file."
+        )
+    path = Path(text).expanduser()
     if not path.is_absolute():
-        base = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd())
-        path = base / path
-    return path.resolve()
+        path = _project_dir() / path
+    path = path.resolve()
+    roots = allowed_roots()
+    if not any(path.is_relative_to(r) for r in roots):
+        raise ValueError(
+            f"{path} is outside the project folder. ReconAgent only reads files under "
+            f"{', '.join(str(r) for r in roots)}. To allow another folder, add it to the "
+            "RECONAGENT_DATA_DIRS environment variable."
+        )
+    if path.is_file():
+        limit_mb = int(os.environ.get("RECONAGENT_MAX_FILE_MB", DEFAULT_MAX_FILE_MB))
+        size_mb = path.stat().st_size / 1_048_576
+        if size_mb > limit_mb:
+            raise ValueError(
+                f"{path.name} is {size_mb:,.0f} MB, above the {limit_mb:,} MB limit. Raise it "
+                "with RECONAGENT_MAX_FILE_MB if you have the memory."
+            )
+    return path
+
+
+def _write_connection(job: Job) -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect(str(job.db_path))
+    con.execute("SET memory_limit = '4GB'")
+    con.execute("SET threads = 4")
+    con.execute("SET autoinstall_known_extensions = false")
+    return con
 
 
 def start(
     source_path: str, target_path: str, name: str = "recon", root: Path | None = None
 ) -> JobSummary:
+    source_file, target_file = resolve_path(source_path), resolve_path(target_path)
     job = Job.create(name, root)
     try:
-        con = duckdb.connect(str(job.db_path))
+        con = _write_connection(job)
         try:
-            source = load_table(con, "src", resolve_path(source_path))
-            target = load_table(con, "tgt", resolve_path(target_path))
+            source = load_table(con, "src", source_file)
+            target = load_table(con, "tgt", target_file)
             suggestion = suggest_mapping(con, source.columns, target.columns)
         finally:
             con.close()
@@ -81,15 +130,26 @@ def start(
     )
 
 
+def _guard_findings(meta: JobMeta, discard_findings: bool, action: str) -> None:
+    if meta.findings and not discard_findings:
+        decided = sum(f.decision != "pending" for f in meta.findings)
+        raise ValueError(
+            f"{action} would discard {len(meta.findings)} findings ({decided} with the user's "
+            "decision). Ask the user first, then call again with discard_findings=true."
+        )
+
+
 def set_mapping(
     job_id: str,
     keys: list[ColumnPair],
     compare: list[ColumnPair] | None = None,
+    discard_findings: bool = False,
     root: Path | None = None,
 ) -> Mapping:
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
+        _guard_findings(meta, discard_findings, "Changing the mapping")
         key_set = {(k.source, k.target) for k in keys}
         if compare is None:
             compare = [
@@ -106,13 +166,15 @@ def set_mapping(
         return mapping
 
 
-def diff(job_id: str, root: Path | None = None) -> DiffSummary:
+def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) -> DiffSummary:
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
         if meta.mapping is None:
             raise ValueError("Set the mapping first with set_mapping.")
-        con = duckdb.connect(str(job.db_path))
+        _guard_findings(meta, discard_findings, "Running the diff again")
+        con = _write_connection(job)
+        con.execute("SET enable_external_access = false")  # the diff never reads files
         try:
             summary = run_diff(con, meta.mapping)
         finally:
@@ -215,12 +277,13 @@ def decide(
     finding_id: str,
     decision: Literal["accepted", "rejected"],
     note: str = "",
+    source: str = "",
     root: Path | None = None,
 ) -> Finding:
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
-        finding = record_decision(meta, finding_id, decision, note)
+        finding = record_decision(meta, finding_id, decision, note, source)
         job.save(meta)
         return finding
 

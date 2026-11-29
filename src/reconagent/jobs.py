@@ -10,19 +10,20 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import sys
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
+from types import TracebackType
+from typing import IO
 
 from .models import JobMeta
 
 _JOB_ID = re.compile(r"^[a-z0-9][a-z0-9-]{3,63}$")
-
-# One lock per job folder. The MCP server may run tool calls in parallel (for example two
-# investigator subagents submitting findings at once). Without this, both could load
-# job.json, each append a finding, and the second save would silently drop the first.
-_LOCKS: dict[str, threading.RLock] = {}
-_LOCKS_GUARD = threading.Lock()
+WORKSPACE_GITIGNORE = (
+    "# Created by ReconAgent. Job folders hold full copies of the data you reconciled,\n"
+    "# so nothing in here should be committed.\n*\n"
+)
 
 
 def workspace() -> Path:
@@ -30,11 +31,89 @@ def workspace() -> Path:
     root = os.environ.get("RECONAGENT_HOME")
     path = Path(root) if root else Path.cwd() / ".reconagent"
     path.mkdir(parents=True, exist_ok=True)
+    ignore = path / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text(WORKSPACE_GITIGNORE, "utf-8")
     return path
 
 
 def now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _lock_file(path: Path) -> IO[bytes]:
+    fh = path.open("a+b")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)  # retries for about 10 seconds
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+    except OSError as exc:
+        fh.close()
+        raise ValueError("This job is busy in another ReconAgent session. Try again.") from exc
+    return fh
+
+
+def _unlock_file(fh: IO[bytes]) -> None:
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    finally:
+        fh.close()
+
+
+class JobLock:
+    """Re-entrant lock for one job, held across threads and processes.
+
+    Threads: the MCP server can run tool calls in parallel (two investigators submitting at
+    once); without a lock both could load job.json and the second save would drop the
+    first finding. Processes: two Claude Code sessions in the same project share the folder.
+    """
+
+    def __init__(self, directory: Path) -> None:
+        self._dir = directory
+        self._rlock = threading.RLock()
+        self._depth = 0
+        self._fh: IO[bytes] | None = None
+
+    def __enter__(self) -> JobLock:
+        self._rlock.acquire()
+        if self._depth == 0:
+            try:
+                self._fh = _lock_file(self._dir / ".lock")
+            except BaseException:
+                self._rlock.release()
+                raise
+        self._depth += 1
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self._depth -= 1
+        if self._depth == 0 and self._fh is not None:
+            _unlock_file(self._fh)
+            self._fh = None
+        self._rlock.release()
+
+
+_LOCKS: dict[str, JobLock] = {}
+_LOCKS_GUARD = threading.Lock()
 
 
 class Job:
@@ -53,10 +132,12 @@ class Job:
         return job
 
     @property
-    def lock(self) -> threading.RLock:
+    def lock(self) -> JobLock:
         key = str(self.dir.resolve())
         with _LOCKS_GUARD:
-            return _LOCKS.setdefault(key, threading.RLock())
+            if key not in _LOCKS:
+                _LOCKS[key] = JobLock(self.dir)
+            return _LOCKS[key]
 
     @property
     def db_path(self) -> Path:
@@ -72,7 +153,8 @@ class Job:
         return JobMeta.model_validate_json(self.meta_path.read_text("utf-8"))
 
     def save(self, meta: JobMeta) -> None:
-        # Write to a temp file first so a crash never leaves half a job.json behind.
-        tmp = self.meta_path.with_suffix(".tmp")
+        # Write a uniquely named temp file first, so a crash never leaves half a job.json and
+        # two writers never share a temp file.
+        tmp = self.dir / f".job.{os.getpid()}.{threading.get_ident()}.tmp"
         tmp.write_text(meta.model_dump_json(indent=2), "utf-8")
         tmp.replace(self.meta_path)

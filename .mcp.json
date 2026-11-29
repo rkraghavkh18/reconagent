@@ -2,7 +2,7 @@
   "mcpServers": {
     "reconagent": {
       "command": "uv",
-      "args": ["run", "--quiet", "--project", "${CLAUDE_PLUGIN_ROOT}", "reconagent-mcp"]
+      "args": ["run", "--frozen", "--no-dev", "--quiet", "--project", "${CLAUDE_PLUGIN_ROOT}", "reconagent-mcp"]
     }
   }
 }

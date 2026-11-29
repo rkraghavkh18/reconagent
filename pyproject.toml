@@ -7,10 +7,10 @@ license = "MIT"
 authors = [{ name = "Raghav Khandelwal" }]
 requires-python = ">=3.11"
 dependencies = [
-  "duckdb>=1.1",
-  "mcp>=1.2",
-  "pydantic>=2.7",
-  "pyyaml>=6",
+  "duckdb>=1.2,<3",
+  "mcp>=2.3,<3",  # uses the 2.x MCPServer API
+  "pydantic>=2.7,<3",
+  "pyyaml>=6,<7",
 ]
 
 [project.scripts]
@@ -26,7 +26,7 @@ dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML"]
 link-mode = "copy"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.25,<2"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
