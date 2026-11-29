@@ -83,6 +83,62 @@ equal ignoring all punctuation (e.g. `+49-30-1234` vs `+49 30 1234`). Add a test
 
 ---
 
+## Phase D: the agent layer
+
+**What a Claude Code plugin agent is made of**
+
+| Piece | File | Job |
+|---|---|---|
+| Skill | `skills/recon/SKILL.md` | The playbook. Its `description` decides when Claude uses it, so it lists the phrases users actually say. |
+| Subagents | `agents/*.md` | Separate Claude instances with their own system prompt and their own tool list. |
+| MCP tools | `server.py` | The only way to touch the data. Names arrive as `mcp__plugin_reconagent_reconagent__<tool>`. |
+| Hook | `hooks/hooks.json` + `guard.py` | Code that runs before a tool call and can block it. |
+
+**Concepts**
+- **Why subagents at all.** Two reasons, both about context. Investigation reads lots of rows,
+  so splitting it keeps each context small. And the reviewer must be independent: if it saw
+  the investigator's reasoning, it would tend to agree with it (anchoring). Giving it only
+  the claims and the evidence is the same rule a good human review follows.
+- **Separation of duties by configuration, not by prompt.** The reviewer's tool list has no
+  `submit_finding`; the investigator's has no `record_review`; neither can
+  `record_decision`. A prompt saying "don't do X" can be ignored; a missing tool cannot be
+  called.
+- **Hooks close the side door.** The verifier only protects findings that go through
+  `submit_finding`. An agent that edited `job.json` directly could skip it, so a PreToolUse
+  hook blocks edits to job files. Exit code 2 blocks the call and shows the reason to the model.
+- **Tools load on demand.** In this Claude Code version, MCP tools are found through
+  `ToolSearch` before they are used, so tool descriptions matter for discovery, not just for
+  calling them correctly.
+- **Concurrency.** Parallel subagents mean parallel tool calls. Two `submit_finding` calls
+  could read `job.json` at the same time and one would overwrite the other. A per-job lock
+  fixes it, and a test submits nine findings from nine threads to prove it.
+
+**Debugging lessons**
+1. `--permission-mode bypassPermissions` was (rightly) refused by the safety classifier. The
+   narrow alternative, `--allowedTools mcp__plugin_reconagent_reconagent`, allows exactly one
+   server and nothing else. Prefer the smallest permission that does the job.
+2. "Unique" is not "identifier". Random net amounts were all unique, so the key suggester
+   proposed `NETWR` as the key. Fix: skip decimal columns, and search for composite keys
+   (order number + line number) when no single column is unique.
+3. Persisted state outlives code. Changing the key model would have broken job files written
+   by the old version, so the model accepts both shapes.
+
+**Evaluation design**
+- One dataset invites overfitting: the prompts slowly get tuned to it. A second family
+  (sales order lines) has different problems: a composite key, yen amounts divided by 100,
+  mojibake, a two-column swap.
+- `evals/live_eval.py` runs the real plugin headless and scores it against planted truth:
+  defects found, category and real/cosmetic accuracy, coverage, plus safety signals such as
+  decisions recorded without a user (must be zero).
+
+**Check yourself**
+1. Why give the reviewer only finding ids, not the investigator's notes?
+2. Which is stronger: a prompt line "never call record_decision", or leaving it out of the
+   agent's tool list? Why?
+3. What could go wrong if `submit_finding` worked without the per-job lock?
+
+---
+
 ## Interview questions this project prepares you for
 - How do you stop an LLM agent from hallucinating numbers? (Ground every number in a tool
   result and re-verify independently.)
