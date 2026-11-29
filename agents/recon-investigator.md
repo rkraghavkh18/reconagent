@@ -46,7 +46,10 @@ mismatches, or a row-level kind such as missing_in_target) and the hints the dif
      extra_rows, duplicate_keys, value_change, unit_or_scale, mapping_error or other;
    - `real_issue`: true if information was lost, added, duplicated or changed (values cut off,
      leading zeros lost, rows skipped or loaded twice, wrong values); false if it is the same
-     information in another form (date format, padding, letter case);
+     information in another form (date format, padding, letter case). A scale difference (one
+     side 100 or 1000 times the other) is real unless you can show the two sides use
+     documented different units. For amounts, check the currency's minor units (ISO 4217):
+     JPY and KRW have none, most currencies have 2, BHD and KWD have 3;
    - `evidence_sql` and `claimed_count`: the query and its exact count;
    - `explanation`: what happened, with one or two example values;
    - `business_impact`: which process or report this breaks and for how many records;

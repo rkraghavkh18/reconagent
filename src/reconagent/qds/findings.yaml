@@ -34,6 +34,10 @@ dimensions:
       Cosmetic means the same information in another form: a date format, padding, letter
       case, rounding to the precision the target is designed for. Real means information
       was lost, added, duplicated or changed, including values cut off or leading zeros lost.
+      A scale difference (one side 100 or 1000 times the other) is real unless the finding
+      proves the two sides use documented different units. For money, check the currency's
+      minor units (ISO 4217): JPY and KRW have none, most currencies have 2, BHD and KWD have
+      3. "Stored as cents" is wrong for a currency without cents.
     fail_if: Lost or changed information is called cosmetic, or a pure format change is called real.
   - id: impact_and_fix
     question: Are the business impact and the fix concrete and safe?
