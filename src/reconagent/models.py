@@ -61,7 +61,7 @@ class KeyCandidate(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _accept_single_column_form(cls, data: Any) -> Any:
-        # Jobs saved by 0.1.0 stored one key column as top-level source/target.
+        # Jobs saved before 0.2.0 stored one key column as top-level source/target.
         if isinstance(data, dict) and "columns" not in data and "source" in data:
             data = dict(data)
             data["columns"] = [{"source": data.pop("source"), "target": data.pop("target")}]

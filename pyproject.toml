@@ -1,6 +1,6 @@
 [project]
 name = "reconagent"
-version = "0.1.0"
+version = "0.2.0"
 description = "Find out why two versions of a dataset don't match, with SQL proof for every answer."
 readme = "README.md"
 license = "MIT"
@@ -19,6 +19,11 @@ reconagent = "reconagent.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML"]
+
+[tool.uv]
+# Copy packages into .venv instead of hard-linking them from the uv cache.
+# `claude plugin eval` refuses plugin folders that contain hard links.
+link-mode = "copy"
 
 [build-system]
 requires = ["hatchling"]

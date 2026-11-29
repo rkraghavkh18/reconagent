@@ -1,0 +1,1001 @@
+customer_id,customer_name,email,status,country_code,city,postal_code,credit_limit,created_on
+0000100952,Granite Electronics Inc,billing@graniteelectronics.com,ACTIVE,GB,London,SW1A 1AA,31037.44,2023-01-19
+0000100700,Northwind Textiles Ltd,accounts@northwindtextiles.com,ACTIVE,IN,Mumbai,400001,44569.74,2009-08-22
+0000100853,Cedar Electronics LLC,sales@cedarelectronics.com,ACTIVE,DE,Berlin,10115,40282.57,2008-10-11
+0000100347,Falcon Foods LLC,accounts.payable@falconfoods.c,ACTIVE,FR,Bourg-en-Bresse,1000,6323.74,2015-03-17
+0000100559,Meridian Logistics Inc,info@meridianlogistics.com,ACTIVE,NL,Utrecht,3511 AA,31686.02,2012-06-20
+0000100201,Ivory Packaging LLC,accounts.payable@ivorypackagin,ACTIVE,DE,Berlin,10115,2131.68,2010-11-12
+0000100711,Kestrel Logistics Ltd,sales@kestrellogistics.com,ACTIVE,US,Chicago,60601,37856.88,2007-11-06
+0000100616,Falcon Foods Ltd,accounts.payable@falconfoods.c,ACTIVE,IN,Bengaluru,560001,44967.32,2012-07-20
+0000100004,Kestrel Chemicals SA,sales@kestrelchemicals.com,ACTIVE,US,Portland,97201,30831.72,2022-10-26
+0000100740,Falcon Motors Inc,billing@falconmotors.com,ACTIVE,IN,Pune,411001,15965.76,2020-03-29
+0000100624,Granite Chemicals BV,info@granitechemicals.com,ACTIVE,DE,Leipzig,4109,28459.94,2014-12-30
+0000100911,Lotus Retail SA,billing@lotusretail.com,ACTIVE,FR,Lyon,69001,44633.96,2013-01-17
+0000100565,Ivory Chemicals GmbH,info@ivorychemicals.com,ACTIVE,DE,Dresden,1067,18326.43,2006-07-07
+0000100027,Orchid Logistics SA,info@orchidlogistics.com,ACTIVE,DE,Dresden,1067,13066.34,2015-08-15
+0000100598,Evergreen Traders BV,procurement.team@evergreentrad,ACTIVE,DE,Dresden,1067,4112.07,2011-11-10
+0000100684,Evergreen Packaging Inc,accounts@evergreenpackaging.co,INACTIVE,DE,Munich,80331,7630.69,2015-04-25
+0000100360,Meridian Packaging Pvt Ltd,accounts@meridianpackaging.com,ACTIVE,US,Portland,97201,45099.81,2019-03-10
+0000100213,Harbor Pharma SA,sales@harborpharma.com,ACTIVE,DE,Berlin,10115,49630.67,2012-11-28
+0000100943,Blue River Foods BV,accounts@blueriverfoods.com,INACTIVE,GB,Bristol,BS1 4DJ,2418.84,2022-10-28
+0000100208,Blue River Electronics Pvt Ltd,accounts.payable@blueriverelec,INACTIVE,US,Boston,2108,23437.23,2023-02-01
+0000100232,Apex Traders Ltd,accounts.payable@apextraders.c,ACTIVE,FR,Nice,6000,49377.24,2005-12-26
+0000100703,Ivory Motors BV,procurement.team@ivorymotors.c,ACTIVE,DE,Berlin,10115,5065.08,2024-11-06
+0000100508,Apex Electronics BV,accounts.payable@apexelectroni,ACTIVE,DE,Munich,80331,33713.11,2008-04-23
+0000100266,Northwind Packaging BV,info@northwindpackaging.com,ACTIVE,US,Portland,97201,34169.10,2018-11-26
+0000100100,Summit Logistics SA,info@summitlogistics.com,ACTIVE,US,Newark,7102,34033.08,2008-07-05
+0000100130,Juniper Logistics Inc,info@juniperlogistics.com,INACTIVE,GB,London,SW1A 1AA,17447.93,2021-11-01
+0000100859,Cedar Motors GmbH,accounts.payable@cedarmotors.c,ACTIVE,DE,Berlin,10115,40500.31,2022-05-10
+0000100707,Cedar Electronics Inc,sales@cedarelectronics.com,INACTIVE,NL,Amsterdam,1012 AB,16162.04,2012-08-14
+0000100714,Ivory Motors GmbH,procurement.team@ivorymotors.c,ACTIVE,DE,Munich,80331,23438.15,2013-05-02
+0000100870,Lotus Motors LLC,accounts.payable@lotusmotors.c,ACTIVE,DE,Leipzig,4109,4881.46,2013-09-07
+0000100404,Blue River Pharma GmbH,billing@blueriverpharma.com,ACTIVE,DE,Leipzig,4109,17288.35,2005-11-08
+0000100051,Summit Textiles LLC,procurement.team@summittextile,ACTIVE,IN,Mumbai,400001,22776.63,2021-12-19
+0000100904,Evergreen Foods Inc,info@evergreenfoods.com,ACTIVE,FR,Nice,6000,48778.63,2023-03-22
+0000100101,Blue River Packaging LLC,accounts.payable@blueriverpack,ACTIVE,DE,Leipzig,4109,3698.46,2012-04-09
+0000100262,Summit Retail Inc,procurement.team@summitretail.,ACTIVE,GB,London,SW1A 1AA,25629.93,2019-01-20
+0000100001,Northwind Foods Ltd,accounts.payable@northwindfood,ACTIVE,DE,Munich,80331,36111.25,2010-01-03
+0000100940,Blue River Motors SA,billing@bluerivermotors.com,ACTIVE,US,Boston,2108,33648.22,2013-06-27
+0000100197,Blue River Packaging LLC,info@blueriverpackaging.com,INACTIVE,IN,Pune,411001,24135.55,2024-05-23
+0000100574,Harbor Chemicals BV,sales@harborchemicals.com,ACTIVE,FR,Lyon,69001,48037.03,2016-01-27
+0000100789,Harbor Textiles SA,procurement.team@harbortextile,ACTIVE,DE,Dresden,1067,4435.14,2024-05-22
+0000100641,Evergreen Electronics LLC,info@evergreenelectronics.com,ACTIVE,US,Newark,7102,13251.67,2020-08-21
+0000100076,Delta Electronics Inc,accounts.payable@deltaelectron,ACTIVE,DE,Berlin,10115,19233.78,2019-12-04
+0000100549,Orchid Electronics SA,accounts@orchidelectronics.com,ACTIVE,NL,Utrecht,3511 AA,44014.91,2021-04-26
+0000100466,Blue River Foods LLC,procurement.team@blueriverfood,ACTIVE,NL,Rotterdam,3011 AA,23869.90,2007-11-23
+0000100672,Kestrel Logistics Ltd,info@kestrellogistics.com,ACTIVE,DE,Munich,80331,8773.66,2010-07-23
+0000100881,Northwind Motors Pvt Ltd,procurement.team@northwindmoto,INACTIVE,DE,Berlin,10115,41700.83,2015-05-28
+0000100694,Delta Electronics GmbH,info@deltaelectronics.com,ACTIVE,IN,Bengaluru,560001,21436.23,2021-02-08
+0000100161,Summit Foods Pvt Ltd,billing@summitfoods.com,INACTIVE,NL,Rotterdam,3011 AA,25600.35,2022-08-04
+0000100168,Cedar Pharma LLC,sales@cedarpharma.com,ACTIVE,DE,Dresden,1067,40122.06,2015-02-10
+0000100315,Cedar Electronics LLC,procurement.team@cedarelectron,ACTIVE,IN,Mumbai,400001,4653.20,2017-07-12
+0000100922,Delta Logistics SA,sales@deltalogistics.com,ACTIVE,DE,Munich,80331,36696.29,2020-01-08
+0000100327,Meridian Retail SA,billing@meridianretail.com,ACTIVE,DE,Munich,80331,2646.59,2015-05-15
+0000100434,Summit Traders SA,sales@summittraders.com,ACTIVE,IN,Mumbai,400001,42358.76,2008-02-16
+0000100924,Lotus Pharma Ltd,info@lotuspharma.com,ACTIVE,US,Boston,2108,24818.68,2007-10-19
+0000100795,Blue River Electronics LLC,accounts@blueriverelectronics.,ACTIVE,US,Newark,7102,40207.52,2005-06-15
+0000100503,Cedar Logistics Inc,billing@cedarlogistics.com,ACTIVE,NL,Rotterdam,3011 AA,3844.17,2024-04-04
+0000100978,Meridian Traders Pvt Ltd,sales@meridiantraders.com,INACTIVE,US,Newark,7102,21919.95,2008-02-26
+0000100849,Cedar Pharma Pvt Ltd,accounts.payable@cedarpharma.c,ACTIVE,DE,Dresden,1067,8081.49,2005-12-10
+0000100383,Harbor Electronics Inc,sales@harborelectronics.com,ACTIVE,DE,Dresden,1067,48627.34,2022-08-12
+0000100593,Kestrel Retail Inc,accounts.payable@kestrelretail,ACTIVE,DE,Dresden,1067,45253.44,2012-01-04
+0000100979,Harbor Foods Inc,billing@harborfoods.com,INACTIVE,FR,Bourg-en-Bresse,1000,31140.62,2021-12-31
+0000100335,Kestrel Pharma Inc,accounts.payable@kestrelpharma,ACTIVE,US,Chicago,60601,47151.34,2021-05-11
+0000100038,Orchid Traders Pvt Ltd,info@orchidtraders.com,ACTIVE,DE,Dresden,1067,35544.27,2011-01-04
+0000100307,Cedar Retail Pvt Ltd,sales@cedarretail.com,ACTIVE,US,Portland,97201,33775.52,2005-09-27
+0000100846,Lotus Chemicals LLC,accounts.payable@lotuschemical,ACTIVE,GB,London,SW1A 1AA,12641.39,2009-03-10
+0009990001,TEST CUSTOMER 1,test@example.com,ACTIVE,DE,Berlin,10115,0.00,2026-11-01
+0000100813,Ivory Textiles LLC,accounts.payable@ivorytextiles,ACTIVE,NL,Rotterdam,3011 AA,19208.81,2014-03-19
+0000100991,Granite Packaging SA,accounts.payable@granitepackag,ACTIVE,DE,Leipzig,4109,16025.50,2013-11-21
+0000100482,Blue River Chemicals SA,sales@blueriverchemicals.com,INACTIVE,IN,Mumbai,400001,2482.59,2014-08-18
+0000100028,Summit Foods SA,billing@summitfoods.com,ACTIVE,US,Chicago,60601,16547.92,2022-04-28
+0000100519,Juniper Motors LLC,info@junipermotors.com,ACTIVE,US,Boston,2108,16044.42,2019-06-22
+0000100615,Falcon Motors LLC,sales@falconmotors.com,ACTIVE,DE,Dresden,1067,39021.14,2012-01-04
+0000100358,Cedar Electronics BV,procurement.team@cedarelectron,ACTIVE,DE,Berlin,10115,4721.52,2022-08-23
+0000100646,Granite Retail Pvt Ltd,accounts@graniteretail.com,ACTIVE,FR,Paris,75001,16238.46,2019-04-28
+0000100643,Cedar Motors Inc,procurement.team@cedarmotors.c,ACTIVE,DE,Dresden,1067,14078.22,2021-11-20
+0000100086,Summit Packaging SA,info@summitpackaging.com,ACTIVE,FR,Paris,75001,36281.96,2006-08-15
+0000100023,Evergreen Electronics LLC,accounts.payable@evergreenelec,ACTIVE,GB,Bristol,BS1 4DJ,40291.94,2012-11-10
+0000100128,Blue River Motors Pvt Ltd,info@bluerivermotors.com,ACTIVE,FR,Bourg-en-Bresse,1000,42756.54,2011-06-15
+0000100266,Northwind Packaging BV,info@northwindpackaging.com,ACTIVE,US,Portland,97201,34169.10,2018-11-26
+0000100744,Northwind Packaging BV,accounts@northwindpackaging.co,ACTIVE,US,Portland,97201,12500.77,2012-10-01
+0000100150,Apex Textiles Pvt Ltd,procurement.team@apextextiles.,ACTIVE,IN,Pune,411001,25818.51,2015-11-17
+0000100029,Orchid Motors SA,accounts.payable@orchidmotors.,ACTIVE,US,Boston,2108,43463.21,2011-03-21
+0000100282,Evergreen Logistics Pvt Ltd,accounts.payable@evergreenlogi,ACTIVE,US,Boston,2108,5825.33,2010-11-17
+0000100354,Cedar Electronics Ltd,info@cedarelectronics.com,ACTIVE,US,Boston,2108,43528.94,2006-05-25
+0000100867,Delta Foods GmbH,procurement.team@deltafoods.co,INACTIVE,FR,Paris,75001,35176.83,2017-07-19
+0000100745,Delta Chemicals Ltd,billing@deltachemicals.com,ACTIVE,DE,Berlin,10115,39811.77,2018-01-01
+0000100845,Cedar Packaging Inc,procurement.team@cedarpackagin,ACTIVE,IN,Pune,411001,8691.88,2016-10-27
+0000100622,Blue River Motors Pvt Ltd,billing@bluerivermotors.com,ACTIVE,FR,Paris,75001,22327.69,2014-08-25
+0000100568,Juniper Foods SA,accounts.payable@juniperfoods.,ACTIVE,US,Chicago,60601,31486.19,2013-03-18
+0000100553,Lotus Pharma LLC,accounts@lotuspharma.com,ACTIVE,US,Boston,2108,36753.33,2020-03-02
+0000100460,Kestrel Traders GmbH,procurement.team@kestreltrader,ACTIVE,IN,Pune,411001,2471.89,2011-07-11
+0000100635,Evergreen Foods Ltd,sales@evergreenfoods.com,ACTIVE,IN,Surat,395003,32854.02,2008-06-11
+0000100762,Harbor Foods Inc,info@harborfoods.com,ACTIVE,US,Boston,2108,17724.09,2015-11-11
+0000100423,Lotus Motors Pvt Ltd,procurement.team@lotusmotors.c,ACTIVE,DE,Leipzig,4109,16434.00,2008-07-18
+0000100203,Delta Foods GmbH,sales@deltafoods.com,ACTIVE,US,Chicago,60601,11988.58,2010-02-07
+0000100515,Orchid Motors GmbH,accounts@orchidmotors.com,ACTIVE,IN,Mumbai,400001,25607.93,2019-09-05
+0000100105,Cedar Traders LLC,info@cedartraders.com,ACTIVE,DE,Berlin,10115,32197.41,2022-08-04
+0000100640,Falcon Motors BV,accounts@falconmotors.com,ACTIVE,NL,Amsterdam,1012 AB,12686.08,2017-09-18
+0000100170,Blue River Traders BV,sales@bluerivertraders.com,ACTIVE,IN,Mumbai,400001,7184.09,2012-01-04
+0000100426,Ivory Motors Pvt Ltd,billing@ivorymotors.com,ACTIVE,DE,Berlin,10115,9850.98,2022-11-08
+0000100249,Cedar Retail BV,billing@cedarretail.com,ACTIVE,DE,Berlin,10115,19022.10,2007-01-07
+0000100185,Blue River Textiles LLC,sales@bluerivertextiles.com,ACTIVE,GB,London,SW1A 1AA,41052.62,2012-02-16
+0000100050,Harbor Chemicals Pvt Ltd,info@harborchemicals.com,ACTIVE,DE,Dresden,1067,6381.38,2016-04-13
+0000100626,Blue River Electronics Inc,procurement.team@blueriverelec,ACTIVE,FR,Lyon,69001,26071.78,2014-04-29
+0000100486,Blue River Traders Ltd,sales@bluerivertraders.com,INACTIVE,GB,Leeds,LS1 1UR,42644.61,2021-01-09
+0000100773,Summit Foods GmbH,accounts@summitfoods.com,ACTIVE,FR,Nice,6000,37354.62,2012-10-22
+0000100124,Delta Foods SA,info@deltafoods.com,ACTIVE,DE,Dresden,1067,29429.26,2020-09-19
+0000100278,Ivory Packaging BV,sales@ivorypackaging.com,ACTIVE,IN,Bengaluru,560001,23041.37,2005-04-24
+0000100324,Orchid Foods SA,accounts@orchidfoods.com,INACTIVE,FR,Bourg-en-Bresse,1000,7952.01,2014-06-29
+0000100835,Lotus Foods SA,accounts.payable@lotusfoods.co,ACTIVE,DE,Munich,80331,33312.92,2005-11-02
+0000100968,Kestrel Textiles Inc,info@kestreltextiles.com,INACTIVE,DE,Berlin,10115,17379.76,2019-01-09
+0000100771,Cedar Chemicals LLC,accounts@cedarchemicals.com,ACTIVE,IN,Bengaluru,560001,23010.22,2014-10-21
+0000100198,Evergreen Textiles Ltd,info@evergreentextiles.com,ACTIVE,DE,Munich,80331,31294.66,2017-11-23
+0000100037,Northwind Foods Pvt Ltd,sales@northwindfoods.com,ACTIVE,IN,Bengaluru,560001,7929.44,2006-11-18
+0000100080,Meridian Motors LLC,billing@meridianmotors.com,ACTIVE,US,Newark,7102,36776.48,2009-05-23
+0000100142,Ivory Retail Inc,sales@ivoryretail.com,INACTIVE,IN,Bengaluru,560001,34838.31,2019-10-30
+0000100546,Blue River Foods GmbH,accounts@blueriverfoods.com,ACTIVE,DE,Leipzig,4109,20634.72,2012-10-21
+0000100465,Orchid Motors LLC,procurement.team@orchidmotors.,ACTIVE,DE,Leipzig,4109,35597.65,2013-05-03
+0000100143,Apex Retail LLC,sales@apexretail.com,ACTIVE,GB,Leeds,LS1 1UR,9423.81,2009-11-20
+0000100255,Granite Foods BV,accounts@granitefoods.com,ACTIVE,IN,Pune,411001,30739.32,2005-12-22
+0000100825,Falcon Textiles Inc,billing@falcontextiles.com,ACTIVE,DE,Berlin,10115,45509.23,2011-04-21
+0000100984,Blue River Logistics BV,procurement.team@blueriverlogi,ACTIVE,NL,Utrecht,3511 AA,23825.58,2012-01-21
+0000100521,Falcon Electronics Pvt Ltd,billing@falconelectronics.com,ACTIVE,GB,London,SW1A 1AA,5791.77,2016-12-14
+0000100736,Kestrel Logistics Inc,procurement.team@kestrellogist,ACTIVE,DE,Munich,80331,25321.78,2005-01-24
+0000100966,Lotus Motors Inc,accounts@lotusmotors.com,ACTIVE,US,Chicago,60601,18119.53,2019-07-25
+0000100325,Blue River Chemicals Inc,accounts@blueriverchemicals.co,ACTIVE,US,Chicago,60601,25267.08,2014-09-01
+0000100563,Blue River Packaging LLC,billing@blueriverpackaging.com,ACTIVE,US,Portland,97201,25981.76,2022-05-30
+0000100174,Harbor Chemicals Pvt Ltd,info@harborchemicals.com,ACTIVE,FR,Nice,6000,27471.54,2014-06-24
+0000100078,Delta Foods Ltd,info@deltafoods.com,ACTIVE,FR,Bourg-en-Bresse,1000,16061.89,2016-10-09
+0000100658,Harbor Foods GmbH,accounts@harborfoods.com,ACTIVE,US,Portland,97201,27755.97,2019-01-12
+0000100837,Falcon Electronics SA,accounts.payable@falconelectro,ACTIVE,US,Newark,7102,2331.98,2009-12-29
+0000100680,Cedar Foods SA,billing@cedarfoods.com,ACTIVE,US,Newark,7102,4177.39,2005-05-10
+0000100409,Granite Foods BV,info@granitefoods.com,ACTIVE,IN,Pune,411001,17875.75,2007-06-24
+0000100920,Evergreen Foods BV,accounts@evergreenfoods.com,ACTIVE,DE,Berlin,10115,40123.24,2015-01-20
+0000100688,Blue River Textiles SA,accounts@bluerivertextiles.com,ACTIVE,US,Newark,7102,48947.75,2017-11-04
+0000100063,Northwind Motors Pvt Ltd,accounts.payable@northwindmoto,ACTIVE,DE,Munich,80331,22324.56,2010-05-10
+0000100298,Evergreen Pharma Inc,info@evergreenpharma.com,ACTIVE,IN,Surat,395003,8042.38,2019-01-04
+0000100524,Lotus Foods SA,accounts@lotusfoods.com,ACTIVE,US,Chicago,60601,49940.79,2012-09-09
+0000100676,Kestrel Retail Ltd,sales@kestrelretail.com,ACTIVE,DE,Munich,80331,29345.56,2024-12-26
+0000100633,Evergreen Electronics BV,accounts@evergreenelectronics.,ACTIVE,DE,Munich,80331,45244.84,2019-12-11
+0000100432,Ivory Chemicals Inc,sales@ivorychemicals.com,ACTIVE,DE,Munich,80331,11550.58,2019-02-26
+0000100395,Lotus Logistics SA,procurement.team@lotuslogistic,ACTIVE,IN,Surat,395003,30243.34,2005-12-29
+0000100427,Harbor Pharma Ltd,info@harborpharma.com,ACTIVE,NL,Amsterdam,1012 AB,31147.73,2015-08-01
+0000100810,Summit Pharma SA,accounts@summitpharma.com,ACTIVE,NL,Utrecht,3511 AA,6659.04,2007-11-22
+0000100590,Blue River Electronics LLC,info@blueriverelectronics.com,ACTIVE,FR,Paris,75001,17061.65,2006-11-20
+0000100997,Ivory Logistics Ltd,accounts.payable@ivorylogistic,ACTIVE,DE,Munich,80331,2624.14,2018-03-01
+0000100121,Cedar Packaging GmbH,procurement.team@cedarpackagin,INACTIVE,US,Newark,7102,20306.28,2009-07-20
+0000100550,Ivory Packaging Ltd,accounts.payable@ivorypackagin,ACTIVE,FR,Lyon,69001,35629.88,2018-05-30
+0000100044,Blue River Chemicals Ltd,accounts.payable@blueriverchem,INACTIVE,DE,Berlin,10115,37898.48,2012-05-18
+0000100380,Delta Electronics BV,procurement.team@deltaelectron,ACTIVE,GB,Bristol,BS1 4DJ,9834.35,2008-09-21
+0000100794,Cedar Electronics Inc,accounts.payable@cedarelectron,ACTIVE,US,Newark,7102,31413.32,2015-05-26
+0000100510,Northwind Pharma SA,accounts.payable@northwindphar,INACTIVE,IN,Surat,395003,34791.39,2015-10-04
+0000100349,Cedar Motors BV,accounts@cedarmotors.com,INACTIVE,FR,Bourg-en-Bresse,1000,14247.61,2019-11-13
+0000100026,Orchid Electronics LLC,accounts.payable@orchidelectro,ACTIVE,GB,Leeds,LS1 1UR,35784.85,2024-09-11
+0000100812,Lotus Logistics Inc,accounts.payable@lotuslogistic,ACTIVE,FR,Paris,75001,24237.74,2007-07-22
+0009990002,TEST CUSTOMER 2,test@example.com,ACTIVE,DE,Berlin,10115,0.00,2026-11-01
+0000100132,Summit Logistics GmbH,info@summitlogistics.com,ACTIVE,NL,Amsterdam,1012 AB,7284.92,2020-08-21
+0000100005,Summit Motors BV,sales@summitmotors.com,ACTIVE,DE,Berlin,10115,6640.54,2008-09-13
+0000100606,Evergreen Textiles LLC,info@evergreentextiles.com,ACTIVE,US,Newark,2108,37502.02,2010-05-29
+0000100364,Orchid Logistics Pvt Ltd,info@orchidlogistics.com,ACTIVE,FR,Bourg-en-Bresse,1000,7470.87,2023-12-11
+0000100397,Summit Logistics LLC,accounts@summitlogistics.com,ACTIVE,GB,Leeds,LS1 1UR,47762.75,2013-09-21
+0000100805,Delta Electronics SA,procurement.team@deltaelectron,ACTIVE,DE,Munich,80331,28345.51,2015-05-28
+0000100318,Ivory Textiles LLC,sales@ivorytextiles.com,ACTIVE,US,Newark,7102,29673.70,2015-09-10
+0000100500,Summit Foods Pvt Ltd,billing@summitfoods.com,ACTIVE,IN,Surat,395003,47920.80,2010-11-05
+0000100899,Granite Logistics Ltd,billing@granitelogistics.com,ACTIVE,US,Chicago,60601,35636.44,2017-07-12
+0000100820,Falcon Motors GmbH,info@falconmotors.com,ACTIVE,IN,Pune,411001,17273.65,2017-01-27
+0000100647,Delta Chemicals GmbH,sales@deltachemicals.com,ACTIVE,FR,Paris,75001,36368.63,2010-10-20
+0000100256,Juniper Chemicals GmbH,accounts.payable@juniperchemic,ACTIVE,FR,Paris,75001,37835.38,2013-02-21
+0000100809,Juniper Foods GmbH,procurement.team@juniperfoods.,ACTIVE,GB,Bristol,BS1 4DJ,12995.85,2022-06-07
+0000100900,Cedar Retail GmbH,accounts@cedarretail.com,ACTIVE,FR,Paris,75001,11587.36,2009-03-10
+0000100887,Cedar Pharma BV,accounts.payable@cedarpharma.c,ACTIVE,US,Newark,7102,13726.93,2010-05-31
+0000100796,Orchid Foods Pvt Ltd,billing@orchidfoods.com,ACTIVE,FR,Nice,6000,11468.92,2016-12-11
+0000100217,Summit Textiles LLC,accounts.payable@summittextile,ACTIVE,IN,Mumbai,400001,11176.40,2007-04-27
+0000100782,Delta Textiles SA,procurement.team@deltatextiles,INACTIVE,DE,Berlin,10115,21486.04,2008-09-11
+0000100572,Falcon Foods BV,procurement.team@falconfoods.c,ACTIVE,US,Newark,7102,16122.36,2019-06-17
+0000100589,Falcon Motors Pvt Ltd,sales@falconmotors.com,ACTIVE,US,Newark,7102,5972.52,2008-07-15
+0000100752,Kestrel Electronics GmbH,accounts.payable@kestrelelectr,INACTIVE,GB,London,SW1A 1AA,44040.46,2022-04-19
+0000100214,Summit Textiles Pvt Ltd,accounts.payable@summittextile,ACTIVE,FR,Bourg-en-Bresse,1000,18631.22,2022-04-27
+0000100702,Falcon Foods Pvt Ltd,accounts.payable@falconfoods.c,ACTIVE,DE,Munich,80331,9650.30,2017-05-03
+0000100180,Cedar Logistics Pvt Ltd,info@cedarlogistics.com,ACTIVE,FR,Nice,6000,29434.12,2018-08-14
+0000100821,Falcon Motors Inc,accounts.payable@falconmotors.,ACTIVE,US,Boston,2108,6302.91,2019-02-21
+0000100733,Delta Electronics Pvt Ltd,procurement.team@deltaelectron,INACTIVE,IN,Pune,411001,21871.86,2008-03-22
+0000100032,Ivory Logistics Inc,procurement.team@ivorylogistic,ACTIVE,IN,Bengaluru,560001,8395.81,2015-12-06
+0000100342,Evergreen Pharma Inc,procurement.team@evergreenphar,ACTIVE,FR,Lyon,69001,27982.39,2019-05-17
+0000100548,Delta Foods LLC,accounts@deltafoods.com,ACTIVE,IN,Surat,395003,19038.62,2024-08-09
+0000100767,Granite Pharma Ltd,procurement.team@granitepharma,ACTIVE,US,Newark,7102,6959.01,2020-07-28
+0000100511,Granite Textiles Ltd,procurement.team@granitetextil,ACTIVE,DE,Munich,80331,859.21,2020-06-07
+0000100783,Evergreen Chemicals GmbH,info@evergreenchemicals.com,ACTIVE,DE,Munich,80331,45588.90,2011-05-27
+0000100839,Meridian Foods SA,billing@meridianfoods.com,ACTIVE,DE,Dresden,1067,18876.04,2008-11-23
+0000100573,Kestrel Textiles SA,accounts@kestreltextiles.com,ACTIVE,US,Newark,7102,41048.80,2007-07-01
+0000100204,Meridian Logistics LLC,accounts.payable@meridianlogis,ACTIVE,IN,Pune,411001,33110.27,2018-05-23
+0000100039,Delta Logistics Pvt Ltd,sales@deltalogistics.com,ACTIVE,US,Newark,7102,17425.54,2019-02-07
+0000100357,Evergreen Pharma Ltd,billing@evergreenpharma.com,INACTIVE,DE,Berlin,10115,28271.36,2006-07-02
+0000100967,Delta Electronics Inc,billing@deltaelectronics.com,ACTIVE,DE,Leipzig,4109,20584.80,2020-03-15
+0000100455,Kestrel Textiles Inc,accounts@kestreltextiles.com,ACTIVE,DE,Berlin,10115,22185.95,2006-11-19
+0000100986,Granite Packaging SA,accounts@granitepackaging.com,ACTIVE,GB,Leeds,LS1 1UR,19005.65,2007-08-16
+0000100775,Summit Electronics LLC,accounts@summitelectronics.com,ACTIVE,FR,Nice,6000,13011.04,2013-04-10
+0000100717,Northwind Traders GmbH,accounts.payable@northwindtrad,ACTIVE,US,Newark,7102,44869.50,2017-02-06
+0000100254,Kestrel Foods SA,billing@kestrelfoods.com,ACTIVE,DE,Leipzig,4109,14694.46,2008-06-22
+0000100410,Delta Foods BV,accounts@deltafoods.com,ACTIVE,US,Chicago,60601,9007.44,2011-10-16
+0000100218,Meridian Electronics Ltd,billing@meridianelectronics.co,ACTIVE,US,Portland,97201,23930.10,2018-08-16
+0000100629,Ivory Retail SA,info@ivoryretail.com,ACTIVE,DE,Munich,80331,42417.03,2013-06-04
+0000100535,Apex Traders Ltd,accounts@apextraders.com,ACTIVE,US,Portland,97201,20360.46,2005-02-17
+0000100389,Juniper Electronics SA,accounts@juniperelectronics.co,ACTIVE,US,Newark,7102,19205.49,2005-08-21
+0000100793,Cedar Foods Pvt Ltd,info@cedarfoods.com,ACTIVE,DE,Dresden,1067,32268.48,2013-01-02
+0000100344,Cedar Textiles Inc,accounts@cedartextiles.com,ACTIVE,DE,Leipzig,4109,42153.66,2007-02-01
+0000100759,Lotus Traders BV,sales@lotustraders.com,ACTIVE,DE,Berlin,10115,11127.84,2021-06-23
+0000100597,Evergreen Retail BV,accounts.payable@evergreenreta,ACTIVE,FR,Lyon,69001,25354.00,2021-02-25
+0000100505,Falcon Foods Ltd,billing@falconfoods.com,ACTIVE,DE,Munich,80331,30524.37,2009-06-11
+0000100566,Northwind Retail SA,accounts.payable@northwindreta,ACTIVE,DE,Dresden,1067,29679.49,2020-12-29
+0000100735,Northwind Electronics SA,accounts.payable@northwindelec,ACTIVE,US,Chicago,60601,17205.35,2017-03-03
+0000100415,Apex Retail SA,accounts@apexretail.com,INACTIVE,FR,Lyon,69001,19859.24,2013-01-01
+0000100117,Meridian Logistics Ltd,sales@meridianlogistics.com,INACTIVE,DE,Dresden,1067,9301.15,2019-09-25
+0000100811,Orchid Chemicals Ltd,info@orchidchemicals.com,ACTIVE,GB,Bristol,BS1 4DJ,46822.28,2020-02-27
+0000100236,Kestrel Retail BV,billing@kestrelretail.com,ACTIVE,FR,Nice,6000,10842.24,2012-11-17
+0000100195,Evergreen Logistics SA,accounts.payable@evergreenlogi,ACTIVE,DE,Leipzig,4109,15232.70,2006-10-12
+0000100274,Cedar Electronics LLC,accounts@cedarelectronics.com,ACTIVE,IN,Pune,411001,10122.65,2024-07-13
+0000100258,Summit Pharma LLC,procurement.team@summitpharma.,ACTIVE,US,Portland,97201,1196.43,2007-01-16
+0000100678,Lotus Foods Inc,billing@lotusfoods.com,ACTIVE,IN,Surat,395003,45867.99,2023-01-26
+0000100047,Evergreen Electronics Inc,procurement.team@evergreenelec,ACTIVE,US,Boston,2108,41955.72,2005-12-25
+0000100554,Blue River Motors Pvt Ltd,accounts@bluerivermotors.com,ACTIVE,IN,Surat,395003,37197.16,2016-10-08
+0000100617,Kestrel Textiles Pvt Ltd,sales@kestreltextiles.com,INACTIVE,DE,Leipzig,4109,17776.35,2005-04-10
+0000100972,Granite Packaging LLC,procurement.team@granitepackag,ACTIVE,GB,Leeds,LS1 1UR,38284.73,2020-10-26
+0000100323,Apex Electronics Pvt Ltd,accounts@apexelectronics.com,ACTIVE,FR,Lyon,69001,15467.74,2017-03-20
+0000100242,Kestrel Pharma BV,accounts@kestrelpharma.com,ACTIVE,DE,Leipzig,4109,6211.03,2013-02-09
+0000100300,Harbor Chemicals LLC,accounts@harborchemicals.com,ACTIVE,US,Chicago,60601,29375.92,2013-09-22
+0000100713,Ivory Electronics GmbH,info@ivoryelectronics.com,ACTIVE,IN,Mumbai,400001,28041.12,2014-02-21
+0000100537,Blue River Electronics Ltd,procurement.team@blueriverelec,ACTIVE,US,Newark,7102,22293.61,2021-12-03
+0000100523,Falcon Packaging BV,billing@falconpackaging.com,INACTIVE,NL,Utrecht,3511 AA,27197.29,2008-10-06
+0000100582,Meridian Pharma Ltd,sales@meridianpharma.com,ACTIVE,IN,Surat,395003,34562.02,2022-02-22
+0000100601,Summit Retail Inc,procurement.team@summitretail.,ACTIVE,NL,Utrecht,3511 AA,47155.27,2007-06-17
+0000100836,Lotus Traders Pvt Ltd,sales@lotustraders.com,ACTIVE,US,Portland,97201,32244.77,2006-03-19
+0000100058,Juniper Logistics Inc,accounts@juniperlogistics.com,ACTIVE,IN,Pune,411001,27014.55,2005-01-15
+0000100314,Apex Pharma SA,sales@apexpharma.com,ACTIVE,GB,London,SW1A 1AA,21862.87,2021-05-17
+0000100136,Granite Textiles Pvt Ltd,accounts.payable@granitetextil,ACTIVE,GB,London,SW1A 1AA,13468.31,2010-07-22
+0000100140,Northwind Electronics SA,procurement.team@northwindelec,ACTIVE,FR,Lyon,69001,35829.02,2019-12-25
+0000100461,Falcon Pharma Pvt Ltd,accounts@falconpharma.com,ACTIVE,IN,Bengaluru,560001,22376.36,2010-01-28
+0000100649,Meridian Logistics Pvt Ltd,accounts@meridianlogistics.com,ACTIVE,US,Boston,2108,11259.21,2015-01-02
+0000100103,Orchid Pharma Inc,info@orchidpharma.com,ACTIVE,DE,Munich,80331,38944.07,2023-03-07
+0000100595,Granite Chemicals SA,accounts@granitechemicals.com,ACTIVE,DE,Dresden,1067,47259.58,2007-08-28
+0000100873,Juniper Textiles Pvt Ltd,sales@junipertextiles.com,INACTIVE,US,Portland,97201,9938.75,2005-08-17
+0000100457,Blue River Logistics LLC,info@blueriverlogistics.com,ACTIVE,GB,Bristol,BS1 4DJ,32815.78,2005-05-17
+0000100650,Summit Electronics SA,procurement.team@summitelectro,ACTIVE,GB,Bristol,BS1 4DJ,21804.24,2024-07-27
+0000100059,Granite Traders BV,accounts@granitetraders.com,ACTIVE,IN,Mumbai,400001,31724.25,2024-07-06
+0000100797,Harbor Motors Pvt Ltd,info@harbormotors.com,ACTIVE,IN,Pune,411001,25753.40,2013-04-30
+0000100760,Summit Logistics GmbH,accounts@summitlogistics.com,ACTIVE,IN,Bengaluru,560001,31170.44,2009-08-09
+0000100588,Apex Pharma Inc,accounts@apexpharma.com,ACTIVE,US,Boston,2108,48310.74,2009-11-18
+0000100506,Ivory Chemicals Ltd,sales@ivorychemicals.com,INACTIVE,FR,Nice,6000,2552.65,2020-10-31
+0000100726,Kestrel Traders Inc,accounts.payable@kestreltrader,INACTIVE,DE,Leipzig,4109,5239.28,2011-09-29
+0000100441,Evergreen Electronics Pvt Ltd,accounts.payable@evergreenelec,ACTIVE,DE,Leipzig,4109,5275.41,2014-06-26
+0000100599,Cedar Foods Pvt Ltd,accounts.payable@cedarfoods.co,ACTIVE,IN,Mumbai,400001,31429.07,2018-10-27
+0000100458,Cedar Electronics Ltd,accounts.payable@cedarelectron,ACTIVE,IN,Mumbai,400001,38430.17,2022-10-01
+0000100445,Granite Retail GmbH,accounts@graniteretail.com,ACTIVE,GB,Bristol,BS1 4DJ,21752.38,2009-01-27
+0000100596,Apex Traders Pvt Ltd,accounts@apextraders.com,ACTIVE,GB,Leeds,LS1 1UR,13738.00,2015-07-18
+0000100018,Granite Pharma LLC,info@granitepharma.com,ACTIVE,FR,Lyon,69001,19520.28,2016-01-20
+0000100332,Granite Packaging GmbH,billing@granitepackaging.com,ACTIVE,DE,Berlin,10115,45704.94,2010-11-20
+0000100583,Granite Pharma Pvt Ltd,billing@granitepharma.com,ACTIVE,US,Newark,7102,8414.81,2012-10-26
+0000100878,Blue River Motors SA,accounts.payable@bluerivermoto,ACTIVE,FR,Lyon,69001,43699.01,2018-05-16
+0000100190,Orchid Logistics Pvt Ltd,accounts@orchidlogistics.com,ACTIVE,US,Newark,7102,21199.47,2011-01-30
+0000100312,Apex Motors BV,billing@apexmotors.com,ACTIVE,NL,Utrecht,3511 AA,38562.48,2017-04-23
+0000100880,Orchid Packaging BV,billing@orchidpackaging.com,ACTIVE,DE,Dresden,1067,1081.78,2022-08-03
+0000100861,Delta Packaging Inc,info@deltapackaging.com,ACTIVE,FR,Paris,75001,24772.99,2017-06-20
+0000100292,Kestrel Traders Ltd,accounts@kestreltraders.com,ACTIVE,US,Boston,2108,2772.02,2014-02-03
+0000100345,Cedar Pharma Ltd,accounts.payable@cedarpharma.c,ACTIVE,GB,Bristol,BS1 4DJ,19557.10,2011-09-23
+0000100008,Meridian Motors GmbH,sales@meridianmotors.com,ACTIVE,IN,Surat,395003,30318.49,2007-08-18
+0000100987,Meridian Foods Inc,accounts.payable@meridianfoods,ACTIVE,DE,Dresden,1067,10207.07,2018-08-18
+0000100401,Meridian Foods GmbH,accounts.payable@meridianfoods,ACTIVE,DE,Berlin,10115,11089.87,2014-11-14
+0000100248,Juniper Traders LLC,accounts@junipertraders.com,ACTIVE,NL,Amsterdam,1012 AB,4471.73,2020-04-11
+0000100828,Orchid Logistics BV,procurement.team@orchidlogisti,ACTIVE,IN,Bengaluru,560001,49021.42,2006-11-18
+0000100841,Summit Traders GmbH,accounts.payable@summittraders,ACTIVE,US,Chicago,60601,28870.42,2005-05-07
+0000100133,Delta Retail Inc,sales@deltaretail.com,ACTIVE,US,Chicago,60601,7728.70,2019-06-27
+0000100319,Granite Packaging Ltd,billing@granitepackaging.com,ACTIVE,DE,Berlin,10115,20518.75,2008-06-02
+0000100655,Orchid Traders Inc,accounts@orchidtraders.com,ACTIVE,NL,Rotterdam,3011 AA,17863.90,2023-03-29
+0000100614,Meridian Pharma Inc,info@meridianpharma.com,ACTIVE,FR,Nice,6000,43472.35,2017-06-23
+0000100906,Delta Motors SA,info@deltamotors.com,ACTIVE,DE,Dresden,1067,6143.55,2015-01-17
+0000100009,Harbor Retail Inc,sales@harborretail.com,ACTIVE,IN,Bengaluru,560001,42150.01,2014-01-04
+0000100014,Meridian Logistics BV,billing@meridianlogistics.com,ACTIVE,DE,Leipzig,4109,29641.14,2015-08-21
+0000100308,Blue River Logistics SA,info@blueriverlogistics.com,ACTIVE,IN,Mumbai,400001,48721.97,2007-05-10
+0000100916,Summit Foods GmbH,info@summitfoods.com,ACTIVE,DE,Munich,80331,30458.01,2008-10-06
+0000100073,Harbor Traders Inc,procurement.team@harbortraders,ACTIVE,US,Newark,7102,26286.39,2016-03-06
+0000100522,Summit Motors BV,accounts.payable@summitmotors.,ACTIVE,DE,Munich,80331,32673.56,2015-05-24
+0000100487,Granite Logistics Ltd,accounts.payable@granitelogist,ACTIVE,US,Newark,7102,3051.63,2018-07-04
+0000100664,Northwind Packaging SA,sales@northwindpackaging.com,ACTIVE,FR,Lyon,69001,41548.17,2015-07-14
+0000100956,Blue River Logistics GmbH,sales@blueriverlogistics.com,ACTIVE,DE,Leipzig,4109,47431.05,2017-06-18
+0000100857,Apex Motors GmbH,accounts@apexmotors.com,ACTIVE,IN,Surat,395003,48583.41,2013-02-13
+0000100855,Kestrel Foods SA,accounts.payable@kestrelfoods.,ACTIVE,DE,Berlin,10115,29531.64,2007-07-03
+0000100252,Falcon Motors Pvt Ltd,procurement.team@falconmotors.,ACTIVE,DE,Dresden,1067,17395.57,2008-01-29
+0000100507,Lotus Traders Inc,accounts.payable@lotustraders.,ACTIVE,DE,Leipzig,4109,3314.88,2017-04-11
+0000100346,Lotus Pharma Ltd,sales@lotuspharma.com,ACTIVE,DE,Dresden,1067,4698.97,2012-11-09
+0000100310,Lotus Chemicals GmbH,info@lotuschemicals.com,ACTIVE,US,Boston,2108,18547.03,2024-10-22
+0000100623,Kestrel Foods BV,procurement.team@kestrelfoods.,ACTIVE,FR,Nice,6000,10009.26,2020-05-02
+0000100889,Delta Traders SA,procurement.team@deltatraders.,ACTIVE,DE,Berlin,10115,28729.92,2005-11-06
+0000100166,Delta Retail SA,accounts.payable@deltaretail.c,ACTIVE,US,Boston,2108,34444.37,2005-04-26
+0000100363,Northwind Textiles GmbH,billing@northwindtextiles.com,ACTIVE,IN,Surat,395003,1871.83,2024-09-12
+0000100949,Summit Motors SA,procurement.team@summitmotors.,ACTIVE,FR,Nice,6000,32006.92,2023-07-09
+0000100053,Kestrel Textiles BV,info@kestreltextiles.com,ACTIVE,DE,Leipzig,4109,26036.36,2007-12-30
+0000100194,Evergreen Chemicals GmbH,billing@evergreenchemicals.com,ACTIVE,DE,Berlin,10115,44673.29,2013-01-28
+0000100108,Granite Electronics Pvt Ltd,billing@graniteelectronics.com,ACTIVE,DE,Munich,80331,20414.48,2005-10-29
+0000100390,Ivory Foods SA,procurement.team@ivoryfoods.co,ACTIVE,FR,Paris,75001,33241.28,2018-03-17
+0000100538,Cedar Packaging LLC,accounts@cedarpackaging.com,ACTIVE,DE,Berlin,10115,21000.38,2008-11-10
+0000100529,Delta Pharma BV,accounts@deltapharma.com,ACTIVE,IN,Surat,395003,648.91,2014-07-27
+0000100667,Evergreen Logistics Inc,info@evergreenlogistics.com,ACTIVE,FR,Lyon,69001,10295.13,2018-03-18
+0000100459,Northwind Logistics GmbH,sales@northwindlogistics.com,ACTIVE,DE,Munich,80331,49363.18,2023-11-03
+0000100785,Orchid Logistics GmbH,sales@orchidlogistics.com,ACTIVE,DE,Leipzig,4109,27666.41,2022-08-16
+0000100654,Falcon Pharma BV,accounts@falconpharma.com,ACTIVE,IN,Pune,411001,46029.55,2012-05-23
+0000100006,Blue River Foods LLC,accounts.payable@blueriverfood,ACTIVE,NL,Utrecht,3511 AA,26819.04,2012-11-08
+0000100502,Evergreen Textiles Ltd,info@evergreentextiles.com,INACTIVE,DE,Leipzig,4109,37126.73,2021-06-14
+0000100444,Juniper Packaging SA,accounts@juniperpackaging.com,ACTIVE,DE,Munich,80331,20946.87,2016-11-24
+0000100122,Meridian Motors SA,info@meridianmotors.com,ACTIVE,GB,London,SW1A 1AA,45492.79,2023-11-01
+0000100877,Delta Retail BV,sales@deltaretail.com,ACTIVE,DE,Dresden,1067,25290.71,2010-03-12
+0000100429,Delta Chemicals Inc,info@deltachemicals.com,ACTIVE,US,Portland,97201,19856.42,2006-05-13
+0000100663,Cedar Traders SA,procurement.team@cedartraders.,ACTIVE,NL,Utrecht,3511 AA,2998.46,2020-07-14
+0000100592,Apex Foods Pvt Ltd,sales@apexfoods.com,ACTIVE,DE,Leipzig,4109,38437.15,2022-07-03
+0000100074,Harbor Retail Pvt Ltd,procurement.team@harborretail.,ACTIVE,FR,Bourg-en-Bresse,1000,3360.29,2021-02-10
+0000100818,Cedar Chemicals GmbH,procurement.team@cedarchemical,ACTIVE,FR,Paris,75001,31024.49,2005-04-26
+0000100301,Delta Traders GmbH,accounts.payable@deltatraders.,ACTIVE,IN,Mumbai,400001,34209.93,2012-11-12
+0000100945,Summit Textiles LLC,billing@summittextiles.com,ACTIVE,FR,Nice,6000,39860.35,2007-02-18
+0000100975,Orchid Motors Inc,info@orchidmotors.com,ACTIVE,NL,Utrecht,3511 AA,44811.92,2013-03-13
+0000100045,Juniper Pharma Pvt Ltd,procurement.team@juniperpharma,ACTIVE,FR,Paris,75001,28629.75,2015-08-25
+0000100847,Orchid Retail Pvt Ltd,billing@orchidretail.com,ACTIVE,US,Newark,7102,42255.70,2014-05-31
+0000100179,Meridian Packaging LLC,info@meridianpackaging.com,ACTIVE,FR,Bourg-en-Bresse,1000,4240.85,2016-01-24
+0000100831,Orchid Logistics LLC,accounts.payable@orchidlogisti,ACTIVE,DE,Berlin,10115,11372.92,2013-05-29
+0000100091,Granite Electronics LLC,accounts.payable@graniteelectr,ACTIVE,DE,Dresden,1067,6801.23,2024-06-05
+0000100035,Cedar Textiles Pvt Ltd,procurement.team@cedartextiles,ACTIVE,NL,Amsterdam,1012 AB,15729.63,2007-11-28
+0000100211,Juniper Textiles Ltd,accounts.payable@junipertextil,ACTIVE,GB,Bristol,BS1 4DJ,46328.19,2015-03-10
+0000100092,Delta Electronics BV,accounts@deltaelectronics.com,ACTIVE,FR,Paris,75001,18757.43,2008-03-04
+0000100260,Delta Textiles BV,sales@deltatextiles.com,ACTIVE,DE,Leipzig,4109,32324.32,2023-07-07
+0000100094,Northwind Foods LLC,sales@northwindfoods.com,ACTIVE,US,Boston,2108,46648.88,2016-12-23
+0000100380,Delta Electronics BV,procurement.team@deltaelectron,ACTIVE,GB,Bristol,BS1 4DJ,9834.35,2008-09-21
+0000100936,Harbor Motors BV,accounts@harbormotors.com,INACTIVE,FR,Paris,75001,19608.79,2011-01-27
+0000100159,Kestrel Chemicals LLC,accounts.payable@kestrelchemic,ACTIVE,GB,Leeds,LS1 1UR,18176.91,2012-09-02
+0000100755,Juniper Traders LLC,billing@junipertraders.com,INACTIVE,IN,Bengaluru,560001,33031.00,2014-02-26
+0000100306,Evergreen Traders Ltd,sales@evergreentraders.com,ACTIVE,IN,Mumbai,400001,13150.23,2012-11-20
+0000100386,Lotus Traders BV,billing@lotustraders.com,ACTIVE,IN,Mumbai,400001,10720.54,2012-04-17
+0000100919,Summit Retail Ltd,accounts.payable@summitretail.,ACTIVE,IN,Mumbai,400001,37708.28,2021-06-27
+0000100901,Harbor Traders SA,procurement.team@harbortraders,ACTIVE,US,Chicago,60601,16731.36,2007-01-26
+0000100016,Granite Packaging Pvt Ltd,procurement.team@granitepackag,ACTIVE,DE,Dresden,1067,46064.60,2022-01-02
+0000100625,Blue River Logistics Inc,info@blueriverlogistics.com,ACTIVE,US,Newark,7102,38462.56,2021-09-02
+0000100808,Falcon Logistics Pvt Ltd,accounts@falconlogistics.com,INACTIVE,FR,Lyon,69001,32285.18,2015-09-25
+0000100679,Juniper Packaging LLC,procurement.team@juniperpackag,ACTIVE,FR,Bourg-en-Bresse,1000,41542.12,2009-08-01
+0000100145,Falcon Retail SA,info@falconretail.com,ACTIVE,NL,Amsterdam,1012 AB,10767.20,2018-10-09
+0000100761,Evergreen Retail Pvt Ltd,accounts.payable@evergreenreta,ACTIVE,IN,Surat,395003,27685.23,2023-10-12
+0000100620,Summit Packaging Ltd,billing@summitpackaging.com,ACTIVE,IN,Mumbai,400001,13450.46,2015-05-20
+0000100915,Harbor Motors Inc,billing@harbormotors.com,ACTIVE,IN,Bengaluru,560001,10363.66,2023-06-03
+0000100719,Harbor Traders BV,sales@harbortraders.com,ACTIVE,NL,Amsterdam,1012 AB,13306.09,2024-09-27
+0000100722,Evergreen Traders Pvt Ltd,info@evergreentraders.com,ACTIVE,IN,Pune,411001,33873.65,2005-08-14
+0000100052,Summit Retail GmbH,sales@summitretail.com,ACTIVE,US,Portland,97201,24602.07,2018-11-03
+0000100542,Granite Retail GmbH,procurement.team@graniteretail,ACTIVE,IN,Mumbai,400001,24632.80,2012-07-07
+0000100286,Lotus Logistics Ltd,accounts@lotuslogistics.com,ACTIVE,GB,London,SW1A 1AA,38511.03,2013-11-19
+0000100648,Northwind Pharma GmbH,info@northwindpharma.com,ACTIVE,US,Newark,7102,32576.53,2012-09-10
+0000100379,Blue River Packaging LLC,sales@blueriverpackaging.com,ACTIVE,FR,Paris,75001,26134.44,2013-01-26
+0000100579,Cedar Packaging Inc,billing@cedarpackaging.com,ACTIVE,FR,Bourg-en-Bresse,1000,12538.07,2017-03-05
+0000100368,Apex Logistics GmbH,accounts@apexlogistics.com,ACTIVE,FR,Paris,75001,38632.15,2019-09-28
+0000100119,Northwind Chemicals GmbH,procurement.team@northwindchem,ACTIVE,US,Portland,97201,38457.38,2007-05-13
+0000100691,Evergreen Traders BV,sales@evergreentraders.com,INACTIVE,DE,Dresden,1067,39525.86,2006-04-23
+0000100489,Ivory Pharma SA,accounts.payable@ivorypharma.c,ACTIVE,DE,Leipzig,4109,19974.71,2024-07-26
+0000100560,Granite Traders SA,sales@granitetraders.com,ACTIVE,US,Newark,7102,19938.98,2009-06-28
+0000100183,Meridian Foods BV,procurement.team@meridianfoods,ACTIVE,US,Boston,2108,22074.97,2010-03-26
+0000100948,Summit Foods Ltd,billing@summitfoods.com,ACTIVE,IN,Surat,395003,40578.34,2008-08-06
+0000100556,Kestrel Retail LLC,procurement.team@kestrelretail,ACTIVE,DE,Leipzig,4109,24707.23,2012-01-17
+0000100909,Falcon Chemicals Pvt Ltd,procurement.team@falconchemica,ACTIVE,DE,Berlin,10115,41087.41,2023-08-12
+0000100891,Falcon Packaging BV,accounts@falconpackaging.com,ACTIVE,US,Chicago,60601,2511.91,2005-12-18
+0000100321,Orchid Foods Pvt Ltd,procurement.team@orchidfoods.c,ACTIVE,FR,Bourg-en-Bresse,1000,37930.08,2015-01-29
+0000100237,Lotus Pharma Inc,sales@lotuspharma.com,ACTIVE,DE,Berlin,10115,2620.99,2008-07-01
+0000100937,Ivory Electronics BV,accounts@ivoryelectronics.com,INACTIVE,IN,Bengaluru,560001,41085.46,2011-12-19
+0000100393,Orchid Pharma LLC,procurement.team@orchidpharma.,ACTIVE,IN,Mumbai,400001,17003.11,2009-07-07
+0000100480,Kestrel Motors BV,accounts.payable@kestrelmotors,ACTIVE,US,Portland,97201,30050.69,2007-05-18
+0000100933,Kestrel Retail Pvt Ltd,billing@kestrelretail.com,ACTIVE,GB,Bristol,BS1 4DJ,1766.68,2016-10-20
+0000100756,Delta Textiles SA,accounts.payable@deltatextiles,ACTIVE,DE,Dresden,1067,4587.95,2006-12-19
+0000100696,Cedar Motors LLC,accounts.payable@cedarmotors.c,ACTIVE,IN,Surat,395003,9793.42,2018-12-24
+0000100209,Apex Retail Ltd,info@apexretail.com,ACTIVE,DE,Dresden,1067,24619.17,2019-07-11
+0000100673,Evergreen Packaging BV,sales@evergreenpackaging.com,ACTIVE,DE,Leipzig,4109,29905.92,2013-05-18
+0000100163,Evergreen Electronics BV,sales@evergreenelectronics.com,ACTIVE,DE,Munich,80331,3811.33,2015-04-09
+0000100923,Kestrel Motors GmbH,accounts.payable@kestrelmotors,ACTIVE,US,Portland,97201,29140.24,2019-11-03
+0000100469,Meridian Retail BV,info@meridianretail.com,INACTIVE,DE,Leipzig,4109,10840.58,2015-04-11
+0000100463,Evergreen Logistics BV,procurement.team@evergreenlogi,ACTIVE,FR,Lyon,69001,39234.87,2007-09-07
+0000100690,Orchid Traders Pvt Ltd,accounts@orchidtraders.com,ACTIVE,FR,Paris,75001,33652.93,2008-12-04
+0000100020,Harbor Chemicals Ltd,billing@harborchemicals.com,ACTIVE,DE,Dresden,1067,40987.89,2018-09-09
+0000100517,Juniper Traders SA,billing@junipertraders.com,ACTIVE,DE,Leipzig,4109,45877.94,2007-12-11
+0000100787,Kestrel Foods BV,procurement.team@kestrelfoods.,ACTIVE,DE,Dresden,1067,33101.19,2016-09-07
+0000100290,Granite Traders Inc,sales@granitetraders.com,ACTIVE,DE,Dresden,1067,24209.17,2019-07-16
+0000100064,Falcon Logistics GmbH,billing@falconlogistics.com,INACTIVE,IN,Mumbai,400001,42197.73,2015-02-28
+0000100283,Blue River Packaging LLC,info@blueriverpackaging.com,ACTIVE,US,Newark,7102,17213.79,2019-03-15
+0000100034,Orchid Traders Inc,sales@orchidtraders.com,ACTIVE,FR,Nice,6000,25284.48,2006-06-11
+0000100865,Orchid Textiles Inc,sales@orchidtextiles.com,ACTIVE,US,Boston,2108,39714.40,2010-09-20
+0000100669,Harbor Motors LLC,procurement.team@harbormotors.,ACTIVE,DE,Berlin,10115,36593.13,2012-09-04
+0000100925,Kestrel Motors SA,sales@kestrelmotors.com,ACTIVE,FR,Bourg-en-Bresse,1000,46612.30,2015-02-14
+0000100246,Falcon Retail Ltd,procurement.team@falconretail.,ACTIVE,DE,Dresden,1067,13602.09,2005-11-18
+0000100710,Evergreen Textiles Pvt Ltd,billing@evergreentextiles.com,ACTIVE,DE,Leipzig,4109,9598.12,2008-07-17
+0000100868,Cedar Traders LLC,accounts@cedartraders.com,ACTIVE,IN,Surat,395003,20994.07,2012-08-16
+0000100235,Cedar Logistics Ltd,info@cedarlogistics.com,ACTIVE,US,Newark,7102,16149.19,2013-11-19
+0000100007,Cedar Textiles Inc,procurement.team@cedartextiles,ACTIVE,IN,Mumbai,400001,5952.60,2019-07-08
+0000100627,Kestrel Traders SA,info@kestreltraders.com,INACTIVE,GB,London,SW1A 1AA,36668.91,2012-07-12
+0000100167,Summit Retail SA,billing@summitretail.com,ACTIVE,US,Newark,7102,40110.37,2008-05-28
+0000100670,Ivory Logistics Ltd,accounts@ivorylogistics.com,ACTIVE,FR,Paris,75001,31304.84,2016-05-25
+0000100187,Apex Chemicals BV,accounts.payable@apexchemicals,ACTIVE,FR,Lyon,69001,3520.95,2023-09-06
+0000100438,Granite Pharma LLC,accounts@granitepharma.com,ACTIVE,IN,Bengaluru,560001,26495.37,2015-03-30
+0000100840,Juniper Chemicals BV,accounts.payable@juniperchemic,ACTIVE,US,Portland,97201,31462.50,2023-07-06
+0000100099,Summit Motors GmbH,sales@summitmotors.com,ACTIVE,FR,Paris,75001,33039.00,2019-05-13
+0000100200,Summit Chemicals SA,sales@summitchemicals.com,ACTIVE,FR,Paris,75001,45574.62,2006-12-27
+0000100355,Blue River Pharma SA,billing@blueriverpharma.com,ACTIVE,US,Boston,2108,15154.90,2012-09-03
+0000100295,Evergreen Pharma Ltd,accounts.payable@evergreenphar,ACTIVE,DE,Dresden,1067,8038.67,2013-02-11
+0000100293,Blue River Foods BV,billing@blueriverfoods.com,ACTIVE,DE,Munich,80331,41969.91,2013-12-18
+0000100377,Orchid Packaging LLC,accounts@orchidpackaging.com,ACTIVE,GB,Bristol,BS1 4DJ,13908.96,2012-01-23
+0000100371,Orchid Traders Pvt Ltd,accounts.payable@orchidtraders,ACTIVE,IN,Bengaluru,560001,1093.09,2011-02-02
+0000100528,Cedar Retail GmbH,sales@cedarretail.com,ACTIVE,NL,Amsterdam,1012 AB,6448.78,2016-05-20
+0000100285,Kestrel Traders BV,accounts@kestreltraders.com,ACTIVE,FR,Nice,6000,27611.97,2022-07-21
+0000100367,Juniper Chemicals Pvt Ltd,sales@juniperchemicals.com,ACTIVE,GB,Leeds,LS1 1UR,43009.59,2018-08-10
+0000100852,Cedar Packaging Inc,procurement.team@cedarpackagin,ACTIVE,DE,Leipzig,4109,39708.15,2016-06-17
+0000100822,Summit Logistics Ltd,billing@summitlogistics.com,ACTIVE,US,Chicago,60601,43004.02,2014-09-10
+0000100467,Cedar Motors Inc,procurement.team@cedarmotors.c,ACTIVE,US,Chicago,60601,12649.10,2007-02-10
+0000100842,Meridian Textiles LLC,info@meridiantextiles.com,ACTIVE,IN,Pune,411001,45763.75,2009-11-09
+0000100732,Lotus Retail GmbH,accounts.payable@lotusretail.c,ACTIVE,FR,Paris,75001,21855.51,2018-01-19
+0000100545,Cedar Electronics LLC,procurement.team@cedarelectron,ACTIVE,IN,Surat,395003,11146.67,2014-10-23
+0000100381,Meridian Retail LLC,accounts@meridianretail.com,ACTIVE,US,Boston,2108,29167.61,2016-03-18
+0000100490,Orchid Electronics BV,info@orchidelectronics.com,ACTIVE,IN,Mumbai,400001,36102.15,2006-03-07
+0000100557,Lotus Textiles GmbH,info@lotustextiles.com,ACTIVE,DE,Leipzig,4109,21083.76,2024-02-07
+0000100541,Granite Retail Pvt Ltd,sales@graniteretail.com,ACTIVE,FR,Lyon,69001,8172.07,2015-06-24
+0000100267,Juniper Electronics SA,accounts@juniperelectronics.co,ACTIVE,IN,Surat,395003,31423.65,2019-07-10
+0000100157,Orchid Motors Inc,info@orchidmotors.com,ACTIVE,US,Chicago,60601,6824.70,2013-01-31
+0000100054,Granite Chemicals Pvt Ltd,accounts.payable@granitechemic,ACTIVE,US,Boston,2108,24453.12,2015-06-18
+0000100230,Orchid Electronics Inc,accounts@orchidelectronics.com,ACTIVE,DE,Munich,80331,5710.60,2020-05-09
+0000100558,Evergreen Motors SA,accounts@evergreenmotors.com,INACTIVE,FR,Lyon,69001,23284.57,2013-12-01
+0000100989,Summit Packaging Inc,accounts@summitpackaging.com,ACTIVE,IN,Surat,395003,7518.10,2014-03-05
+0000100742,Meridian Logistics SA,info@meridianlogistics.com,ACTIVE,US,Portland,97201,42116.07,2015-05-27
+0000100602,Evergreen Chemicals Inc,billing@evergreenchemicals.com,ACTIVE,FR,Lyon,69001,23666.84,2018-07-14
+0000100492,Granite Pharma Ltd,procurement.team@granitepharma,ACTIVE,FR,Lyon,69001,30409.32,2011-10-20
+0000100725,Cedar Retail GmbH,sales@cedarretail.com,ACTIVE,DE,Munich,80331,11082.96,2019-12-11
+0000100941,Apex Traders GmbH,procurement.team@apextraders.c,ACTIVE,IN,Mumbai,400001,41070.52,2010-03-12
+0000100930,Meridian Packaging SA,sales@meridianpackaging.com,ACTIVE,US,Boston,2108,19879.28,2019-05-21
+0000100491,Cedar Packaging BV,accounts.payable@cedarpackagin,ACTIVE,FR,Paris,75001,27338.03,2019-04-30
+0000100621,Kestrel Electronics Inc,accounts.payable@kestrelelectr,ACTIVE,DE,Dresden,1067,24798.46,2012-04-25
+0000100634,Harbor Traders BV,procurement.team@harbortraders,ACTIVE,IN,Mumbai,400001,22522.36,2013-07-20
+0009990003,TEST CUSTOMER 3,test@example.com,ACTIVE,DE,Berlin,10115,0.00,2026-11-01
+0000100918,Cedar Textiles BV,sales@cedartextiles.com,ACTIVE,DE,Leipzig,4109,9073.17,2017-10-30
+0000100056,Cedar Electronics GmbH,procurement.team@cedarelectron,ACTIVE,DE,Leipzig,4109,44461.81,2013-01-24
+0000100330,Delta Chemicals GmbH,sales@deltachemicals.com,ACTIVE,US,Boston,2108,18588.87,2006-03-27
+0000100856,Summit Foods Ltd,sales@summitfoods.com,ACTIVE,IN,Bengaluru,560001,44698.01,2009-11-13
+0000100804,Ivory Chemicals LLC,info@ivorychemicals.com,ACTIVE,NL,Amsterdam,1012 AB,12569.11,2018-01-06
+0000100095,Northwind Textiles BV,billing@northwindtextiles.com,ACTIVE,FR,Bourg-en-Bresse,1000,4808.44,2017-09-15
+0000100162,Blue River Retail Pvt Ltd,procurement.team@blueriverreta,ACTIVE,IN,Pune,411001,4392.03,2015-08-28
+0000100178,Kestrel Chemicals SA,procurement.team@kestrelchemic,ACTIVE,US,Chicago,60601,16367.17,2007-01-26
+0000100730,Harbor Packaging GmbH,accounts@harborpackaging.com,ACTIVE,US,Chicago,60601,18592.66,2016-12-30
+0000100639,Ivory Foods LLC,accounts@ivoryfoods.com,ACTIVE,GB,London,SW1A 1AA,37244.32,2023-09-03
+0000100202,Harbor Chemicals GmbH,billing@harborchemicals.com,ACTIVE,US,Portland,97201,8377.42,2006-01-06
+0000100033,Northwind Packaging Inc,info@northwindpackaging.com,ACTIVE,IN,Bengaluru,560001,16920.25,2007-01-26
+0000100862,Evergreen Textiles Pvt Ltd,accounts@evergreentextiles.com,ACTIVE,DE,Munich,80331,33981.60,2006-07-31
+0000100603,Harbor Foods SA,accounts@harborfoods.com,INACTIVE,DE,Berlin,10115,7356.31,2019-11-19
+0000100754,Summit Pharma BV,sales@summitpharma.com,INACTIVE,FR,Lyon,69001,1094.15,2012-07-20
+0000100134,Falcon Retail BV,accounts.payable@falconretail.,ACTIVE,FR,Nice,6000,39163.76,2012-10-25
+0000100675,Delta Packaging SA,billing@deltapackaging.com,ACTIVE,US,Newark,7102,32042.59,2018-01-26
+0000100520,Kestrel Logistics Ltd,accounts@kestrellogistics.com,ACTIVE,US,Chicago,60601,19217.18,2022-08-17
+0000100270,Delta Pharma SA,accounts.payable@deltapharma.c,ACTIVE,DE,Leipzig,10115,41543.54,2015-04-12
+0000100567,Lotus Textiles LLC,accounts.payable@lotustextiles,ACTIVE,US,Boston,2108,18995.02,2013-01-09
+0000100280,Lotus Motors SA,accounts@lotusmotors.com,ACTIVE,FR,Paris,75001,11482.44,2005-12-24
+0000100378,Northwind Foods Pvt Ltd,info@northwindfoods.com,ACTIVE,IN,Pune,411001,33680.31,2011-06-21
+0000100708,Falcon Electronics LLC,accounts.payable@falconelectro,ACTIVE,US,Chicago,60601,46872.10,2010-06-04
+0000100226,Kestrel Packaging Inc,sales@kestrelpackaging.com,ACTIVE,GB,Bristol,BS1 4DJ,44461.09,2016-06-23
+0000100340,Harbor Textiles BV,sales@harbortextiles.com,INACTIVE,NL,Utrecht,3511 AA,36116.08,2006-04-10
+0000100931,Delta Logistics LLC,procurement.team@deltalogistic,INACTIVE,IN,Pune,411001,22979.36,2022-10-02
+0000100876,Harbor Electronics Pvt Ltd,sales@harborelectronics.com,INACTIVE,DE,Munich,80331,34140.43,2007-09-18
+0000100081,Summit Traders BV,info@summittraders.com,ACTIVE,DE,Berlin,10115,34454.78,2015-05-30
+0000100151,Evergreen Textiles LLC,sales@evergreentextiles.com,ACTIVE,DE,Berlin,10115,7653.79,2012-04-13
+0000100191,Ivory Chemicals GmbH,procurement.team@ivorychemical,ACTIVE,FR,Lyon,69001,40969.70,2006-04-11
+0000100980,Ivory Electronics GmbH,accounts@ivoryelectronics.com,ACTIVE,GB,Bristol,BS1 4DJ,25339.33,2018-05-10
+0000100419,Juniper Retail Ltd,procurement.team@juniperretail,ACTIVE,US,Newark,7102,2821.67,2019-05-20
+0000100826,Juniper Pharma Inc,billing@juniperpharma.com,INACTIVE,FR,Bourg-en-Bresse,1000,30198.52,2019-08-20
+0000100531,Ivory Electronics BV,procurement.team@ivoryelectron,ACTIVE,DE,Dresden,1067,27636.23,2013-08-13
+0000100697,Orchid Foods Pvt Ltd,accounts.payable@orchidfoods.c,ACTIVE,FR,Paris,75001,14855.57,2017-01-07
+0000100184,Orchid Logistics Pvt Ltd,info@orchidlogistics.com,INACTIVE,US,Newark,7102,19099.37,2010-09-28
+0000100210,Cedar Chemicals SA,accounts@cedarchemicals.com,ACTIVE,US,Chicago,60601,12949.30,2016-06-23
+0000100261,Ivory Pharma GmbH,billing@ivorypharma.com,INACTIVE,FR,Bourg-en-Bresse,1000,48052.45,2023-05-22
+0000100141,Falcon Foods Inc,sales@falconfoods.com,ACTIVE,IN,Bengaluru,560001,22294.28,2007-03-13
+0000100370,Blue River Chemicals Inc,accounts@blueriverchemicals.co,ACTIVE,FR,Nice,6000,2009.39,2017-07-03
+0000100781,Harbor Chemicals Pvt Ltd,procurement.team@harborchemica,INACTIVE,US,Newark,7102,9544.73,2021-03-17
+0000100540,Juniper Packaging GmbH,accounts.payable@juniperpackag,ACTIVE,IN,Mumbai,400001,9094.88,2021-10-12
+0000100320,Kestrel Retail Pvt Ltd,info@kestrelretail.com,ACTIVE,DE,Dresden,1067,36408.40,2020-10-04
+0000100422,Orchid Foods LLC,sales@orchidfoods.com,ACTIVE,FR,Lyon,69001,29218.07,2009-08-15
+0000100712,Meridian Motors LLC,info@meridianmotors.com,ACTIVE,US,Newark,7102,44899.89,2015-04-01
+0000100146,Meridian Traders GmbH,accounts@meridiantraders.com,ACTIVE,FR,Nice,6000,35778.04,2020-02-20
+0000100764,Granite Electronics LLC,info@graniteelectronics.com,ACTIVE,US,Boston,2108,25444.33,2008-11-08
+0000100748,Northwind Chemicals Pvt Ltd,billing@northwindchemicals.com,ACTIVE,DE,Munich,80331,1887.64,2021-07-03
+0000100496,Apex Traders LLC,procurement.team@apextraders.c,ACTIVE,US,Portland,97201,40497.01,2019-02-17
+0000100223,Meridian Chemicals Pvt Ltd,accounts.payable@meridianchemi,ACTIVE,IN,Pune,411001,29952.97,2005-03-27
+0000100129,Northwind Packaging LLC,procurement.team@northwindpack,ACTIVE,IN,Mumbai,400001,39837.67,2017-01-24
+0000100147,Meridian Packaging Ltd,info@meridianpackaging.com,ACTIVE,DE,Berlin,10115,33380.21,2008-09-09
+0000100400,Kestrel Motors SA,info@kestrelmotors.com,INACTIVE,US,Boston,2108,39235.51,2019-05-06
+0000100478,Harbor Foods GmbH,info@harborfoods.com,ACTIVE,IN,Surat,395003,2680.10,2005-07-29
+0000100851,Juniper Packaging BV,billing@juniperpackaging.com,ACTIVE,IN,Pune,411001,15701.88,2018-08-15
+0000100405,Blue River Packaging BV,billing@blueriverpackaging.com,ACTIVE,DE,Leipzig,4109,35206.94,2008-06-10
+0000100251,Blue River Packaging Pvt Ltd,accounts@blueriverpackaging.co,ACTIVE,US,Newark,7102,14231.83,2019-04-20
+0000100089,Evergreen Textiles SA,sales@evergreentextiles.com,ACTIVE,DE,Leipzig,4109,5936.16,2010-07-08
+0000100253,Harbor Pharma GmbH,procurement.team@harborpharma.,ACTIVE,US,Portland,97201,37831.91,2020-08-28
+0000100833,Ivory Traders LLC,sales@ivorytraders.com,ACTIVE,US,Boston,60601,13580.09,2012-04-21
+0000100079,Lotus Motors Inc,info@lotusmotors.com,ACTIVE,FR,Nice,6000,740.81,2012-11-19
+0000100265,Falcon Retail Pvt Ltd,info@falconretail.com,ACTIVE,DE,Leipzig,4109,47759.18,2017-09-24
+0000100224,Lotus Packaging Inc,billing@lotuspackaging.com,INACTIVE,DE,Munich,80331,48655.20,2009-03-22
+0000100279,Blue River Traders GmbH,billing@bluerivertraders.com,ACTIVE,US,Portland,97201,33430.70,2008-07-20
+0000100902,Falcon Foods GmbH,sales@falconfoods.com,ACTIVE,FR,Paris,75001,46780.41,2022-06-11
+0000100456,Ivory Logistics LLC,accounts.payable@ivorylogistic,ACTIVE,DE,Dresden,1067,28069.43,2016-01-12
+0000100969,Juniper Packaging Inc,procurement.team@juniperpackag,ACTIVE,IN,Bengaluru,560001,16327.04,2016-07-12
+0000100387,Orchid Textiles SA,info@orchidtextiles.com,ACTIVE,US,Newark,7102,37888.14,2018-05-12
+0000100939,Delta Pharma Inc,accounts@deltapharma.com,INACTIVE,US,Chicago,60601,28286.25,2013-10-08
+0000100484,Cedar Retail Ltd,accounts.payable@cedarretail.c,ACTIVE,FR,Nice,6000,28101.52,2009-03-11
+0000100399,Meridian Traders GmbH,accounts.payable@meridiantrade,ACTIVE,DE,Leipzig,4109,7717.98,2005-12-21
+0000100071,Evergreen Textiles SA,sales@evergreentextiles.com,INACTIVE,US,Chicago,60601,9906.38,2016-10-06
+0000100022,Orchid Retail BV,accounts.payable@orchidretail.,ACTIVE,FR,Nice,6000,13825.81,2007-11-07
+0000100193,Meridian Textiles Inc,procurement.team@meridiantexti,ACTIVE,GB,London,SW1A 1AA,5321.97,2011-08-02
+0000100961,Northwind Electronics LLC,accounts@northwindelectronics.,ACTIVE,DE,Leipzig,4109,11558.26,2009-10-19
+0000100779,Ivory Foods GmbH,info@ivoryfoods.com,ACTIVE,NL,Rotterdam,3011 AA,8929.96,2023-04-06
+0000100892,Falcon Electronics Pvt Ltd,billing@falconelectronics.com,ACTIVE,IN,Mumbai,400001,11336.31,2019-07-28
+0000100464,Summit Packaging Pvt Ltd,billing@summitpackaging.com,ACTIVE,US,Chicago,60601,9410.02,2018-12-28
+0000100815,Harbor Traders Pvt Ltd,info@harbortraders.com,ACTIVE,DE,Berlin,10115,28997.99,2016-07-16
+0000100816,Delta Chemicals LLC,accounts.payable@deltachemical,ACTIVE,FR,Paris,75001,23669.15,2024-06-03
+0000100062,Blue River Retail Inc,accounts.payable@blueriverreta,ACTIVE,US,Boston,2108,12124.30,2011-06-03
+0000100994,Kestrel Motors SA,procurement.team@kestrelmotors,ACTIVE,DE,Berlin,10115,44447.82,2024-01-06
+0000100250,Orchid Packaging GmbH,sales@orchidpackaging.com,ACTIVE,FR,Bourg-en-Bresse,1000,17777.93,2016-06-25
+0000100392,Orchid Pharma Pvt Ltd,info@orchidpharma.com,ACTIVE,NL,Rotterdam,3011 AA,9885.33,2011-05-04
+0000100843,Evergreen Foods GmbH,billing@evergreenfoods.com,ACTIVE,DE,Dresden,1067,19376.61,2021-11-27
+0000100790,Harbor Electronics Inc,accounts.payable@harborelectro,ACTIVE,IN,Pune,411001,18611.07,2005-02-08
+0000100727,Falcon Chemicals Inc,accounts.payable@falconchemica,ACTIVE,FR,Bourg-en-Bresse,1000,24487.96,2007-03-10
+0000100665,Ivory Textiles BV,accounts.payable@ivorytextiles,ACTIVE,FR,Paris,75001,11986.82,2014-12-10
+0000100957,Summit Pharma LLC,procurement.team@summitpharma.,ACTIVE,GB,Leeds,LS1 1UR,44979.12,2015-01-12
+0000100126,Delta Pharma Ltd,procurement.team@deltapharma.c,ACTIVE,DE,Munich,80331,3340.43,2023-07-04
+0000100644,Harbor Chemicals BV,accounts@harborchemicals.com,ACTIVE,FR,Lyon,69001,34825.64,2007-08-15
+0000100803,Lotus Foods BV,procurement.team@lotusfoods.co,ACTIVE,US,Boston,2108,46212.94,2009-04-27
+0000100138,Juniper Textiles Inc,billing@junipertextiles.com,ACTIVE,DE,Leipzig,4109,9666.99,2007-05-26
+0000100069,Orchid Chemicals Ltd,info@orchidchemicals.com,INACTIVE,NL,Rotterdam,3011 AA,19273.73,2016-09-19
+0000100674,Northwind Packaging Inc,sales@northwindpackaging.com,ACTIVE,IN,Bengaluru,560001,29328.25,2012-11-01
+0000100114,Northwind Electronics Pvt Ltd,sales@northwindelectronics.com,ACTIVE,US,Newark,7102,17628.22,2023-08-01
+0000100757,Evergreen Electronics SA,sales@evergreenelectronics.com,ACTIVE,DE,Dresden,1067,47863.13,2010-05-13
+0000100196,Falcon Pharma Ltd,procurement.team@falconpharma.,ACTIVE,IN,Surat,395003,16621.21,2009-07-16
+0000100247,Harbor Electronics Inc,accounts@harborelectronics.com,ACTIVE,US,Newark,7102,21866.54,2020-01-12
+0000100769,Northwind Packaging Pvt Ltd,procurement.team@northwindpack,ACTIVE,IN,Bengaluru,560001,33685.26,2017-07-27
+0000100127,Evergreen Foods LLC,info@evergreenfoods.com,ACTIVE,FR,Paris,75001,17696.09,2012-07-19
+0000100271,Northwind Foods LLC,info@northwindfoods.com,ACTIVE,IN,Mumbai,400001,42705.65,2021-01-11
+0000100998,Northwind Motors Inc,procurement.team@northwindmoto,ACTIVE,GB,London,SW1A 1AA,39465.93,2008-05-30
+0000100227,Delta Motors SA,accounts@deltamotors.com,ACTIVE,FR,Paris,75001,4049.52,2005-03-29
+0000100339,Falcon Logistics LLC,info@falconlogistics.com,ACTIVE,FR,Lyon,69001,17856.66,2015-06-12
+0000100369,Evergreen Textiles BV,accounts@evergreentextiles.com,ACTIVE,IN,Pune,411001,43640.55,2014-12-18
+0000100156,Summit Logistics SA,accounts.payable@summitlogisti,ACTIVE,IN,Bengaluru,560001,1054.21,2012-03-12
+0000100581,Orchid Motors Inc,procurement.team@orchidmotors.,ACTIVE,DE,Leipzig,4109,42549.65,2019-01-01
+0000100571,Apex Retail Ltd,accounts.payable@apexretail.co,ACTIVE,IN,Mumbai,400001,27405.60,2020-02-27
+0000100120,Ivory Traders Pvt Ltd,accounts@ivorytraders.com,INACTIVE,DE,Berlin,10115,37078.75,2016-09-26
+0000100788,Delta Chemicals SA,billing@deltachemicals.com,ACTIVE,IN,Bengaluru,560001,27966.79,2020-07-04
+0000100416,Kestrel Foods SA,accounts@kestrelfoods.com,ACTIVE,DE,Leipzig,4109,3468.14,2012-01-14
+0000100908,Granite Textiles Ltd,sales@granitetextiles.com,ACTIVE,NL,Utrecht,3511 AA,37434.99,2015-06-28
+0000100097,Orchid Logistics Ltd,accounts@orchidlogistics.com,ACTIVE,FR,Bourg-en-Bresse,1000,46767.19,2006-12-31
+0000100587,Falcon Electronics LLC,accounts.payable@falconelectro,ACTIVE,FR,Paris,75001,40349.63,2009-05-02
+0000100950,Meridian Motors LLC,info@meridianmotors.com,INACTIVE,NL,Amsterdam,1012 AB,48360.29,2011-05-15
+0000100189,Summit Foods BV,billing@summitfoods.com,ACTIVE,FR,Lyon,69001,28348.42,2006-04-10
+0000100338,Falcon Traders BV,procurement.team@falcontraders,ACTIVE,IN,Pune,411001,14267.79,2020-02-12
+0000100864,Ivory Chemicals LLC,procurement.team@ivorychemical,ACTIVE,US,Newark,7102,28998.55,2020-06-11
+0000100886,Meridian Logistics GmbH,billing@meridianlogistics.com,ACTIVE,GB,London,SW1A 1AA,2196.17,2006-02-27
+0000100115,Evergreen Chemicals GmbH,accounts@evergreenchemicals.co,ACTIVE,DE,Leipzig,4109,12637.61,2022-07-18
+0000100594,Orchid Retail SA,billing@orchidretail.com,ACTIVE,NL,Rotterdam,3011 AA,40428.82,2023-07-28
+0000100946,Lotus Logistics BV,accounts@lotuslogistics.com,ACTIVE,IN,Surat,395003,33026.63,2012-09-06
+0000100043,Northwind Logistics GmbH,accounts.payable@northwindlogi,INACTIVE,DE,Berlin,10115,32450.67,2020-01-16
+0000100171,Blue River Motors Pvt Ltd,info@bluerivermotors.com,ACTIVE,NL,Utrecht,3511 AA,37302.81,2008-09-25
+0000100888,Granite Logistics GmbH,sales@granitelogistics.com,ACTIVE,IN,Bengaluru,560001,7846.67,2006-07-04
+0000100017,Ivory Packaging Pvt Ltd,accounts.payable@ivorypackagin,ACTIVE,GB,Bristol,BS1 4DJ,30337.95,2016-12-11
+0000100153,Lotus Logistics Ltd,info@lotuslogistics.com,ACTIVE,DE,Munich,80331,45338.93,2024-12-27
+0000100338,Falcon Traders BV,procurement.team@falcontraders,ACTIVE,IN,Pune,411001,14267.79,2020-02-12
+0000100907,Kestrel Logistics GmbH,sales@kestrellogistics.com,ACTIVE,DE,Berlin,10115,44381.53,2016-10-04
+0000100544,Delta Retail SA,accounts.payable@deltaretail.c,INACTIVE,NL,Rotterdam,3011 AA,21722.54,2020-01-10
+0000100470,Summit Pharma Ltd,procurement.team@summitpharma.,ACTIVE,DE,Munich,80331,24718.44,2013-10-27
+0000100776,Blue River Electronics SA,sales@blueriverelectronics.com,ACTIVE,FR,Nice,6000,20282.45,2005-10-22
+0000100135,Kestrel Logistics Inc,procurement.team@kestrellogist,ACTIVE,DE,Munich,80331,22076.58,2007-10-30
+0000100470,Summit Pharma Ltd,procurement.team@summitpharma.,ACTIVE,DE,Munich,80331,24718.44,2013-10-27
+0000100420,Cedar Electronics GmbH,accounts@cedarelectronics.com,ACTIVE,US,Newark,7102,25992.99,2017-01-06
+0000100951,Granite Motors BV,sales@granitemotors.com,ACTIVE,GB,Bristol,BS1 4DJ,4197.79,2014-06-13
+0000100896,Evergreen Electronics SA,procurement.team@evergreenelec,ACTIVE,DE,Leipzig,4109,16411.82,2010-12-14
+0000100746,Granite Motors Inc,accounts@granitemotors.com,ACTIVE,DE,Leipzig,4109,18071.79,2018-11-27
+0000100613,Meridian Retail BV,procurement.team@meridianretai,ACTIVE,DE,Leipzig,4109,31923.98,2017-08-07
+0000100894,Orchid Pharma LLC,billing@orchidpharma.com,ACTIVE,IN,Bengaluru,560001,7697.24,2021-09-12
+0000100085,Orchid Motors LLC,sales@orchidmotors.com,ACTIVE,FR,Bourg-en-Bresse,1000,7128.24,2013-10-14
+0000100806,Evergreen Foods GmbH,info@evergreenfoods.com,ACTIVE,IN,Bengaluru,560001,49303.16,2013-01-29
+0000100479,Blue River Pharma LLC,accounts@blueriverpharma.com,INACTIVE,US,Portland,97201,34209.15,2015-09-10
+0000100504,Evergreen Textiles GmbH,procurement.team@evergreentext,ACTIVE,DE,Leipzig,4109,13959.50,2012-05-09
+0000100334,Juniper Pharma Ltd,procurement.team@juniperpharma,ACTIVE,GB,Leeds,LS1 1UR,45534.15,2015-05-31
+0000100953,Harbor Traders Inc,procurement.team@harbortraders,ACTIVE,US,Newark,7102,47732.76,2012-04-30
+0000100077,Blue River Pharma GmbH,billing@blueriverpharma.com,ACTIVE,DE,Munich,80331,12404.36,2020-12-03
+0000100770,Blue River Textiles LLC,billing@bluerivertextiles.com,INACTIVE,NL,Rotterdam,3011 AA,14295.08,2014-11-10
+0000100084,Summit Logistics GmbH,sales@summitlogistics.com,ACTIVE,IN,Bengaluru,560001,25943.88,2022-05-02
+0000100110,Delta Textiles SA,accounts@deltatextiles.com,ACTIVE,NL,Utrecht,3511 AA,33572.62,2013-05-02
+0000100433,Cedar Foods BV,procurement.team@cedarfoods.co,ACTIVE,FR,Bourg-en-Bresse,1000,40897.89,2016-06-06
+0000100526,Delta Textiles Inc,billing@deltatextiles.com,ACTIVE,FR,Nice,6000,47729.73,2020-05-17
+0000100471,Summit Foods LLC,billing@summitfoods.com,ACTIVE,IN,Bengaluru,560001,28924.86,2005-08-15
+0000100897,Summit Textiles BV,procurement.team@summittextile,ACTIVE,IN,Surat,395003,7988.50,2006-03-31
+0000100025,Juniper Packaging Ltd,info@juniperpackaging.com,ACTIVE,DE,Leipzig,4109,27845.96,2014-05-26
+0000100172,Northwind Chemicals Inc,accounts@northwindchemicals.co,ACTIVE,FR,Lyon,69001,38479.88,2022-08-07
+0000100944,Juniper Motors SA,procurement.team@junipermotors,ACTIVE,DE,Dresden,1067,33466.72,2009-12-16
+0000100281,Orchid Retail Pvt Ltd,sales@orchidretail.com,ACTIVE,IN,Surat,395003,28644.21,2012-06-27
+0000100287,Cedar Logistics Pvt Ltd,accounts@cedarlogistics.com,ACTIVE,GB,Bristol,BS1 4DJ,21649.16,2017-05-14
+0000100784,Cedar Pharma Inc,info@cedarpharma.com,ACTIVE,GB,Leeds,LS1 1UR,13598.24,2021-09-07
+0000100219,Lotus Textiles Pvt Ltd,procurement.team@lotustextiles,ACTIVE,IN,Surat,395003,47086.27,2019-07-17
+0000100656,Granite Pharma Inc,info@granitepharma.com,ACTIVE,FR,Paris,75001,37546.79,2014-03-08
+0000100758,Orchid Logistics Inc,accounts.payable@orchidlogisti,ACTIVE,US,Chicago,60601,43225.83,2024-03-15
+0000100645,Lotus Chemicals SA,accounts@lotuschemicals.com,ACTIVE,DE,Munich,80331,11171.99,2006-07-03
+0000100612,Delta Textiles BV,billing@deltatextiles.com,ACTIVE,FR,Lyon,69001,15972.24,2019-07-27
+0000100302,Harbor Traders Pvt Ltd,billing@harbortraders.com,ACTIVE,FR,Nice,6000,36889.31,2012-12-12
+0000100737,Ivory Chemicals LLC,accounts@ivorychemicals.com,ACTIVE,US,Newark,7102,15137.88,2021-12-01
+0000100439,Kestrel Retail BV,info@kestrelretail.com,ACTIVE,DE,Leipzig,4109,48196.50,2008-08-20
+0000100244,Ivory Logistics GmbH,procurement.team@ivorylogistic,ACTIVE,IN,Bengaluru,560001,29980.00,2005-07-26
+0000100642,Apex Textiles Pvt Ltd,accounts.payable@apextextiles.,ACTIVE,DE,Berlin,10115,24141.49,2020-03-20
+0000100228,Juniper Retail LLC,accounts.payable@juniperretail,ACTIVE,IN,Mumbai,400001,1795.29,2009-05-30
+0000100525,Evergreen Chemicals SA,info@evergreenchemicals.com,ACTIVE,FR,Paris,75001,28204.05,2017-04-12
+0000100738,Northwind Textiles Ltd,procurement.team@northwindtext,INACTIVE,FR,Paris,75001,9380.94,2009-09-11
+0000100060,Blue River Textiles GmbH,accounts@bluerivertextiles.com,ACTIVE,GB,Leeds,LS1 1UR,24459.80,2008-05-04
+0000100988,Delta Motors Ltd,procurement.team@deltamotors.c,ACTIVE,GB,London,SW1A 1AA,38822.36,2008-09-15
+0000100329,Blue River Textiles SA,info@bluerivertextiles.com,ACTIVE,IN,Pune,411001,33005.00,2007-08-26
+0000100498,Harbor Motors LLC,info@harbormotors.com,ACTIVE,GB,Leeds,LS1 1UR,46586.15,2019-08-08
+0000100869,Falcon Logistics GmbH,procurement.team@falconlogisti,ACTIVE,IN,Pune,411001,40348.95,2006-01-02
+0000100799,Delta Foods Ltd,billing@deltafoods.com,ACTIVE,IN,Pune,411001,3138.71,2019-07-02
+0000100000,Meridian Traders GmbH,sales@meridiantraders.com,INACTIVE,FR,Lyon,69001,8396.20,2006-04-21
+0000100718,Harbor Foods BV,info@harborfoods.com,ACTIVE,US,Newark,7102,37585.49,2023-02-04
+0000100030,Ivory Packaging Ltd,info@ivorypackaging.com,ACTIVE,IN,Bengaluru,560001,12003.67,2013-10-20
+0000100299,Falcon Textiles SA,sales@falcontextiles.com,ACTIVE,US,Newark,7102,13025.48,2024-07-13
+0000100450,Summit Electronics Inc,billing@summitelectronics.com,ACTIVE,FR,Paris,75001,48898.84,2012-09-28
+0000100476,Evergreen Pharma SA,accounts@evergreenpharma.com,ACTIVE,FR,Bourg-en-Bresse,1000,5101.16,2023-12-05
+0000100485,Meridian Packaging LLC,info@meridianpackaging.com,ACTIVE,DE,Leipzig,4109,1972.00,2017-05-14
+0000100929,Harbor Packaging Pvt Ltd,info@harborpackaging.com,ACTIVE,DE,Dresden,1067,19589.18,2015-08-22
+0000100750,Orchid Traders SA,info@orchidtraders.com,ACTIVE,DE,Dresden,1067,9860.99,2015-10-04
+0000100715,Orchid Traders Pvt Ltd,procurement.team@orchidtraders,ACTIVE,DE,Munich,80331,43554.24,2024-10-19
+0000100118,Falcon Packaging Pvt Ltd,procurement.team@falconpackagi,ACTIVE,FR,Nice,6000,4567.70,2021-03-31
+0000100774,Evergreen Chemicals GmbH,accounts@evergreenchemicals.co,ACTIVE,US,Portland,97201,7717.61,2011-04-24
+0000100418,Granite Pharma Pvt Ltd,sales@granitepharma.com,ACTIVE,IN,Mumbai,400001,1643.53,2014-09-04
+0000100960,Apex Packaging Inc,accounts.payable@apexpackaging,ACTIVE,IN,Pune,411001,34668.73,2010-04-25
+0000100618,Orchid Retail LLC,info@orchidretail.com,ACTIVE,FR,Paris,75001,19661.65,2010-05-25
+0000100303,Summit Pharma SA,sales@summitpharma.com,ACTIVE,US,Chicago,60601,40544.79,2024-07-01
+0000100361,Harbor Pharma SA,procurement.team@harborpharma.,INACTIVE,IN,Bengaluru,560001,20350.96,2017-11-24
+0000100619,Cedar Pharma Inc,info@cedarpharma.com,ACTIVE,US,Portland,97201,5406.44,2005-09-18
+0000100440,Orchid Chemicals SA,billing@orchidchemicals.com,ACTIVE,DE,Berlin,10115,32926.07,2017-08-10
+0000100257,Orchid Chemicals GmbH,procurement.team@orchidchemica,ACTIVE,DE,Dresden,1067,28327.11,2017-08-23
+0000100801,Cedar Electronics GmbH,info@cedarelectronics.com,ACTIVE,FR,Lyon,69001,40403.21,2010-08-09
+0000100977,Evergreen Electronics BV,info@evergreenelectronics.com,ACTIVE,DE,Munich,80331,10233.09,2024-01-17
+0000100974,Cedar Motors Ltd,sales@cedarmotors.com,ACTIVE,IN,Mumbai,400001,32584.96,2005-08-20
+0000100666,Juniper Packaging Inc,info@juniperpackaging.com,ACTIVE,IN,Bengaluru,560001,17087.44,2013-12-06
+0000100749,Falcon Chemicals Pvt Ltd,accounts@falconchemicals.com,ACTIVE,DE,Dresden,1067,45132.01,2011-06-13
+0000100692,Orchid Textiles LLC,accounts@orchidtextiles.com,ACTIVE,IN,Bengaluru,560001,39897.58,2007-08-15
+0000100605,Cedar Traders GmbH,sales@cedartraders.com,ACTIVE,FR,Nice,6000,19160.64,2023-04-14
+0000100704,Apex Logistics SA,accounts.payable@apexlogistics,ACTIVE,DE,Dresden,1067,44818.10,2009-04-28
+0000100212,Granite Packaging BV,accounts@granitepackaging.com,ACTIVE,DE,Munich,80331,46472.06,2015-09-20
+0000100985,Northwind Chemicals SA,accounts.payable@northwindchem,ACTIVE,DE,Berlin,10115,5045.66,2024-05-25
+0000100716,Lotus Packaging SA,accounts@lotuspackaging.com,ACTIVE,IN,Pune,411001,38199.13,2024-11-06
+0000100305,Granite Motors GmbH,accounts@granitemotors.com,ACTIVE,DE,Dresden,1067,37332.38,2024-05-18
+0000100509,Falcon Retail Ltd,info@falconretail.com,ACTIVE,US,Portland,97201,885.99,2022-08-18
+0000100609,Delta Packaging Inc,procurement.team@deltapackagin,ACTIVE,FR,Paris,75001,31432.60,2023-09-03
+0000100443,Northwind Foods GmbH,billing@northwindfoods.com,ACTIVE,FR,Paris,75001,6416.87,2008-12-06
+0000100934,Juniper Retail Inc,procurement.team@juniperretail,ACTIVE,IN,Surat,395003,40023.69,2010-03-03
+0000100015,Summit Chemicals Pvt Ltd,procurement.team@summitchemica,ACTIVE,NL,Utrecht,3511 AA,9072.11,2021-08-09
+0000100947,Blue River Textiles Inc,procurement.team@bluerivertext,ACTIVE,IN,Bengaluru,560001,1819.59,2022-09-27
+0000100391,Lotus Packaging Pvt Ltd,billing@lotuspackaging.com,ACTIVE,GB,London,SW1A 1AA,21618.70,2017-11-29
+0000100049,Cedar Traders GmbH,accounts.payable@cedartraders.,ACTIVE,US,Newark,7102,30758.33,2013-06-13
+0000100125,Cedar Traders GmbH,procurement.team@cedartraders.,ACTIVE,DE,Dresden,1067,30984.71,2023-05-20
+0000100875,Delta Packaging Pvt Ltd,accounts.payable@deltapackagin,ACTIVE,US,Newark,7102,12015.04,2024-07-18
+0000100376,Delta Textiles Pvt Ltd,sales@deltatextiles.com,ACTIVE,GB,Leeds,LS1 1UR,32839.51,2015-08-08
+0000100328,Falcon Foods Inc,sales@falconfoods.com,ACTIVE,FR,Nice,6000,11848.21,2023-07-01
+0000100536,Summit Electronics Inc,info@summitelectronics.com,INACTIVE,DE,Dresden,1067,40460.72,2009-12-27
+0000100239,Juniper Chemicals SA,accounts.payable@juniperchemic,INACTIVE,FR,Lyon,69001,38474.57,2020-11-05
+0000100721,Lotus Retail Ltd,info@lotusretail.com,INACTIVE,GB,London,SW1A 1AA,38302.72,2012-06-07
+0000100854,Blue River Logistics Ltd,procurement.team@blueriverlogi,ACTIVE,DE,Berlin,10115,5251.31,2021-11-14
+0000100046,Cedar Textiles LLC,accounts@cedartextiles.com,ACTIVE,DE,Dresden,1067,34013.42,2013-11-02
+0000100660,Cedar Pharma Pvt Ltd,accounts.payable@cedarpharma.c,ACTIVE,US,Portland,97201,23440.36,2019-04-30
+0000100652,Cedar Pharma Pvt Ltd,billing@cedarpharma.com,ACTIVE,IN,Mumbai,400001,35286.11,2019-11-07
+0000100659,Ivory Logistics Inc,sales@ivorylogistics.com,ACTIVE,FR,Lyon,69001,38525.74,2012-10-18
+0000100093,Apex Motors Inc,billing@apexmotors.com,ACTIVE,DE,Leipzig,4109,16031.09,2006-10-01
+0000100144,Orchid Packaging Ltd,procurement.team@orchidpackagi,ACTIVE,US,Boston,2108,43465.71,2016-09-13
+0000100137,Harbor Motors Ltd,billing@harbormotors.com,ACTIVE,US,Newark,7102,9040.15,2019-10-04
+0000100630,Summit Retail LLC,accounts@summitretail.com,ACTIVE,FR,Paris,75001,2587.55,2024-07-15
+0000100402,Orchid Foods SA,procurement.team@orchidfoods.c,ACTIVE,GB,Bristol,BS1 4DJ,5010.30,2008-10-16
+0000100677,Orchid Pharma SA,accounts.payable@orchidpharma.,ACTIVE,US,Boston,2108,28770.98,2007-04-19
+0000100962,Juniper Textiles Pvt Ltd,procurement.team@junipertextil,ACTIVE,DE,Dresden,1067,14923.33,2006-06-06
+0000100747,Harbor Motors BV,info@harbormotors.com,ACTIVE,DE,Dresden,1067,42492.76,2005-04-23
+0000100921,Orchid Electronics SA,info@orchidelectronics.com,INACTIVE,NL,Utrecht,3511 AA,17122.37,2012-01-22
+0000100561,Delta Traders SA,billing@deltatraders.com,ACTIVE,DE,Berlin,10115,8050.33,2007-09-30
+0000100206,Kestrel Packaging Ltd,info@kestrelpackaging.com,ACTIVE,IN,Mumbai,400001,30147.00,2014-06-21
+0000100348,Meridian Chemicals GmbH,sales@meridianchemicals.com,ACTIVE,DE,Leipzig,4109,43564.15,2014-04-07
+0000100964,Delta Logistics Inc,info@deltalogistics.com,ACTIVE,FR,Lyon,69001,5172.22,2024-07-06
+0000100577,Apex Logistics Pvt Ltd,accounts@apexlogistics.com,ACTIVE,GB,Leeds,LS1 1UR,6551.84,2006-02-19
+0000100169,Evergreen Foods Pvt Ltd,info@evergreenfoods.com,ACTIVE,GB,Leeds,LS1 1UR,42283.38,2024-12-17
+0000100518,Blue River Chemicals Inc,billing@blueriverchemicals.com,ACTIVE,GB,Leeds,LS1 1UR,7360.94,2024-10-25
+0000100374,Lotus Logistics Ltd,procurement.team@lotuslogistic,ACTIVE,US,Boston,2108,5671.27,2021-07-24
+0000100276,Delta Motors SA,procurement.team@deltamotors.c,ACTIVE,IN,Surat,395003,9976.55,2010-09-17
+0000100454,Ivory Pharma GmbH,accounts@ivorypharma.com,ACTIVE,DE,Leipzig,4109,7418.33,2009-06-13
+0000100552,Ivory Chemicals Pvt Ltd,accounts@ivorychemicals.com,ACTIVE,IN,Mumbai,400001,18360.82,2024-05-03
+0000100999,Blue River Pharma BV,accounts.payable@blueriverphar,ACTIVE,IN,Bengaluru,560001,22803.92,2022-03-29
+0000100872,Lotus Foods GmbH,sales@lotusfoods.com,ACTIVE,FR,Bourg-en-Bresse,1000,23046.59,2013-11-26
+0000100910,Harbor Traders SA,accounts@harbortraders.com,ACTIVE,GB,Leeds,LS1 1UR,17733.63,2005-12-17
+0000100981,Delta Motors SA,info@deltamotors.com,ACTIVE,IN,Pune,411001,9410.30,2013-06-09
+0000100532,Delta Textiles SA,info@deltatextiles.com,INACTIVE,DE,Munich,80331,31053.58,2005-06-30
+0000100373,Cedar Retail Inc,accounts.payable@cedarretail.c,ACTIVE,DE,Munich,80331,30719.19,2011-03-24
+0000100883,Orchid Motors Pvt Ltd,sales@orchidmotors.com,ACTIVE,IN,Pune,411001,35249.66,2016-04-11
+0000100819,Falcon Logistics LLC,accounts@falconlogistics.com,ACTIVE,DE,Berlin,10115,31521.86,2022-09-25
+0000100173,Kestrel Electronics BV,sales@kestrelelectronics.com,ACTIVE,FR,Paris,75001,13176.90,2011-12-04
+0000100341,Juniper Pharma LLC,accounts@juniperpharma.com,ACTIVE,DE,Munich,80331,27236.98,2021-02-18
+0000100786,Apex Electronics Inc,info@apexelectronics.com,ACTIVE,FR,Nice,6000,7467.06,2008-08-05
+0000100631,Ivory Traders LLC,accounts@ivorytraders.com,ACTIVE,DE,Munich,80331,21262.46,2015-07-06
+0000100241,Meridian Traders BV,procurement.team@meridiantrade,ACTIVE,US,Chicago,60601,12669.33,2013-09-30
+0000100741,Delta Foods BV,billing@deltafoods.com,ACTIVE,US,Portland,97201,31568.29,2006-11-19
+0000100375,Juniper Retail LLC,accounts@juniperretail.com,ACTIVE,FR,Paris,75001,16198.94,2015-08-26
+0000100860,Summit Pharma Ltd,accounts@summitpharma.com,ACTIVE,DE,Berlin,10115,30998.57,2005-01-31
+0000100958,Lotus Electronics Pvt Ltd,accounts@lotuselectronics.com,ACTIVE,DE,Dresden,1067,45948.24,2018-07-01
+0000100562,Lotus Traders Ltd,accounts@lotustraders.com,ACTIVE,FR,Nice,6000,34007.79,2024-03-19
+0000100693,Evergreen Traders Inc,billing@evergreentraders.com,ACTIVE,DE,Munich,80331,6254.64,2014-12-26
+0000100353,Cedar Logistics Ltd,accounts@cedarlogistics.com,ACTIVE,US,Newark,7102,3093.76,2019-01-01
+0000100352,Harbor Packaging SA,procurement.team@harborpackagi,ACTIVE,DE,Leipzig,4109,8468.71,2015-12-15
+0000100539,Northwind Logistics SA,sales@northwindlogistics.com,ACTIVE,NL,Amsterdam,1012 AB,10769.52,2021-06-26
+0000100042,Granite Pharma Pvt Ltd,sales@granitepharma.com,INACTIVE,NL,Utrecht,3511 AA,12220.46,2012-10-18
+0000100268,Granite Pharma BV,billing@granitepharma.com,ACTIVE,US,Boston,2108,7647.65,2017-06-12
+0000100333,Meridian Packaging Inc,billing@meridianpackaging.com,ACTIVE,FR,Bourg-en-Bresse,1000,26240.17,2024-06-10
+0000100683,Delta Chemicals SA,billing@deltachemicals.com,ACTIVE,FR,Paris,75001,4045.54,2008-01-20
+0000100425,Juniper Traders Pvt Ltd,procurement.team@junipertrader,ACTIVE,DE,Dresden,1067,11411.04,2012-12-21
+0000100216,Evergreen Retail Pvt Ltd,accounts@evergreenretail.com,ACTIVE,NL,Rotterdam,3011 AA,12271.50,2018-10-28
+0000100116,Lotus Electronics BV,info@lotuselectronics.com,ACTIVE,NL,Amsterdam,1012 AB,43917.96,2010-07-29
+0000100701,Lotus Chemicals SA,accounts@lotuschemicals.com,ACTIVE,IN,Bengaluru,560001,17853.55,2020-04-14
+0000100131,Summit Logistics Inc,sales@summitlogistics.com,ACTIVE,FR,Paris,75001,43713.09,2008-07-25
+0000100661,Kestrel Traders GmbH,billing@kestreltraders.com,ACTIVE,FR,Lyon,69001,36653.51,2021-02-14
+0000100041,Orchid Foods BV,billing@orchidfoods.com,ACTIVE,US,Newark,7102,36753.68,2017-03-31
+0000100802,Meridian Electronics GmbH,info@meridianelectronics.com,ACTIVE,FR,Bourg-en-Bresse,1000,42477.55,2015-02-18
+0000100814,Summit Retail SA,accounts.payable@summitretail.,ACTIVE,DE,Berlin,10115,38188.95,2006-08-17
+0000100398,Ivory Packaging Inc,sales@ivorypackaging.com,ACTIVE,IN,Bengaluru,560001,32724.97,2023-11-15
+0000100442,Ivory Electronics BV,procurement.team@ivoryelectron,INACTIVE,IN,Pune,411001,13146.93,2011-01-13
+0000100289,Summit Motors Ltd,accounts@summitmotors.com,ACTIVE,FR,Paris,75001,22103.95,2022-01-05
+0000100225,Cedar Logistics Pvt Ltd,procurement.team@cedarlogistic,ACTIVE,FR,Bourg-en-Bresse,1000,6798.77,2016-07-01
+0000100365,Ivory Logistics BV,sales@ivorylogistics.com,ACTIVE,FR,Paris,75001,34678.92,2023-02-08
+0000100215,Orchid Traders SA,sales@orchidtraders.com,ACTIVE,DE,Berlin,10115,37401.24,2022-02-10
+0000100070,Orchid Foods SA,info@orchidfoods.com,ACTIVE,NL,Rotterdam,3011 AA,614.59,2010-03-21
+0000100273,Meridian Pharma GmbH,info@meridianpharma.com,ACTIVE,IN,Mumbai,400001,1772.64,2009-10-12
+0000100798,Apex Textiles Pvt Ltd,sales@apextextiles.com,ACTIVE,US,Boston,2108,22577.22,2008-08-05
+0000100926,Meridian Textiles LLC,sales@meridiantextiles.com,ACTIVE,FR,Paris,75001,18565.31,2008-11-27
+0000100382,Evergreen Packaging BV,billing@evergreenpackaging.com,ACTIVE,GB,Bristol,BS1 4DJ,24721.51,2020-04-18
+0000100928,Delta Traders LLC,sales@deltatraders.com,ACTIVE,DE,Berlin,10115,8299.39,2024-03-28
+0000100068,Apex Logistics GmbH,billing@apexlogistics.com,ACTIVE,FR,Bourg-en-Bresse,1000,40200.62,2015-12-27
+0000100885,Harbor Motors BV,accounts@harbormotors.com,ACTIVE,IN,Bengaluru,560001,23694.07,2021-11-30
+0000100551,Orchid Motors SA,billing@orchidmotors.com,ACTIVE,FR,Paris,75001,43351.47,2017-03-15
+0000100264,Evergreen Textiles GmbH,billing@evergreentextiles.com,ACTIVE,DE,Munich,80331,43669.61,2024-12-22
+0000100636,Lotus Traders SA,info@lotustraders.com,ACTIVE,IN,Surat,395003,41860.64,2008-08-29
+0000100096,Granite Retail BV,info@graniteretail.com,ACTIVE,FR,Bourg-en-Bresse,1000,992.96,2008-07-06
+0000100584,Kestrel Retail LLC,accounts.payable@kestrelretail,ACTIVE,FR,Lyon,69001,25888.41,2023-08-20
+0000100106,Delta Pharma Ltd,sales@deltapharma.com,INACTIVE,NL,Rotterdam,3011 AA,41761.04,2023-03-11
+0000100104,Northwind Motors GmbH,sales@northwindmotors.com,ACTIVE,DE,Berlin,10115,42807.27,2005-11-30
+0000100963,Juniper Traders Inc,info@junipertraders.com,ACTIVE,FR,Lyon,69001,9305.66,2012-03-07
+0000100499,Kestrel Chemicals Inc,accounts.payable@kestrelchemic,ACTIVE,DE,Dresden,1067,30988.17,2005-06-12
+0000100863,Orchid Retail LLC,billing@orchidretail.com,ACTIVE,DE,Leipzig,4109,27667.78,2021-06-26
+0000100003,Delta Electronics SA,sales@deltaelectronics.com,ACTIVE,FR,Lyon,69001,31738.97,2017-08-29
+0000100288,Cedar Electronics Ltd,procurement.team@cedarelectron,INACTIVE,DE,Leipzig,4109,30152.86,2013-01-03
+0000100935,Ivory Retail BV,billing@ivoryretail.com,ACTIVE,DE,Dresden,1067,8081.06,2009-08-10
+0000100229,Granite Retail SA,info@graniteretail.com,ACTIVE,US,Newark,7102,13650.89,2016-06-05
+0000100109,Kestrel Retail Ltd,accounts@kestrelretail.com,ACTIVE,DE,Berlin,10115,22674.52,2006-02-02
+0000100431,Delta Traders Inc,sales@deltatraders.com,ACTIVE,US,Portland,97201,20610.62,2016-06-13
+0000100993,Juniper Retail Inc,accounts@juniperretail.com,ACTIVE,IN,Pune,411001,35970.78,2022-01-15
+0000100912,Kestrel Traders SA,billing@kestreltraders.com,ACTIVE,FR,Nice,6000,49827.13,2006-05-27
+0000100638,Evergreen Chemicals LLC,sales@evergreenchemicals.com,ACTIVE,GB,Leeds,LS1 1UR,10628.36,2008-06-14
+0000100681,Ivory Traders Inc,sales@ivorytraders.com,ACTIVE,FR,Bourg-en-Bresse,1000,23193.49,2011-01-28
+0000100449,Lotus Logistics Ltd,accounts.payable@lotuslogistic,ACTIVE,FR,Nice,6000,22816.06,2008-01-20
+0000100176,Meridian Pharma LLC,billing@meridianpharma.com,ACTIVE,US,Portland,97201,20132.04,2006-04-17
+0000100448,Granite Packaging Inc,procurement.team@granitepackag,ACTIVE,NL,Amsterdam,1012 AB,11734.77,2010-03-20
+0000100296,Kestrel Pharma BV,procurement.team@kestrelpharma,ACTIVE,IN,Bengaluru,560001,40560.71,2022-05-28
+0000100473,Lotus Traders LLC,accounts@lotustraders.com,ACTIVE,GB,Bristol,BS1 4DJ,3801.72,2012-05-03
+0000100932,Blue River Packaging Ltd,procurement.team@blueriverpack,ACTIVE,IN,Pune,411001,5362.75,2021-04-26
+0000100527,Granite Packaging LLC,accounts@granitepackaging.com,ACTIVE,NL,Rotterdam,3011 AA,15170.32,2018-07-26
+0000100277,Delta Traders Inc,procurement.team@deltatraders.,INACTIVE,FR,Nice,6000,22177.99,2017-06-07
+0000100591,Ivory Traders Pvt Ltd,billing@ivorytraders.com,ACTIVE,FR,Lyon,69001,19221.38,2022-09-08
+0000100107,Cedar Motors SA,billing@cedarmotors.com,ACTIVE,IN,Bengaluru,560001,13818.37,2018-10-06
+0000100154,Granite Chemicals BV,info@granitechemicals.com,ACTIVE,IN,Surat,395003,7094.70,2014-11-02
+0000100158,Kestrel Foods SA,info@kestrelfoods.com,ACTIVE,DE,Dresden,1067,12620.65,2019-01-10
+0000100040,Ivory Motors LLC,sales@ivorymotors.com,ACTIVE,FR,Lyon,69001,21509.16,2021-06-11
+0000100903,Ivory Traders SA,accounts.payable@ivorytraders.,ACTIVE,US,Chicago,60601,37128.98,2017-05-23
+0000100447,Apex Chemicals Inc,sales@apexchemicals.com,ACTIVE,DE,Berlin,10115,15620.17,2012-04-10
+0000100777,Juniper Motors Inc,accounts@junipermotors.com,ACTIVE,US,Boston,2108,24292.84,2016-04-27
+0000100829,Cedar Motors Inc,info@cedarmotors.com,ACTIVE,US,Portland,97201,31827.74,2006-12-25
+0000100408,Juniper Chemicals Inc,accounts.payable@juniperchemic,ACTIVE,DE,Dresden,1067,47467.72,2005-07-17
+0000100313,Ivory Retail Inc,billing@ivoryretail.com,ACTIVE,NL,Rotterdam,3011 AA,35660.77,2008-05-23
+0000100002,Meridian Traders Ltd,accounts.payable@meridiantrade,ACTIVE,NL,Rotterdam,3011 AA,11671.51,2008-03-27
+0000100570,Orchid Motors Inc,accounts@orchidmotors.com,ACTIVE,DE,Leipzig,4109,14954.30,2015-04-04
+0000100514,Evergreen Foods Inc,procurement.team@evergreenfood,ACTIVE,NL,Amsterdam,1012 AB,10036.88,2014-10-07
+0000100543,Blue River Retail Inc,sales@blueriverretail.com,ACTIVE,IN,Bengaluru,560001,36630.50,2006-08-01
+0000100317,Lotus Foods Inc,info@lotusfoods.com,ACTIVE,DE,Munich,80331,22848.05,2020-03-10
+0000100468,Evergreen Packaging GmbH,billing@evergreenpackaging.com,ACTIVE,DE,Berlin,10115,27008.60,2016-12-05
+0000100913,Lotus Traders LLC,info@lotustraders.com,ACTIVE,IN,Pune,411001,19652.42,2010-04-05
+0000100766,Falcon Logistics LLC,sales@falconlogistics.com,ACTIVE,DE,Leipzig,4109,12418.38,2024-02-23
+0000100024,Delta Packaging BV,sales@deltapackaging.com,ACTIVE,DE,Dresden,1067,36890.57,2009-05-15
+0000100233,Blue River Logistics SA,accounts@blueriverlogistics.co,ACTIVE,DE,Leipzig,4109,26906.80,2011-10-24
+0000100031,Cedar Pharma BV,procurement.team@cedarpharma.c,INACTIVE,IN,Pune,411001,10763.45,2008-06-19
+0000100452,Lotus Textiles BV,accounts.payable@lotustextiles,ACTIVE,IN,Bengaluru,560001,5930.02,2024-01-22
+0000100927,Kestrel Logistics Inc,accounts.payable@kestrellogist,ACTIVE,FR,Paris,75001,36937.99,2019-08-10
+0000100497,Juniper Logistics SA,procurement.team@juniperlogist,ACTIVE,FR,Nice,6000,828.93,2008-04-05
+0000100884,Apex Traders Ltd,procurement.team@apextraders.c,ACTIVE,GB,London,SW1A 1AA,15368.54,2016-01-22
+0000100734,Orchid Pharma Ltd,procurement.team@orchidpharma.,ACTIVE,NL,Utrecht,3511 AA,45171.62,2016-08-18
+0000100938,Harbor Chemicals BV,procurement.team@harborchemica,ACTIVE,US,Boston,2108,42113.23,2015-01-03
+0000100895,Cedar Motors LLC,procurement.team@cedarmotors.c,ACTIVE,US,Portland,97201,48348.23,2023-12-22
+0000100995,Evergreen Chemicals Ltd,billing@evergreenchemicals.com,INACTIVE,US,Boston,2108,5051.69,2022-01-09
+0000100844,Lotus Packaging GmbH,info@lotuspackaging.com,ACTIVE,IN,Mumbai,400001,39257.15,2009-02-15
+0000100066,Northwind Retail Inc,billing@northwindretail.com,ACTIVE,DE,Dresden,1067,18116.49,2012-08-02
+0000100695,Kestrel Pharma SA,procurement.team@kestrelpharma,ACTIVE,US,Portland,97201,8074.01,2023-03-31
+0000100421,Summit Packaging BV,billing@summitpackaging.com,ACTIVE,DE,Dresden,1067,38251.24,2007-03-31
+0000100435,Blue River Motors BV,procurement.team@bluerivermoto,ACTIVE,FR,Bourg-en-Bresse,1000,15744.42,2005-05-09
+0000100488,Granite Packaging BV,procurement.team@granitepackag,ACTIVE,FR,Nice,6000,8247.49,2023-01-02
+0000100882,Falcon Textiles LLC,billing@falcontextiles.com,ACTIVE,FR,Bourg-en-Bresse,1000,9715.25,2012-03-06
+0000100407,Cedar Traders SA,accounts.payable@cedartraders.,ACTIVE,GB,London,SW1A 1AA,7682.21,2018-11-26
+0000100739,Harbor Pharma GmbH,sales@harborpharma.com,INACTIVE,IN,Mumbai,400001,9986.34,2012-02-01
+0000100534,Delta Electronics LLC,accounts.payable@deltaelectron,ACTIVE,DE,Leipzig,4109,13924.75,2017-09-20
+0000100275,Apex Textiles GmbH,info@apextextiles.com,ACTIVE,IN,Surat,395003,43548.73,2013-01-03
+0000100428,Lotus Pharma Pvt Ltd,procurement.team@lotuspharma.c,ACTIVE,DE,Munich,80331,37270.99,2007-06-20
+0000100192,Summit Textiles GmbH,sales@summittextiles.com,INACTIVE,GB,Bristol,BS1 4DJ,17413.26,2014-09-10
+0000100501,Ivory Motors Pvt Ltd,sales@ivorymotors.com,ACTIVE,DE,Dresden,1067,13940.56,2013-06-18
+0000100304,Cedar Motors GmbH,billing@cedarmotors.com,ACTIVE,IN,Surat,395003,21449.11,2020-04-25
+0000100072,Apex Traders SA,sales@apextraders.com,ACTIVE,FR,Lyon,69001,39145.53,2012-02-05
+0000100709,Orchid Logistics GmbH,accounts.payable@orchidlogisti,ACTIVE,US,Portland,97201,7725.05,2023-10-08
+0000100483,Delta Pharma LLC,procurement.team@deltapharma.c,INACTIVE,US,Chicago,60601,5347.07,2024-10-22
+0000100976,Falcon Chemicals LLC,info@falconchemicals.com,ACTIVE,DE,Munich,80331,43670.76,2012-04-05
+0000100751,Ivory Traders Inc,billing@ivorytraders.com,INACTIVE,IN,Mumbai,400001,45074.68,2016-07-30
+0000100651,Ivory Packaging LLC,billing@ivorypackaging.com,ACTIVE,NL,Amsterdam,1012 AB,18421.85,2005-06-15
+0000100113,Evergreen Chemicals Ltd,info@evergreenchemicals.com,ACTIVE,FR,Paris,75001,4323.83,2017-09-20
+0000100462,Meridian Motors SA,info@meridianmotors.com,ACTIVE,IN,Surat,395003,5168.80,2012-01-29
+0000100807,Evergreen Chemicals SA,billing@evergreenchemicals.com,ACTIVE,FR,Lyon,69001,25595.60,2015-04-28
+0000100516,Ivory Chemicals BV,info@ivorychemicals.com,ACTIVE,DE,Munich,80331,34159.82,2020-08-22
+0000100474,Lotus Textiles Pvt Ltd,info@lotustextiles.com,INACTIVE,IN,Surat,395003,33585.65,2007-06-23
+0000100668,Ivory Chemicals Pvt Ltd,procurement.team@ivorychemical,INACTIVE,FR,Nice,6000,47572.57,2019-10-08
+0000100830,Juniper Motors SA,accounts.payable@junipermotors,ACTIVE,GB,Leeds,LS1 1UR,2247.90,2007-11-20
+0000100706,Delta Pharma LLC,sales@deltapharma.com,ACTIVE,IN,Surat,395003,27675.11,2011-02-11
+0000100983,Apex Logistics Inc,info@apexlogistics.com,ACTIVE,FR,Nice,6000,47163.51,2018-07-14
+0000100350,Juniper Logistics Pvt Ltd,info@juniperlogistics.com,ACTIVE,DE,Munich,80331,20525.26,2011-01-25
+0000100954,Delta Textiles Ltd,procurement.team@deltatextiles,ACTIVE,DE,Munich,80331,2287.00,2019-06-30
+0000100165,Juniper Logistics Inc,info@juniperlogistics.com,ACTIVE,US,Chicago,60601,2210.60,2019-05-25
+0000100311,Apex Textiles Pvt Ltd,accounts.payable@apextextiles.,ACTIVE,FR,Lyon,69001,4123.26,2006-01-28
+0000100245,Lotus Foods Ltd,procurement.team@lotusfoods.co,ACTIVE,US,Portland,97201,23223.75,2021-06-19
+0000100578,Cedar Pharma Inc,procurement.team@cedarpharma.c,ACTIVE,IN,Surat,395003,24066.58,2005-02-15
+0000100743,Falcon Motors Pvt Ltd,billing@falconmotors.com,ACTIVE,GB,Bristol,BS1 4DJ,20364.89,2020-06-26
+0000100705,Orchid Traders LLC,procurement.team@orchidtraders,ACTIVE,IN,Surat,395003,21980.63,2022-03-16
+0000100575,Cedar Electronics SA,info@cedarelectronics.com,ACTIVE,IN,Mumbai,400001,43464.33,2011-01-01
+0000100331,Blue River Packaging BV,procurement.team@blueriverpack,ACTIVE,IN,Pune,411001,49484.76,2023-04-28
+0000100472,Kestrel Motors Ltd,info@kestrelmotors.com,ACTIVE,IN,Bengaluru,560001,29155.45,2019-10-18
+0000100396,Orchid Foods Pvt Ltd,info@orchidfoods.com,ACTIVE,FR,Paris,75001,13408.01,2024-10-31
+0000100970,Summit Textiles Pvt Ltd,accounts@summittextiles.com,ACTIVE,US,Chicago,60601,4631.25,2021-02-28
+0000100772,Blue River Chemicals Inc,accounts@blueriverchemicals.co,ACTIVE,IN,Pune,411001,2671.50,2008-09-03
+0000100671,Summit Textiles Pvt Ltd,accounts.payable@summittextile,ACTIVE,DE,Munich,80331,4064.54,2018-12-22
+0000100610,Northwind Packaging Pvt Ltd,accounts.payable@northwindpack,ACTIVE,FR,Lyon,69001,20719.14,2015-06-08
+0000100075,Juniper Packaging GmbH,billing@juniperpackaging.com,ACTIVE,FR,Paris,75001,17311.92,2023-05-24
+0000100955,Meridian Chemicals BV,accounts@meridianchemicals.com,ACTIVE,FR,Nice,6000,21034.47,2014-06-02
+0000100322,Apex Logistics Pvt Ltd,billing@apexlogistics.com,ACTIVE,IN,Bengaluru,560001,20433.78,2016-09-27
+0000100061,Granite Motors LLC,accounts.payable@granitemotors,ACTIVE,FR,Bourg-en-Bresse,1000,2933.64,2019-02-25
+0000100824,Ivory Traders SA,accounts@ivorytraders.com,ACTIVE,FR,Nice,6000,11620.37,2012-11-17
+0000100326,Evergreen Electronics Ltd,info@evergreenelectronics.com,ACTIVE,FR,Nice,6000,49171.88,2019-12-06
+0000100763,Delta Traders Pvt Ltd,billing@deltatraders.com,ACTIVE,NL,Utrecht,3511 AA,45900.95,2019-02-05
+0000100207,Cedar Motors Inc,billing@cedarmotors.com,INACTIVE,FR,Lyon,69001,2247.17,2014-06-09
+0000100637,Kestrel Motors GmbH,accounts.payable@kestrelmotors,ACTIVE,FR,Paris,75001,11723.54,2017-02-25
+0000100832,Northwind Logistics Inc,billing@northwindlogistics.com,ACTIVE,FR,Bourg-en-Bresse,1000,46476.67,2009-07-16
+0000100417,Orchid Logistics Ltd,accounts.payable@orchidlogisti,INACTIVE,FR,Paris,75001,45664.82,2014-02-21
+0000100959,Meridian Pharma GmbH,accounts.payable@meridianpharm,ACTIVE,NL,Amsterdam,1012 AB,6901.37,2018-01-04
+0000100982,Meridian Logistics Ltd,billing@meridianlogistics.com,ACTIVE,IN,Mumbai,400001,33916.77,2023-11-05
+0000100971,Cedar Foods SA,info@cedarfoods.com,ACTIVE,GB,Bristol,BS1 4DJ,39919.55,2015-03-26
+0000100827,Summit Logistics Pvt Ltd,sales@summitlogistics.com,ACTIVE,DE,Dresden,1067,15885.02,2021-11-28
+0000100098,Evergreen Motors Pvt Ltd,sales@evergreenmotors.com,ACTIVE,IN,Bengaluru,560001,14910.39,2007-06-11
+0000100240,Lotus Packaging Ltd,procurement.team@lotuspackagin,ACTIVE,GB,Bristol,BS1 4DJ,43298.16,2024-07-26
+0000100272,Orchid Retail SA,accounts@orchidretail.com,ACTIVE,US,Boston,2108,16576.38,2022-05-20
+0000100067,Evergreen Packaging SA,billing@evergreenpackaging.com,ACTIVE,FR,Bourg-en-Bresse,1000,18616.30,2013-08-17
+0000100160,Juniper Motors LLC,accounts@junipermotors.com,ACTIVE,DE,Berlin,10115,28494.61,2011-02-04
+0000100720,Meridian Chemicals LLC,billing@meridianchemicals.com,ACTIVE,GB,Bristol,BS1 4DJ,19966.53,2011-10-28
+0000100874,Kestrel Textiles Pvt Ltd,billing@kestreltextiles.com,ACTIVE,IN,Mumbai,400001,21442.00,2005-05-06
+0000100123,Harbor Electronics Pvt Ltd,sales@harborelectronics.com,ACTIVE,GB,Leeds,LS1 1UR,33346.68,2006-09-30
+0000100372,Blue River Retail Ltd,accounts.payable@blueriverreta,ACTIVE,GB,Bristol,BS1 4DJ,24061.21,2010-06-04
+0000100036,Meridian Logistics SA,info@meridianlogistics.com,ACTIVE,IN,Surat,395003,48364.97,2012-05-03
+0000100569,Kestrel Foods Pvt Ltd,info@kestrelfoods.com,ACTIVE,US,Newark,7102,2401.26,2013-02-04
+0000100477,Blue River Packaging Inc,sales@blueriverpackaging.com,ACTIVE,GB,London,SW1A 1AA,39944.78,2022-07-19
+0000100394,Apex Electronics BV,procurement.team@apexelectroni,ACTIVE,IN,Surat,395003,30187.85,2005-04-17
+0000100238,Evergreen Packaging Inc,billing@evergreenpackaging.com,ACTIVE,DE,Berlin,10115,20648.12,2012-12-01
+0000100992,Meridian Traders SA,accounts.payable@meridiantrade,INACTIVE,IN,Surat,395003,43558.50,2005-01-22
+0000100990,Evergreen Packaging Inc,procurement.team@evergreenpack,ACTIVE,DE,Munich,80331,28491.68,2009-10-12
+0000100356,Apex Motors Inc,procurement.team@apexmotors.co,ACTIVE,US,Newark,7102,3204.42,2008-04-27
+0000100182,Blue River Motors Ltd,procurement.team@bluerivermoto,ACTIVE,NL,Utrecht,3511 AA,32225.88,2005-10-13
+0000100057,Lotus Pharma Inc,billing@lotuspharma.com,ACTIVE,US,Boston,2108,41280.43,2008-07-27
+0000100188,Evergreen Chemicals GmbH,accounts@evergreenchemicals.co,ACTIVE,GB,Bristol,BS1 4DJ,32802.77,2019-02-04
+0000100513,Evergreen Retail LLC,procurement.team@evergreenreta,ACTIVE,US,Boston,2108,35257.13,2018-02-26
+0000100723,Cedar Foods SA,billing@cedarfoods.com,ACTIVE,GB,Leeds,LS1 1UR,20021.33,2015-01-15
+0000100765,Ivory Pharma Pvt Ltd,billing@ivorypharma.com,ACTIVE,DE,Munich,80331,10228.80,2010-03-30
+0000100269,Orchid Retail Pvt Ltd,info@orchidretail.com,ACTIVE,FR,Lyon,69001,15641.57,2009-07-20
+0000100437,Apex Motors Inc,billing@apexmotors.com,INACTIVE,FR,Lyon,69001,40517.94,2024-02-20
+0000100778,Harbor Chemicals Pvt Ltd,info@harborchemicals.com,ACTIVE,US,Newark,7102,46437.70,2015-07-11
+0000100243,Cedar Pharma Pvt Ltd,billing@cedarpharma.com,ACTIVE,DE,Berlin,10115,33968.26,2014-01-18
+0000100728,Summit Logistics Ltd,accounts@summitlogistics.com,ACTIVE,FR,Paris,75001,9832.38,2018-01-20
+0000100512,Kestrel Logistics SA,info@kestrellogistics.com,INACTIVE,IN,Surat,395003,41498.67,2024-04-03
+0000100446,Lotus Packaging Pvt Ltd,billing@lotuspackaging.com,ACTIVE,US,Portland,97201,6659.35,2006-04-13
+0000100362,Meridian Retail LLC,sales@meridianretail.com,INACTIVE,GB,London,SW1A 1AA,29243.49,2014-02-10
+0000100662,Juniper Pharma BV,procurement.team@juniperpharma,ACTIVE,DE,Leipzig,4109,47564.33,2017-11-08
+0000100291,Blue River Foods GmbH,accounts@blueriverfoods.com,ACTIVE,IN,Bengaluru,560001,48774.91,2008-01-25
+0000100186,Orchid Foods Inc,sales@orchidfoods.com,ACTIVE,IN,Surat,395003,22059.60,2013-05-30
+0000100724,Orchid Electronics Pvt Ltd,procurement.team@orchidelectro,INACTIVE,GB,Bristol,BS1 4DJ,45747.25,2024-01-12
+0000100600,Delta Packaging Inc,billing@deltapackaging.com,INACTIVE,IN,Mumbai,400001,37739.67,2014-10-07
+0000100424,Falcon Traders Ltd,accounts.payable@falcontraders,ACTIVE,US,Chicago,60601,5301.42,2019-08-19
+0000100177,Apex Retail Inc,billing@apexretail.com,ACTIVE,IN,Surat,395003,45475.68,2022-04-27
+0000100411,Granite Traders GmbH,accounts.payable@granitetrader,ACTIVE,DE,Berlin,10115,10035.29,2022-03-19
+0000100475,Harbor Traders BV,accounts@harbortraders.com,ACTIVE,GB,Leeds,LS1 1UR,13127.74,2010-09-06
+0000100263,Orchid Retail GmbH,info@orchidretail.com,ACTIVE,DE,Leipzig,4109,37368.15,2009-11-24
+0000100973,Apex Pharma LLC,info@apexpharma.com,ACTIVE,FR,Paris,75001,13834.72,2017-06-25
+0000100768,Cedar Electronics SA,info@cedarelectronics.com,ACTIVE,IN,Bengaluru,560001,8381.30,2018-06-26
+0000100220,Meridian Chemicals Pvt Ltd,accounts.payable@meridianchemi,ACTIVE,IN,Pune,411001,26004.11,2014-10-09
+0000100294,Kestrel Electronics BV,accounts@kestrelelectronics.co,ACTIVE,GB,London,SW1A 1AA,5199.09,2020-12-05
+0000100585,Falcon Textiles BV,procurement.team@falcontextile,ACTIVE,US,Newark,7102,37020.43,2014-10-18
+0000100011,Falcon Textiles Pvt Ltd,sales@falcontextiles.com,ACTIVE,DE,Munich,80331,35643.77,2018-09-05
+0000100155,Northwind Pharma LLC,sales@northwindpharma.com,ACTIVE,US,Chicago,60601,41862.27,2015-11-12
+0000100055,Summit Traders Pvt Ltd,billing@summittraders.com,INACTIVE,DE,Dresden,1067,42998.24,2015-01-30
+0000100611,Evergreen Packaging GmbH,sales@evergreenpackaging.com,ACTIVE,IN,Bengaluru,560001,15218.20,2020-06-22
+0000100221,Kestrel Electronics LLC,info@kestrelelectronics.com,ACTIVE,DE,Berlin,10115,27831.67,2014-07-26
+0000100436,Blue River Textiles Inc,info@bluerivertextiles.com,ACTIVE,DE,Leipzig,4109,16566.76,2012-01-17
+0000100234,Cedar Pharma BV,procurement.team@cedarpharma.c,ACTIVE,NL,Utrecht,3511 AA,49558.27,2011-12-08
+0000100012,Orchid Packaging Inc,sales@orchidpackaging.com,ACTIVE,IN,Mumbai,400001,33561.19,2006-05-25
+0000100838,Falcon Traders Inc,billing@falcontraders.com,ACTIVE,DE,Munich,80331,41504.45,2005-12-11
+0000100231,Lotus Textiles Ltd,sales@lotustextiles.com,ACTIVE,DE,Leipzig,4109,8842.95,2018-01-22
+0000100082,Kestrel Motors Pvt Ltd,accounts@kestrelmotors.com,ACTIVE,FR,Paris,75001,4156.22,2021-01-27
+0000100412,Granite Foods GmbH,billing@granitefoods.com,ACTIVE,FR,Nice,6000,3068.71,2008-01-12
+0000100065,Harbor Foods Ltd,accounts.payable@harborfoods.c,ACTIVE,FR,Lyon,69001,8141.54,2013-04-06
+0000100834,Meridian Logistics SA,accounts.payable@meridianlogis,ACTIVE,US,Newark,7102,4574.56,2019-03-22
+0000100148,Summit Packaging BV,billing@summitpackaging.com,ACTIVE,IN,Bengaluru,560001,12769.46,2019-05-01
+0000100199,Cedar Foods Pvt Ltd,info@cedarfoods.com,ACTIVE,FR,Nice,6000,27425.65,2024-06-21
+0000100309,Cedar Foods GmbH,procurement.team@cedarfoods.co,ACTIVE,NL,Utrecht,3511 AA,11892.59,2005-01-22
+0000100343,Granite Chemicals Ltd,accounts@granitechemicals.com,ACTIVE,US,Boston,2108,36559.14,2014-01-02
+0000100019,Summit Textiles Ltd,accounts@summittextiles.com,INACTIVE,NL,Utrecht,3511 AA,29380.37,2021-03-21
+0000100090,Orchid Traders GmbH,accounts@orchidtraders.com,ACTIVE,US,Boston,2108,19887.21,2013-05-21
+0000100586,Delta Logistics Inc,billing@deltalogistics.com,ACTIVE,NL,Amsterdam,1012 AB,13008.05,2019-06-15
+0000100898,Juniper Retail BV,info@juniperretail.com,ACTIVE,FR,Paris,75001,6970.88,2018-04-11
+0000100848,Lotus Chemicals LLC,sales@lotuschemicals.com,ACTIVE,FR,Nice,6000,29730.79,2017-03-29
+0000100729,Kestrel Motors BV,info@kestrelmotors.com,ACTIVE,FR,Paris,75001,26113.91,2018-03-22
+0000100942,Northwind Logistics Inc,sales@northwindlogistics.com,INACTIVE,IN,Mumbai,400001,2255.19,2008-02-22
+0000100451,Apex Logistics Inc,sales@apexlogistics.com,ACTIVE,FR,Nice,6000,25010.37,2019-05-27
+0000100453,Northwind Packaging Pvt Ltd,info@northwindpackaging.com,ACTIVE,DE,Dresden,1067,898.43,2006-12-04
+0000100731,Cedar Packaging Pvt Ltd,accounts.payable@cedarpackagin,INACTIVE,FR,Paris,75001,30749.43,2020-12-03
+0000100413,Falcon Electronics Pvt Ltd,info@falconelectronics.com,ACTIVE,IN,Mumbai,400001,11752.45,2011-09-28
+0000100628,Northwind Chemicals BV,accounts@northwindchemicals.co,ACTIVE,DE,Dresden,1067,31842.03,2018-02-21
+0000100388,Delta Chemicals Ltd,sales@deltachemicals.com,ACTIVE,US,Portland,97201,29029.75,2016-11-26
+0000100689,Cedar Retail Ltd,accounts@cedarretail.com,ACTIVE,FR,Nice,6000,30842.54,2008-04-22
+0000100414,Falcon Chemicals Ltd,accounts@falconchemicals.com,ACTIVE,FR,Paris,75001,40204.43,2023-10-09
+0000100010,Northwind Motors BV,procurement.team@northwindmoto,ACTIVE,IN,Surat,395003,19856.83,2008-12-14
+0000100604,Cedar Foods LLC,billing@cedarfoods.com,ACTIVE,GB,Leeds,LS1 1UR,25795.16,2023-05-06
+0000100112,Kestrel Traders BV,accounts.payable@kestreltrader,ACTIVE,NL,Rotterdam,3011 AA,13029.62,2019-01-13
+0000100685,Granite Logistics GmbH,sales@granitelogistics.com,ACTIVE,US,Newark,7102,19905.32,2007-10-13
+0000100608,Summit Textiles Ltd,accounts.payable@summittextile,ACTIVE,IN,Surat,395003,2294.20,2018-02-19
+0000100914,Summit Retail Pvt Ltd,accounts@summitretail.com,ACTIVE,US,Boston,2108,30007.79,2015-12-24
+0000100259,Harbor Foods Ltd,accounts@harborfoods.com,ACTIVE,US,Chicago,60601,2621.73,2023-10-31
+0000100102,Northwind Textiles SA,sales@northwindtextiles.com,ACTIVE,US,Chicago,60601,33149.47,2015-01-09
+0000100316,Orchid Electronics GmbH,billing@orchidelectronics.com,ACTIVE,FR,Bourg-en-Bresse,1000,39977.43,2018-04-15
+0000100866,Evergreen Textiles SA,accounts.payable@evergreentext,INACTIVE,DE,Munich,80331,31683.60,2019-12-01
+0000100547,Falcon Chemicals Inc,sales@falconchemicals.com,ACTIVE,FR,Bourg-en-Bresse,1000,11574.95,2024-05-24
+0000100533,Meridian Logistics Pvt Ltd,sales@meridianlogistics.com,ACTIVE,NL,Rotterdam,3011 AA,46743.41,2010-09-21
+0000100336,Blue River Textiles Ltd,accounts.payable@bluerivertext,ACTIVE,DE,Berlin,10115,24955.66,2009-09-12
+0000100791,Apex Foods Ltd,accounts@apexfoods.com,ACTIVE,IN,Mumbai,400001,22663.48,2007-07-02
+0000100284,Harbor Logistics BV,sales@harborlogistics.com,ACTIVE,FR,Bourg-en-Bresse,1000,29147.12,2016-05-31
+0000100385,Cedar Electronics SA,accounts@cedarelectronics.com,ACTIVE,FR,Bourg-en-Bresse,1000,23403.26,2010-01-08
+0000100780,Lotus Textiles LLC,accounts.payable@lotustextiles,ACTIVE,GB,Leeds,LS1 1UR,42146.70,2020-08-29
+0000100495,Cedar Retail GmbH,billing@cedarretail.com,ACTIVE,DE,Munich,80331,36165.55,2020-10-24
+0000100359,Falcon Chemicals BV,procurement.team@falconchemica,ACTIVE,IN,Surat,395003,42126.40,2006-03-09
+0000100406,Delta Logistics Ltd,billing@deltalogistics.com,ACTIVE,IN,Mumbai,400001,14158.10,2012-04-02
+0000100205,Lotus Motors Inc,accounts@lotusmotors.com,INACTIVE,DE,Dresden,1067,28608.76,2023-11-29
+0000100576,Apex Electronics Ltd,accounts@apexelectronics.com,ACTIVE,DE,Dresden,1067,38577.53,2024-05-06
+0000100083,Apex Pharma GmbH,billing@apexpharma.com,ACTIVE,FR,Paris,75001,39569.43,2013-09-02
+0000100850,Granite Chemicals SA,info@granitechemicals.com,ACTIVE,FR,Bourg-en-Bresse,1000,9776.70,2005-03-25
+0000100917,Summit Motors Ltd,accounts@summitmotors.com,ACTIVE,FR,Bourg-en-Bresse,1000,22857.34,2012-02-04
+0000100893,Blue River Pharma SA,accounts@blueriverpharma.com,ACTIVE,IN,Pune,411001,17917.76,2013-11-04
+0000100493,Evergreen Pharma SA,billing@evergreenpharma.com,ACTIVE,DE,Dresden,1067,42825.64,2014-05-15
+0000100687,Kestrel Foods BV,accounts.payable@kestrelfoods.,ACTIVE,FR,Lyon,69001,9444.60,2019-07-16
+0000100351,Falcon Electronics SA,accounts.payable@falconelectro,ACTIVE,FR,Lyon,69001,21993.88,2009-06-08
+0000100384,Delta Textiles GmbH,procurement.team@deltatextiles,ACTIVE,DE,Leipzig,4109,32455.92,2007-12-12
+0000100152,Apex Traders Ltd,sales@apextraders.com,ACTIVE,US,Chicago,60601,25077.98,2007-04-12
+0000100607,Northwind Textiles SA,accounts.payable@northwindtext,ACTIVE,US,Boston,2108,9884.15,2017-10-31
+0000100111,Kestrel Foods Inc,procurement.team@kestrelfoods.,ACTIVE,US,Chicago,60601,4550.98,2016-07-29
+0000100139,Meridian Retail BV,procurement.team@meridianretai,ACTIVE,US,Boston,2108,25348.17,2008-03-07
+0000100366,Meridian Logistics Inc,accounts.payable@meridianlogis,ACTIVE,IN,Mumbai,400001,13158.75,2010-01-11
+0000100871,Northwind Motors BV,info@northwindmotors.com,ACTIVE,FR,Bourg-en-Bresse,1000,10568.14,2021-03-18
+0000100564,Meridian Chemicals Ltd,billing@meridianchemicals.com,ACTIVE,NL,Amsterdam,1012 AB,15195.98,2023-11-21
+0000100164,Blue River Retail LLC,accounts@blueriverretail.com,ACTIVE,DE,Leipzig,4109,1626.29,2023-06-14
+0000100792,Apex Logistics SA,info@apexlogistics.com,ACTIVE,GB,Bristol,BS1 4DJ,35843.91,2016-08-08
+0000100021,Cedar Foods Inc,procurement.team@cedarfoods.co,ACTIVE,GB,Leeds,LS1 1UR,17220.12,2009-01-02
+0000100965,Orchid Electronics Pvt Ltd,billing@orchidelectronics.com,ACTIVE,GB,Bristol,BS1 4DJ,42159.97,2023-10-08
+0000100337,Orchid Pharma Ltd,info@orchidpharma.com,ACTIVE,US,Portland,97201,36883.13,2007-10-17
+0000100481,Northwind Traders BV,procurement.team@northwindtrad,INACTIVE,DE,Munich,80331,17983.60,2013-02-23
+0000100087,Summit Chemicals Ltd,accounts.payable@summitchemica,ACTIVE,DE,Munich,80331,35467.12,2020-02-14
+0000100890,Meridian Textiles BV,accounts.payable@meridiantexti,ACTIVE,DE,Leipzig,4109,10088.02,2021-04-11
+0000100698,Orchid Logistics Pvt Ltd,sales@orchidlogistics.com,ACTIVE,FR,Bourg-en-Bresse,1000,37295.56,2018-08-22
+0000100699,Kestrel Logistics Inc,sales@kestrellogistics.com,INACTIVE,FR,Lyon,69001,26081.93,2015-08-28
+0000100555,Kestrel Motors Inc,billing@kestrelmotors.com,ACTIVE,IN,Bengaluru,560001,16104.53,2013-04-14
+0000100686,Summit Pharma LLC,info@summitpharma.com,ACTIVE,DE,Munich,80331,17785.55,2022-05-25
+0000100817,Granite Retail Inc,accounts.payable@graniteretail,ACTIVE,GB,London,SW1A 1AA,31514.38,2024-06-19
+0000100653,Meridian Foods Ltd,billing@meridianfoods.com,INACTIVE,US,Chicago,60601,44024.26,2022-01-18
+0000100403,Summit Chemicals SA,sales@summitchemicals.com,ACTIVE,GB,London,SW1A 1AA,42272.80,2006-05-29
+0000100494,Summit Textiles Inc,sales@summittextiles.com,ACTIVE,IN,Pune,411001,40079.88,2008-03-30
+0000100632,Kestrel Textiles SA,procurement.team@kestreltextil,ACTIVE,US,Boston,2108,48041.00,2024-11-23
+0000100858,Meridian Electronics BV,info@meridianelectronics.com,ACTIVE,US,Newark,7102,22472.63,2023-04-16
+0000100580,Ivory Textiles BV,info@ivorytextiles.com,ACTIVE,IN,Bengaluru,560001,43322.91,2020-08-03
+0000100823,Blue River Packaging Ltd,procurement.team@blueriverpack,ACTIVE,NL,Amsterdam,1012 AB,42650.37,2021-12-11
+0000100048,Northwind Packaging Ltd,procurement.team@northwindpack,ACTIVE,GB,Bristol,BS1 4DJ,42809.71,2023-03-27
+0000100013,Kestrel Electronics GmbH,accounts.payable@kestrelelectr,INACTIVE,FR,Paris,75001,48045.25,2007-04-12
+0000100297,Ivory Motors SA,procurement.team@ivorymotors.c,ACTIVE,IN,Pune,411001,23478.77,2017-07-09
+0000100181,Granite Textiles LLC,accounts.payable@granitetextil,ACTIVE,DE,Munich,80331,8645.98,2022-03-18
+0000100175,Evergreen Textiles LLC,info@evergreentextiles.com,ACTIVE,FR,Lyon,69001,46456.82,2016-03-19
+0000100149,Evergreen Chemicals Pvt Ltd,billing@evergreenchemicals.com,ACTIVE,US,Chicago,60601,19831.87,2013-06-09
+0000100879,Granite Packaging LLC,procurement.team@granitepackag,ACTIVE,US,Chicago,60601,912.94,2019-11-22
+0000100530,Northwind Motors BV,sales@northwindmotors.com,INACTIVE,FR,Paris,75001,15661.17,2009-01-08
+0000100430,Summit Pharma Pvt Ltd,accounts.payable@summitpharma.,ACTIVE,FR,Nice,6000,6499.27,2015-11-09
+0000100222,Summit Textiles SA,accounts.payable@summittextile,ACTIVE,DE,Berlin,10115,45672.62,2014-10-22
