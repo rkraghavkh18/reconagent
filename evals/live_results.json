@@ -1,0 +1,496 @@
+[
+  {
+    "run": "seed7",
+    "version": "0.1.0 agent layer",
+    "family": "customers",
+    "rows": 2000,
+    "seed": 7,
+    "model": "default",
+    "cost_usd": 4.86,
+    "wall_seconds": 587,
+    "defects_found": 9,
+    "defects_total": 9,
+    "category_accuracy": 1.0,
+    "real_issue_accuracy": 1.0,
+    "findings": 9,
+    "findings_matching_a_defect": 9,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 8,
+      "pairs_expected": 8,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 9
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 120,
+      "ToolSearch": 12,
+      "list_findings": 12,
+      "submit_finding": 11,
+      "record_review": 11,
+      "Agent": 10,
+      "sample_mismatches": 9,
+      "get_review_rubric": 4,
+      "profile_column": 2,
+      "Skill": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "SendMessage": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "date_format",
+        "mismatches": 1978,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "rounding",
+        "mismatches": 289,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": null
+      },
+      {
+        "defect": "trailing_spaces",
+        "mismatches": 86,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "email_truncated",
+        "mismatches": 717,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "postal_leading_zeros",
+        "mismatches": 654,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "wrong_city",
+        "mismatches": 6,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "blocked_not_loaded",
+        "mismatches": 14,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "test_rows",
+        "mismatches": 3,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "duplicate_load",
+        "mismatches": 8,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ]
+  },
+  {
+    "run": "cust21",
+    "version": "0.1.0 agent layer",
+    "family": "customers",
+    "rows": 1000,
+    "seed": 21,
+    "model": "default",
+    "cost_usd": 4.59,
+    "wall_seconds": 501,
+    "defects_found": 9,
+    "defects_total": 9,
+    "category_accuracy": 1.0,
+    "real_issue_accuracy": 1.0,
+    "findings": 9,
+    "findings_matching_a_defect": 9,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 8,
+      "pairs_expected": 8,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 9
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 107,
+      "ToolSearch": 12,
+      "record_review": 12,
+      "submit_finding": 11,
+      "list_findings": 11,
+      "Agent": 10,
+      "sample_mismatches": 9,
+      "get_review_rubric": 4,
+      "profile_column": 3,
+      "Skill": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "SendMessage": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "date_format",
+        "mismatches": 989,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "rounding",
+        "mismatches": 160,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": null
+      },
+      {
+        "defect": "trailing_spaces",
+        "mismatches": 55,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "email_truncated",
+        "mismatches": 359,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "postal_leading_zeros",
+        "mismatches": 315,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "wrong_city",
+        "mismatches": 3,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "blocked_not_loaded",
+        "mismatches": 7,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "test_rows",
+        "mismatches": 3,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "duplicate_load",
+        "mismatches": 4,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ]
+  },
+  {
+    "run": "orders5",
+    "version": "before cross-column fix",
+    "family": "orders",
+    "rows": 2000,
+    "seed": 5,
+    "model": "default",
+    "cost_usd": 3.55,
+    "wall_seconds": 358,
+    "defects_found": 7,
+    "defects_total": 8,
+    "category_accuracy": 0.875,
+    "real_issue_accuracy": 0.857,
+    "findings": 9,
+    "findings_matching_a_defect": 7,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 9,
+      "pairs_expected": 9,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 9
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 74,
+      "ToolSearch": 11,
+      "submit_finding": 10,
+      "list_findings": 10,
+      "record_review": 10,
+      "Agent": 9,
+      "sample_mismatches": 7,
+      "profile_column": 6,
+      "get_review_rubric": 4,
+      "Skill": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "SendMessage": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "quantity_format",
+        "mismatches": 1938,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "date_format",
+        "mismatches": 1943,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "yen_divided_by_100",
+        "mismatches": 178,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "mojibake",
+        "mismatches": 546,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "material_lowercase",
+        "mismatches": 635,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": null
+      },
+      {
+        "defect": "quantity_value_swap",
+        "mismatches": 10,
+        "found": false,
+        "recall": 0.5,
+        "precision": 1.0,
+        "category_ok": false,
+        "real_issue_ok": false
+      },
+      {
+        "defect": "rejected_not_loaded",
+        "mismatches": 57,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "header_rows",
+        "mismatches": 4,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ]
+  },
+  {
+    "run": "orders5-v2",
+    "version": "after cross-column fix",
+    "family": "orders",
+    "rows": 2000,
+    "seed": 5,
+    "model": "default",
+    "cost_usd": 3.88,
+    "wall_seconds": 371,
+    "defects_found": 8,
+    "defects_total": 8,
+    "category_accuracy": 1.0,
+    "real_issue_accuracy": 1.0,
+    "findings": 8,
+    "findings_matching_a_defect": 8,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 9,
+      "pairs_expected": 9,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 8
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 100,
+      "ToolSearch": 11,
+      "Agent": 9,
+      "submit_finding": 9,
+      "list_findings": 9,
+      "record_review": 9,
+      "sample_mismatches": 8,
+      "profile_column": 7,
+      "get_review_rubric": 4,
+      "Skill": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "SendMessage": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "quantity_format",
+        "mismatches": 1938,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "date_format",
+        "mismatches": 1943,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "yen_divided_by_100",
+        "mismatches": 178,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "mojibake",
+        "mismatches": 546,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "material_lowercase",
+        "mismatches": 635,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": null
+      },
+      {
+        "defect": "quantity_value_swap",
+        "mismatches": 10,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "rejected_not_loaded",
+        "mismatches": 57,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "header_rows",
+        "mismatches": 4,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ]
+  }
+]

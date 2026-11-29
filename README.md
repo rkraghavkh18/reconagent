@@ -43,17 +43,39 @@ separately (see Status).
 
 The model never produces a number on its own. Every count in the report comes from a query.
 
-## Status
+## Evaluation
 
-| Part | State |
-|---|---|
-| Diff engine, hints, verifier, coverage, report | Done, tested |
-| MCP server (12 tools) | Done, tested over stdio |
-| Demo data with planted problems, and a scorer | Done |
-| Claude Code skill, investigator and reviewer agents | In progress |
-| Evals with `claude plugin eval` | Planned |
+The demo data has problems planted on purpose, so every run can be scored exactly: which
+planted problems were found, by which finding, with what recall and precision. No AI judge
+is involved in these numbers. `evals/live_eval.py` runs the real plugin in headless Claude
+Code with the instruction a user would give, then scores the job it produced.
 
-## Try it
+| Data | Problems found | Precision | Mismatches explained | Mapping | Cost |
+|---|---|---|---|---|---|
+| Customers, 2,000 rows | 9 / 9 | 100% | 100% | 8 / 8 pairs | $4.86 |
+| Customers, 1,000 rows, other seed | 9 / 9 | 100% | 100% | 8 / 8 pairs | $4.59 |
+| Sales orders, 2,000 rows (unseen family) | 8 / 8 | 100% | 100% | 9 / 9 pairs, composite key | $3.88 |
+
+The orders family was written after the prompts, to check they were not tuned to one
+dataset. Its first run found 7 of 8: a two-column swap was explained correctly but split into
+two findings, one per column. That led to a deterministic cross-column hint and a new review
+dimension (`whole_cause`); the next run found 8 of 8. In every run the agent left the final
+accept/reject decisions to the user, as instructed. Raw numbers: [evals/live_results.json](evals/live_results.json).
+
+`evals/cases/` also holds a `claude plugin eval` suite that compares Claude Code with and
+without the plugin on the same task.
+
+## Install
+
+```bash
+claude plugin install reconagent --marketplace rkraghavkh18/reconagent
+```
+
+Or inside Claude Code: `/plugin marketplace add rkraghavkh18/reconagent`, then
+`/plugin install reconagent@reconagent`. Needs [uv](https://docs.astral.sh/uv/) on your PATH.
+Then ask Claude Code to "reconcile source.csv against target.csv", or run `/reconagent:recon`.
+
+## Try it from a clone
 
 Needs [uv](https://docs.astral.sh/uv/). No API key is needed: the AI part runs inside your
 own Claude Code session.
