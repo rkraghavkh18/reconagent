@@ -8,7 +8,7 @@ SQL does the counting, the model does the reasoning, and a verifier checks the m
 
 ```
 Claude Code (the agent loop, runs on the user's own login, no API key)
-  │  skill: the recon playbook            agents: investigator, reviewer   (in progress)
+  │  skill: the recon playbook       agents: investigator, reviewer       hook: guard
   │
   │  MCP over stdio (JSON-RPC)
   ▼
@@ -60,17 +60,57 @@ has no single row to compare against, so it is reported as a duplicate instead.
 
 ## Security
 
-The agent's SQL and the data's cell values are both untrusted.
+The agent's SQL, the data's cell values, column names and file names are all untrusted: the
+model that calls the tools can be steered by what it reads. An adversarial review (5 attack
+lenses, every finding reproduced against the real code) found 25 issues; all were fixed with a
+regression test each, then re-tested by a second review that also hunted for bypasses.
+
+**Agent SQL**
 
 | Layer | What it stops |
 |---|---|
-| One statement, type must be SELECT | writes, DDL, `SET`, `ATTACH`, `INSTALL`, stacked statements |
+| One statement, DuckDB must classify it as SELECT | writes, DDL, `SET`, `ATTACH`, `INSTALL`, stacked statements |
+| Parse-tree allow-list (`json_serialize_sql`) | other tables, table functions (`read_csv`, `query`, `duckdb_databases`), sampling, `LIMIT` without `ORDER BY`, DML inside CTEs, functions that change between runs or read the environment (`random`, `now`, `current_setting`, `current_query`, `getenv`) |
+| Evidence fingerprinted twice at submit | anything non-deterministic the allow-list misses |
 | Read-only connection | any change to the job database |
-| `enable_external_access = false`, then `lock_configuration = true` | reading or writing files, network access, turning the setting back on |
-| 15 second timeout via `interrupt()`, row limit | runaway queries |
+| `enable_external_access = false`, then `lock_configuration = true`, extension autoload off | file and network access, turning the setting back on |
+| 15 second timeout, row limit, value size cap | runaway queries, flooding the model's context |
+
+**Files and paths**
+
+| Layer | What it stops |
+|---|---|
+| Inputs confined to the project folder, or folders in `RECONAGENT_DATA_DIRS` | the model loading SSH keys, `.env` files or anything else the user never named (MCP tools otherwise bypass Claude Code's own file permissions) |
+| UNC and device paths refused before resolving | SMB requests that leak the Windows login hash |
+| Glob characters in file names refused, size limit | DuckDB reading a different file or several; memory exhaustion |
 | Job ids validated by regex | path traversal through the job id |
-| Tool errors returned as plain messages | (not a guard) lets the model correct itself |
-| Server instructions: cell values are data, not instructions | prompt injection through the data; the verifier is the backstop |
+| Workspace writes its own `.gitignore` | committing full copies of the data |
+
+**Job state and decisions**
+
+| Layer | What it stops |
+|---|---|
+| Guard hook (run with `python -I`) blocks edits to job files from Write, Edit, Bash and PowerShell | skipping the verifier by writing `job.json` directly; modules planted in the project replacing the guard |
+| Report re-verifies every finding | a hand-edited `job.json` putting an unverified finding in front of the user |
+| User decision wins over reviewer verdicts; decided findings cannot be re-reviewed or replaced | a later model action quietly undoing what the user decided |
+| `record_decision` asks the user through MCP elicitation, or labels the decision "relayed by the assistant" | decisions that came from the model alone looking like the user's |
+| `discard_findings=true` required to re-map or re-diff | silently wiping findings and decisions |
+| Per-job lock across threads and processes | lost findings from parallel subagents or two sessions |
+
+**Output files**
+
+| Layer | What it stops |
+|---|---|
+| Titles cannot contain control characters; one-line rendering everywhere | a newline ending a SQL comment in `checks.sql` and adding a statement |
+| `checks.sql` starts with external access off and settings locked; bodies re-validated | `COPY`, `ATTACH` or file reads if anything slips into the file |
+| HTML escaped, Markdown escaped, code fences longer than any backtick run | script or Markdown injection from column names and model text |
+
+**Supply chain:** `uv run --frozen --no-dev` (no silent re-locking), `mcp` pinned to 2.x, CI token
+read-only, GitHub Actions pinned to commit SHAs.
+
+**Known limits:** a single very large value can still use a lot of memory before the timeout
+fires (DuckDB cannot interrupt every operation), and when the client cannot ask the user
+directly, a decision is only as trustworthy as the assistant relaying it (the report says so).
 
 ## Decisions
 

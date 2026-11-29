@@ -65,6 +65,16 @@ accept/reject decisions to the user, as instructed. Raw numbers: [evals/live_res
 `evals/cases/` also holds a `claude plugin eval` suite that compares Claude Code with and
 without the plugin on the same task.
 
+## Security
+
+The model that drives the tools can be steered by the data it reads, so the server does not
+trust it. Agent SQL is checked on DuckDB's parse tree and runs read-only with file access
+off; inputs must sit inside the project folder; job files can only change through the
+verifier; reports re-verify every finding before showing it; and decisions are confirmed by
+the user directly when the client supports it. An adversarial review reproduced 25 issues
+against an earlier version; each is fixed with a regression test. Details:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#security).
+
 ## Install
 
 ```bash

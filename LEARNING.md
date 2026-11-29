@@ -139,6 +139,82 @@ equal ignoring all punctuation (e.g. `+49-30-1234` vs `+49 30 1234`). Add a test
 
 ---
 
+## Phase E: evaluating the agent
+
+**Three layers of evaluation, cheapest first**
+
+| Layer | What it proves | Cost |
+|---|---|---|
+| `pytest` (83 tests) | The engine, sandbox, verifier and report behave exactly as designed, including a "perfect agent" that must explain 100% | free, seconds |
+| `evals/live_eval.py` | The real plugin, driven by Claude Code, finds the planted problems: recall, precision, category and real/cosmetic accuracy, coverage, safety | about $4 and 6 to 10 minutes per run |
+| `claude plugin eval` | The official comparison of Claude Code with and without the plugin on the same task | similar, per run and arm |
+
+**Lessons**
+1. **One dataset invites overfitting.** The second family (sales orders) was written after the
+   prompts. Its first run exposed a structural flaw no customer run could: one cause across
+   two columns was split into two findings, because investigation was split by column. The
+   fix went into three places (an engine hint, the prompts, a review dimension), and the next
+   run went from 7/8 to 8/8.
+2. **The eval environment is not the user's environment.** Plugin eval runs use don't-ask
+   permissions in an empty folder, so the agent could not reach the data folder it was told
+   about. It stopped and said so, which is the right behaviour, and the fix was a scaffold
+   script that copies the inputs in.
+3. **Judge the judge.** Two LLM graders failed although the answer was correct: the criteria
+   used technical wording ("Trailing spaces in NAME1") and a small judge read them literally.
+   Read the evidence behind every failed LLM grader before trusting it, write criteria about
+   meaning, and use a capable judge. This is the same discipline as calibrating QDs.
+4. **Prefer exact graders.** Exact-count regexes and set arithmetic against planted truth never
+   disagree with themselves. Use LLM judges only for what needs judgement.
+
+**Exercise:** add a third demo family with a problem the agent has never seen (for example
+timestamps shifted by one hour for one region). Run `evals/live_eval.py` on it and read where
+the agent struggles before you change any prompt.
+
+**Check yourself**
+1. Why does a 100% score on the data you designed prove less than 87% on data you did not?
+2. A grader fails. What do you read before deciding the agent was wrong?
+3. Why keep set-based scoring outside `claude plugin eval` instead of using LLM judges for it?
+
+---
+
+## Phase F: security
+
+**How it was reviewed:** a workflow of 31 agents. Five finders, each with a different attack
+lens; a triage step that merged duplicates; then one skeptical verifier per finding that had
+to reproduce the attack against the real code or throw it out. 25 issues were reproduced. A
+second workflow re-tested every one against the fixed code and hunted for bypasses of the new
+defences.
+
+**What it taught**
+1. **`python -m` puts the current folder first on the import path.** A hook run that way in a
+   user's project would import a planted `json.py`. Hooks run with `python -I` (isolated).
+2. **Any file you tell people to run is an attack surface.** A newline in a finding title could
+   end a SQL comment in `checks.sql` and add a `COPY ... TO` statement. Titles are one line
+   now, and the file starts by switching file access off.
+3. **Allow-lists on the parse tree beat deny-lists on strings.** Agent SQL is checked on
+   DuckDB's own parse tree: only the job's tables, no table functions, no sampling, no `LIMIT`
+   without `ORDER BY`, no functions whose result changes between runs.
+4. **Determinism is part of correctness.** A verified count only means something if the
+   evidence returns the same rows next time, so `random()`, `now()` and friends are refused and
+   evidence is fingerprinted twice.
+5. **MCP tools bypass the client's permission model.** Claude Code may restrict which files the
+   model reads, but an MCP tool that opens any path the model names goes around that. The
+   server confines paths itself, and refuses UNC paths, which on Windows can leak the login hash.
+6. **Human-in-the-loop must be enforced, not requested.** `record_decision` asks the user
+   directly through MCP elicitation when the client supports it, and otherwise labels the
+   decision "relayed by the assistant" in the report.
+7. **Re-verify stored state instead of trusting it.** The report re-runs every finding's
+   evidence and leaves out anything that no longer verifies, so a hand-edited `job.json`
+   cannot put a fake finding in front of a user.
+
+**Check yourself**
+1. Why is `ORDER BY kind LIMIT 3` still risky when many rows share the same kind?
+2. Where would you enforce "only read files in the project": in the prompt, in Claude Code's
+   permissions, or in the MCP server? Why?
+3. What does MCP elicitation guarantee that a prompt instruction cannot?
+
+---
+
 ## Interview questions this project prepares you for
 - How do you stop an LLM agent from hallucinating numbers? (Ground every number in a tool
   result and re-verify independently.)
