@@ -1,0 +1,245 @@
+"""Data models shared by the engine, the MCP tools and the report.
+
+Pydantic turns each model into a JSON schema. The MCP server sends those schemas to
+Claude, so these classes are also the contract the agent has to follow.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+MismatchKind = Literal[
+    "missing_in_target",
+    "extra_in_target",
+    "duplicate_key_source",
+    "duplicate_key_target",
+    "value_mismatch",
+]
+
+Category = Literal[
+    "format_difference",
+    "rounding",
+    "whitespace_or_case",
+    "truncation",
+    "missing_rows",
+    "extra_rows",
+    "duplicate_keys",
+    "value_change",
+    "unit_or_scale",
+    "mapping_error",
+    "other",
+]
+
+Cell = str | int | float | bool | None
+
+
+class SideInfo(BaseModel):
+    path: str
+    rows: int
+    columns: list[str]
+
+
+class ColumnPair(BaseModel):
+    source: str = Field(description="Column name in the source file")
+    target: str = Field(description="Column name in the target file")
+
+
+class PairSuggestion(ColumnPair):
+    confidence: float = Field(ge=0, le=1)
+    reason: str
+
+
+class KeyCandidate(ColumnPair):
+    source_distinct_ratio: float
+    target_distinct_ratio: float
+    source_nulls: int
+    target_nulls: int
+
+
+class MappingSuggestion(BaseModel):
+    pairs: list[PairSuggestion]
+    unmatched_source: list[str]
+    unmatched_target: list[str]
+    key_candidates: list[KeyCandidate]
+
+
+class Mapping(BaseModel):
+    keys: list[ColumnPair] = Field(min_length=1)
+    compare: list[ColumnPair]
+
+
+class JobSummary(BaseModel):
+    job_id: str
+    source: SideInfo
+    target: SideInfo
+    suggestion: MappingSuggestion
+    next_step: str
+
+
+class ValueCount(BaseModel):
+    value: str | None
+    count: int
+
+
+class ColumnProfile(BaseModel):
+    side: Literal["source", "target"]
+    column: str
+    rows: int
+    nulls: int
+    distinct: int
+    min_length: int | None
+    max_length: int | None
+    numeric_share: float = Field(description="Share of non-null values that parse as numbers")
+    date_share: float = Field(description="Share of non-null values that parse as dates")
+    top_values: list[ValueCount]
+
+
+class ExamplePair(BaseModel):
+    record_key: str
+    source_value: str | None
+    target_value: str | None
+
+
+class ColumnDiff(BaseModel):
+    source_column: str
+    target_column: str
+    mismatches: int
+    hints: dict[str, int] = Field(
+        description="How many of this column's mismatches each simple rule explains"
+    )
+    examples: list[ExamplePair]
+
+
+class GroupHint(BaseModel):
+    """A value that most rows in a mismatch group share, such as status = BLOCKED."""
+
+    kind: MismatchKind
+    column: str
+    value: str | None
+    rows_in_group_with_value: int
+    rows_in_group: int
+    all_rows_with_value: int
+
+
+class DiffSummary(BaseModel):
+    source_rows: int
+    target_rows: int
+    source_null_keys: int
+    target_null_keys: int
+    matched_keys: int
+    total_mismatches: int
+    by_kind: dict[str, int]
+    columns: list[ColumnDiff]
+    group_hints: list[GroupHint]
+    key_normalization_matches: int = Field(
+        description="Missing keys that match an extra key after trimming, lowercasing "
+        "and dropping leading zeros"
+    )
+    tables: str
+
+
+class FindingInput(BaseModel):
+    """One explained group of mismatches, as the investigator submits it."""
+
+    title: str = Field(min_length=5, max_length=140)
+    category: Category
+    real_issue: bool = Field(
+        description="True when information was lost, added, duplicated or changed. "
+        "False when it is the same information in a different form."
+    )
+    evidence_sql: str = Field(
+        min_length=10,
+        description="One SELECT that returns a mismatch_id column: exactly the mismatches "
+        "this cause explains. The WHERE clause should encode the cause.",
+    )
+    claimed_count: int = Field(ge=1, description="How many mismatch_ids the evidence returns")
+    explanation: str
+    business_impact: str
+    suggested_fix: str
+
+
+class QDResult(BaseModel):
+    qd: str = Field(description="Quality dimension id from the review rubric")
+    passed: bool
+    comment: str
+
+
+class Review(BaseModel):
+    verdict: Literal["accept", "revise", "reject"]
+    results: list[QDResult]
+    summary: str
+
+
+class Finding(FindingInput):
+    finding_id: str
+    verified_count: int
+    kinds: list[str]
+    verifier_notes: list[str]
+    review: Review | None = None
+    decision: Literal["pending", "accepted", "rejected"] = "pending"
+    decision_note: str = ""
+
+
+class Coverage(BaseModel):
+    total_mismatches: int
+    explained: int
+    unexplained: int
+    real_issue_mismatches: int
+    cosmetic_mismatches: int
+    unexplained_by_kind: dict[str, int]
+    unexplained_by_column: dict[str, int]
+
+
+class Verification(BaseModel):
+    verified: bool
+    finding_id: str | None = Field(description="Set when the finding was verified and saved")
+    claimed_count: int
+    actual_count: int | None
+    notes: list[str]
+    overlaps: dict[str, int] = Field(description="Shared mismatch_ids with other findings")
+    coverage: Coverage
+
+
+class FindingsView(BaseModel):
+    findings: list[Finding]
+    coverage: Coverage
+
+
+class QueryResult(BaseModel):
+    columns: list[str]
+    rows: list[list[Cell]]
+    truncated: bool
+
+
+class QualityDimension(BaseModel):
+    id: str
+    question: str
+    check: str
+    fail_if: str
+
+
+class Rubric(BaseModel):
+    name: str
+    instructions: str
+    dimensions: list[QualityDimension]
+
+
+class ReportPaths(BaseModel):
+    headline: str
+    html: str
+    markdown: str
+    checks_sql: str
+
+
+class JobMeta(BaseModel):
+    job_id: str
+    name: str
+    created_at: str
+    source: SideInfo
+    target: SideInfo
+    suggestion: MappingSuggestion
+    mapping: Mapping | None = None
+    diff: DiffSummary | None = None
+    findings: list[Finding] = Field(default_factory=list)

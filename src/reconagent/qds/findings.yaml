@@ -1,0 +1,48 @@
+name: ReconAgent finding review
+instructions: >
+  Review one finding at a time. Judge only what the finding states and what the data shows,
+  not how confident it sounds. Before deciding, run the evidence SQL yourself and run at
+  least one counter-check query. Mark every dimension passed or failed with a one-sentence
+  reason. Verdict: accept only when every dimension passes; revise when tighter evidence or
+  better wording would fix it; reject when the stated cause is wrong.
+dimensions:
+  - id: evidence_tests_cause
+    question: Does the evidence SQL test the stated cause, rather than just picking rows by column?
+    check: >
+      The WHERE clause encodes the mechanism. A date format finding compares both sides as
+      parsed dates. A filter finding ties the missing rows to the filter value. A rounding
+      finding shows the target equals the source rounded to the stated precision.
+    fail_if: >
+      The query only filters on kind or column, or it would also return rows that the cause
+      does not explain.
+  - id: counter_check
+    question: Does a counter-check query support the cause?
+    check: >
+      Run one query that should return nothing if the explanation is right. Examples: rows
+      with the filter value that did reach the target; rows in the same column that still
+      differ after applying the stated rule.
+    fail_if: The counter-check returns rows that contradict the finding or that it ignores.
+  - id: specific_root_cause
+    question: Is the root cause a concrete mechanism?
+    check: >
+      It says what happened, such as "dates exported as DD.MM.YYYY and stored as ISO" or
+      "the load skipped customers with status BLOCKED".
+    fail_if: It is vague, such as "data issue" or "values differ".
+  - id: real_issue_call
+    question: Is the real_issue flag right?
+    check: >
+      Cosmetic means the same information in another form: a date format, padding, letter
+      case, rounding to the precision the target is designed for. Real means information
+      was lost, added, duplicated or changed, including values cut off or leading zeros lost.
+    fail_if: Lost or changed information is called cosmetic, or a pure format change is called real.
+  - id: impact_and_fix
+    question: Are the business impact and the fix concrete and safe?
+    check: >
+      The impact names the process or report affected and how many records. The fix names
+      the step to change and would not damage correct records.
+    fail_if: The impact is generic, or the fix is so broad it could break good data.
+  - id: no_overreach
+    question: Does the finding claim only what its evidence covers?
+    check: >
+      The claimed count matches the verifier. Any overlap with another finding is explained.
+    fail_if: It claims more than the evidence returns, or silently double counts another finding.
