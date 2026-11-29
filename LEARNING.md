@@ -215,15 +215,63 @@ defences.
 
 ---
 
-## Interview questions this project prepares you for
-- How do you stop an LLM agent from hallucinating numbers? (Ground every number in a tool
-  result and re-verify independently.)
-- How do you sandbox SQL written by a model?
-- Why put deterministic code in front of the model instead of letting it do everything?
-- What is MCP, and how does a tool's description affect agent behaviour?
-- How would you evaluate an agent when you have no labelled data? (Plant known defects.)
+## Interview questions, with the answer this project gives
+
+**Agent design**
+1. *How do you stop an agent from hallucinating numbers?* Never let the model produce a number
+   on its own. Every count comes from a tool, and a separate verifier re-runs the model's
+   evidence and rejects a claim that is off by even one. Prose numbers are the remaining gap,
+   so the reviewer checks those with its own queries (`numbers_checked`).
+2. *When do you use subagents?* When work splits cleanly (one investigator per group of
+   mismatches keeps each context small) and when you need independence (the reviewer sees
+   claims and evidence, never the investigator's reasoning, to avoid anchoring).
+3. *How do you enforce separation of duties between agents?* With tool allow-lists, not prompts.
+   The reviewer has no `submit_finding`; nobody but the user path records a decision.
+4. *Why deterministic code in front of the model?* It is free, fast, repeatable and testable.
+   Hints such as "1,978 rows are the same date in another format" turn open-ended searching
+   into confirming facts, which is cheaper and more reliable.
+5. *How do tool descriptions affect behaviour?* They are the only thing the model knows about a
+   tool, and in Claude Code they also decide whether `ToolSearch` finds it. Error messages
+   matter too: "Only SELECT queries are allowed" lets the model fix its call.
+
+**Evaluation**
+6. *How do you evaluate an agent without labelled data?* Plant known problems in generated data.
+   Ground truth is then exact, and scoring is set arithmetic, with no AI judge.
+7. *How do you know you are not overfitting your prompts?* Hold out data the prompts were never
+   tuned on. The second family exposed a flaw the first never could.
+8. *How do you trust an LLM judge?* You read the evidence behind its failures. Here two of them
+   were wrong because the criteria used technical wording.
+9. *What did the with/without-plugin comparison show?* At 1,000 rows, plain Claude Code reads the
+   files and finds most causes, so the plugin's edge there is cost, speed, consistency and
+   proof. The 50,000-row case tests the part plain reading cannot do.
+
+**Security**
+10. *How do you sandbox model-written SQL?* Single statement, parse-tree allow-list, read-only
+    connection, external access off and locked, time and size limits.
+11. *What is the risk of MCP tools that accept file paths?* They bypass the client's permission
+    model, so the server must confine paths itself, and refuse UNC paths on Windows.
+12. *How do you make human-in-the-loop real?* Ask the user from the server (MCP elicitation)
+    rather than trusting the model to relay it, and label it when that is not possible.
+
+---
+
+## Learning roadmap
+
+Each step builds on this repo, so you always have working code to change.
+
+| Week | Skill | Exercise in this repo |
+|---|---|---|
+| 1 | SQL depth: window functions, `FILTER`, date parsing | Add the punctuation hint from Phase C, then a hint for timestamps shifted by whole hours |
+| 2 | Writing your own agent loop | When you have an API key, write a 60-line Messages API loop that calls the same MCP tools, and compare it with what Claude Code does |
+| 3 | Evals and prompt iteration | Add a third demo family, run `evals/live_eval.py`, and improve the prompts against it without touching the held-out families |
+| 4 | Embeddings, used where they earn their place | Fuzzy key matching for names that differ in spelling (`Müller GmbH` vs `Mueller GmbH`), measured against exact matching |
+| 5 | FastAPI and React | A small local web page that lists findings and records accept or reject through the same engine functions |
+| 6 | Observability | Log every tool call with duration and size, then find the slowest step of a live run |
+| 7 | Docker and CI | Run the deterministic engine in a pipeline with the Docker image, and fail the build when unexplained mismatches appear |
+| 8 | Packaging and shipping | Publish a release with `claude plugin tag`, write release notes, and gather feedback from three real users |
 
 ## Areas to practise next
 - Writing DuckDB SQL with `FILTER`, window functions and `try_strptime`.
 - Reading a library's source when docs lag behind (as with MCP 2.x).
 - Designing tool descriptions so the model calls the right tool with the right arguments.
+- Reading eval evidence before trusting a score.

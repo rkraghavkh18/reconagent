@@ -27,6 +27,46 @@ synth.py + score.py   demo data with planted problems, and set-based scoring
 .reconagent/<job>/    job.duckdb (data, mismatches) + job.json (mapping, findings, reviews)
 ```
 
+## Agent workflow
+
+```mermaid
+sequenceDiagram
+    actor U as You
+    participant M as Main agent (recon skill)
+    participant S as MCP server (DuckDB, no AI)
+    participant I as Investigators (parallel)
+    participant R as Reviewer (independent)
+    U->>M: Reconcile source.csv against target.csv
+    M->>S: start_recon
+    S-->>M: suggested column pairs and keys
+    M->>U: Confirm the mapping?
+    U-->>M: Yes
+    M->>S: set_mapping, run_diff
+    S-->>M: mismatches, hints, cross-column hints
+    par one per work item
+        M->>I: job id, work item, hints
+        I->>S: sample_mismatches, run_sql
+        I->>S: submit_finding (evidence SQL)
+        S-->>I: verified, or rejected with the reason
+    end
+    M->>R: finding ids only (no reasoning)
+    R->>S: get_review_rubric, run_sql counter-checks
+    R->>S: record_review
+    M->>U: Findings table. Accept or reject?
+    U-->>S: decision (prompted by the server when the client supports it)
+    M->>S: write_report
+    S-->>U: report.html, report.md, checks.sql
+```
+
+Who may do what is enforced by configuration, not by prompts:
+
+| Actor | Can | Cannot |
+|---|---|---|
+| Investigator | read, query, `submit_finding` | review, decide, edit files |
+| Reviewer | read, query, `record_review` | submit or change findings, decide |
+| Main agent | run the workflow, relay decisions | edit job files (blocked by the guard hook) |
+| Verifier (code) | accept or reject every finding | be argued with |
+
 ## Data flow
 
 1. `start_recon` loads both files into `src` and `tgt` and suggests a mapping. Columns whose
