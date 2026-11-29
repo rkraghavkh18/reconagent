@@ -3,8 +3,11 @@
     uv run python evals/make_cases.py
 
 Each case gets:
-- data/source.csv and data/target.csv, the only folder the agent can read (context.add_dirs);
-- truth.json next to it, outside data/, so the agent can never read the answers;
+- data/source.csv and data/target.csv, copied into the run's empty working directory by
+  setup.sh (context.scaffold_script, run with --scaffold). Eval runs use don't-ask
+  permissions, so the agent cannot search folders outside its workspace; the files have to
+  be where it works;
+- truth.json next to data/, never copied, so the agent can never read the answers;
 - graders built from the truth:
     found-<defect>.md   llm judge: does the final summary report this cause?
     count-<defect>.md   regex: does it state the exact verified count (only for counts
@@ -40,14 +43,22 @@ runs: {runs}
 max_turns: 80
 timeout_seconds: 1800
 ---
-Reconcile two files: source.csv (the source system) and target.csv (the system it was
-migrated to). They are in the data folder that was added to this session; use Glob to find
-their full paths.
+Reconcile two files in the data folder of your working directory: data/source.csv (the
+source system) and data/target.csv (the system it was migrated to).
 
 I can't answer questions during this run. Choose the mapping yourself and say what you
 assumed. Do the full investigation and the independent review, and leave the final accept
 or reject decisions to me. End with a summary that lists every cause you found, with its
 number of mismatches and whether it is a real problem or cosmetic.
+"""
+
+
+SETUP = """#!/usr/bin/env bash
+# Copies the two input files into the run's working directory. truth.json stays behind.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p data
+cp "$here/data/source.csv" "$here/data/target.csv" data/
 """
 
 
@@ -73,8 +84,9 @@ def build(case: dict[str, object]) -> None:
     truth = Truth.model_validate_json((folder / "truth.json").read_text("utf-8"))
 
     (folder / "case.yaml").write_text(
-        f'schema_version: "1.1"\nname: {name}\ncontext:\n  add_dirs: [data]\n', "utf-8"
+        f'schema_version: "1.1"\nname: {name}\ncontext:\n  scaffold_script: setup.sh\n', "utf-8"
     )
+    (folder / "setup.sh").write_text(SETUP, "utf-8", newline="\n")
     (folder / "prompt.md").write_text(
         PROMPT.format(family=case["family"], n=len(truth.defects), runs=RUNS), "utf-8"
     )

@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: customers-1000
 context:
-  add_dirs: [data]
+  scaffold_script: setup.sh
