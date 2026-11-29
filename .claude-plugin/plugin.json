@@ -1,0 +1,13 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "reconagent",
+  "version": "0.1.0",
+  "description": "Reconcile two versions of a dataset and explain every difference, with SQL proof for each answer and an agentic reviewer.",
+  "author": {
+    "name": "Raghav Khandelwal"
+  },
+  "homepage": "https://github.com/rkraghavkh18/reconagent",
+  "repository": "https://github.com/rkraghavkh18/reconagent",
+  "license": "MIT",
+  "keywords": ["data-quality", "reconciliation", "data-migration", "duckdb", "mcp"]
+}
