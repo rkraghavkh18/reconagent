@@ -459,36 +459,53 @@
           </thead>
           <tbody>
             <tr>
-              <td>Customers, 2,000 rows</td>
+              <td>Customers, 2,000 rows (v0.3.0)</td>
               <td data-label="Problems found">9 / 9</td>
               <td data-label="Precision">100%</td>
               <td data-label="Mismatches explained">100%</td>
               <td data-label="Mapping">8 / 8 pairs</td>
-              <td data-label="Cost" class="n">$4.86</td>
+              <td data-label="Cost" class="n">$5.51</td>
             </tr>
             <tr>
-              <td>Customers, 1,000 rows, other seed</td>
-              <td data-label="Problems found">9 / 9</td>
-              <td data-label="Precision">100%</td>
-              <td data-label="Mismatches explained">100%</td>
-              <td data-label="Mapping">8 / 8 pairs</td>
-              <td data-label="Cost" class="n">$4.59</td>
-            </tr>
-            <tr>
-              <td>Sales orders, 2,000 rows (unseen family)</td>
+              <td>Sales orders, 2,000 rows, unseen family (v0.3.0)</td>
               <td data-label="Problems found">8 / 8</td>
               <td data-label="Precision">100%</td>
               <td data-label="Mismatches explained">100%</td>
               <td data-label="Mapping">9 / 9 pairs, composite key</td>
-              <td data-label="Cost" class="n">$3.88</td>
+              <td data-label="Cost" class="n">$3.80</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="spaced">With and without the plugin</h3>
+      <p class="intro">The same task given to Claude Code with and without ReconAgent, scored by
+        <code>claude plugin eval</code>, two runs per case.</p>
+      <div class="table-card spaced">
+        <table class="stack">
+          <caption class="sr-only">Claude Code with and without the plugin</caption>
+          <thead>
+            <tr>
+              <th scope="col">Case</th>
+              <th scope="col" class="n">With plugin</th>
+              <th scope="col" class="n">Without plugin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Customers, 1,000 rows</td>
+              <td data-label="With plugin" class="n">1.00</td>
+              <td data-label="Without plugin" class="n">0.47</td>
             </tr>
             <tr>
-              <td>Sales orders again, after the security hardening</td>
-              <td data-label="Problems found">8 / 8</td>
-              <td data-label="Precision">100%</td>
-              <td data-label="Mismatches explained">100%</td>
-              <td data-label="Mapping">9 / 9 pairs, composite key</td>
-              <td data-label="Cost" class="n">$3.91</td>
+              <td>Customers, 50,000 rows</td>
+              <td data-label="With plugin" class="n">0.97</td>
+              <td data-label="Without plugin" class="n">0.66</td>
+            </tr>
+            <tr>
+              <td>Sales orders, 1,000 rows</td>
+              <td data-label="With plugin" class="n">1.00</td>
+              <td data-label="Without plugin" class="n">0.90</td>
             </tr>
           </tbody>
         </table>
@@ -504,8 +521,12 @@
         <p>The sales orders family was written after the prompts, to check they were not tuned to one
         dataset. Its first run found <strong>7 of 8</strong>: a two-column swap was explained correctly but
         split into two findings, one per column. That led to a deterministic cross-column hint and a new
-        review dimension, and the next run found 8 of 8. In every run the agent left the final accept or
-        reject decisions to the user, as instructed.</p>
+        review dimension, and every run since has found 8 of 8. In every run the agent left the final
+        accept or reject decisions to the user, as instructed.</p>
+        <p>At 50,000 rows, plain Claude Code still described several causes but stated none of the exact
+        counts; with the plugin it stated all eight in both runs. On small files plain Claude Code can
+        read everything, so there the plugin's edge is consistency, proof, and roughly half the time and
+        cost per run.</p>
         <p>Raw numbers for every run, including the 7 of 8:
         <a href="https://github.com/rkraghavkh18/reconagent/blob/main/evals/live_results.json">evals/live_results.json</a>.</p>
       </div>
