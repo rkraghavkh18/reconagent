@@ -211,6 +211,10 @@
   .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   td.yes { font-weight: 600; }
   .table-note { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+  #video { padding-top: 0; }
+  .video-card { margin-top: 32px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--hair); background: #0a0a0c; aspect-ratio: 16 / 9; }
+  .video-card video { display: block; width: 100%; height: 100%; }
+  .video-note { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
 
   @media (max-width: 480px) {
     .table-card { padding: 4px 16px; }
@@ -328,11 +332,29 @@
       <p class="lead">With SQL proof for every answer.</p>
       <div class="ctas">
         <a class="btn primary" href="#install">Install</a>
+        <a class="btn secondary" href="#video">Watch the demo</a>
         <a class="btn secondary" href="https://github.com/rkraghavkh18/reconagent">View on GitHub</a>
       </div>
       <p class="fine">Open source under the MIT License. No API key needed: the AI part runs inside your own Claude Code session.</p>
     </div>
   </div>
+
+  <section id="video" aria-labelledby="video-title">
+    <div class="wrap">
+      <p class="eyebrow">See it work</p>
+      <h2 id="video-title">One real run, start to finish, in two minutes.</h2>
+      <p class="intro">Claude Code reconciles 2,000 demo customers. Watch the diff, the investigators,
+      the verifier rejecting a wrong count, the reviewer sending a finding back, and your decision.</p>
+      <div class="video-card">
+        <video controls preload="metadata" playsinline poster="demo-poster.jpg">
+          <source src="demo.mp4" type="video/mp4">
+          <a href="demo.mp4">Download the demo video (MP4)</a>
+        </video>
+      </div>
+      <p class="video-note">A replay of a real run on v0.3.0, shortened, with no sound. Every number on screen
+      comes from that run. <a href="demo.mp4">Open the MP4</a>.</p>
+    </div>
+  </section>
 
   <section class="alt" id="problem" aria-labelledby="problem-title">
     <div class="wrap">

@@ -4,6 +4,11 @@ Find out why two versions of a dataset don't match, with SQL proof for every ans
 
 Project site: [rkraghavkh18.github.io/reconagent](https://rkraghavkh18.github.io/reconagent/)
 
+[![Watch the two-minute demo: one real run, start to finish](assets/demo-thumbnail.jpg)](https://rkraghavkh18.github.io/reconagent/#video)
+
+Two-minute demo: [watch on the project site](https://rkraghavkh18.github.io/reconagent/#video)
+or [download the MP4](site/demo.mp4). It replays a real run on the demo data, with no sound.
+
 When data moves from one system to another (an SAP migration, a warehouse move, a pipeline
 rewrite), someone has to prove it arrived intact. Comparing the two sides is easy. Working
 out **why** thousands of rows differ is where the days go. ReconAgent does that part.
