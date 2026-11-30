@@ -2,6 +2,8 @@
 
 Find out why two versions of a dataset don't match, with SQL proof for every answer.
 
+Project site: [rkraghavkh18.github.io/reconagent](https://rkraghavkh18.github.io/reconagent/)
+
 When data moves from one system to another (an SAP migration, a warehouse move, a pipeline
 rewrite), someone has to prove it arrived intact. Comparing the two sides is easy. Working
 out **why** thousands of rows differ is where the days go. ReconAgent does that part.
