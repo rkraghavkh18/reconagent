@@ -52,6 +52,9 @@ def load_table(con: duckdb.DuckDBPyConnection, table: str, path: Path) -> SideIn
     columns = [str(r[0]) for r in con.execute("DESCRIBE _raw").fetchall()]
     if not columns:
         raise ValueError(f"No columns found in {path}")
+    too_long = [c for c in columns if len(c) > 200]
+    if too_long:
+        raise ValueError(f"A column name in {path.name} is longer than 200 characters. Rename it.")
     if "_key" in columns:
         raise ValueError("A column named _key is reserved by ReconAgent. Rename it first.")
 

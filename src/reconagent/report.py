@@ -14,8 +14,8 @@ import duckdb
 
 from .jobs import Job
 from .models import Coverage, Finding, JobMeta, ReportPaths
-from .sql import SQLRejected, canonical, check_select, sandbox
-from .verify import active, coverage, fingerprint, valid_body
+from .sql import SQLRejected, canonical, check_select, one, sandbox
+from .verify import active, coverage, fingerprint, frozen_fingerprint, valid_body
 
 _MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~])")
 
@@ -47,7 +47,12 @@ def _status(f: Finding) -> str:
     return f"{decision} · {review}"
 
 
-def headline(cov: Coverage, not_compared: list[str] | None = None, awaiting_review: int = 0) -> str:
+def headline(
+    cov: Coverage,
+    not_compared: list[str] | None = None,
+    awaiting_review: int = 0,
+    rows_not_compared: int = 0,
+) -> str:
     text = (
         f"{cov.total_mismatches:,} mismatches. {cov.real_issue_mismatches:,} come from real data "
         f"problems, {cov.cosmetic_mismatches:,} are cosmetic and {cov.unexplained:,} are not "
@@ -57,6 +62,11 @@ def headline(cov: Coverage, not_compared: list[str] | None = None, awaiting_revi
         text += f" {awaiting_review} finding(s) have not passed the AI review yet."
     if not_compared:
         text += f" Not compared, so not checked: {', '.join(not_compared)}."
+    if rows_not_compared:
+        text += (
+            f" {rows_not_compared:,} rows share a key with another row, so their values were "
+            "not compared."
+        )
     return text
 
 
@@ -69,17 +79,26 @@ def _integrity(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> dict[
         if body is None:
             broken[f.finding_id] = "its evidence SQL no longer passes the safety checks"
             continue
-        count, _ = fingerprint(con, body)
-        existing = int(
-            con.execute(
-                "SELECT count(*) FROM mismatches WHERE mismatch_id IN "
-                f"(SELECT DISTINCT q.mismatch_id FROM (\n{body}\n) AS q)"
-            ).fetchone()[0]  # type: ignore[index]
-        )
-        if count != f.verified_count or existing != count:
+        # Three things must agree: the fingerprint stored with the finding, the ids frozen at
+        # verification, and a fresh run of the query. All counts come from the frozen ids.
+        rerun = fingerprint(con, body)
+        frozen = frozen_fingerprint(con, f.finding_id)
+        stored = f.evidence_fingerprint
+        existing_row = con.execute(
+            "SELECT count(*) FROM evidence e JOIN mismatches m ON m.mismatch_id = e.mismatch_id "
+            "WHERE e.finding_id = ?",
+            [f.finding_id],
+        ).fetchone()
+        existing = int(existing_row[0]) if existing_row else 0
+        if (
+            rerun != frozen
+            or stored != f"{frozen[0]}:{frozen[1]}"
+            or frozen[0] != f.verified_count
+            or existing != frozen[0]
+        ):
             broken[f.finding_id] = (
-                f"its evidence now returns {count} ids ({existing} in the mismatches table), "
-                f"not the {f.verified_count} that were verified"
+                f"its evidence now returns {rerun[0]} ids against {frozen[0]} frozen at "
+                f"verification, not the {f.verified_count} that were verified"
             )
     return broken
 
@@ -293,7 +312,13 @@ def _checks(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> str:
         "-- SQL checks from ReconAgent.",
         "-- Run each one against the ReconAgent job for the next load.",
         "-- Each should return zero rows once its issue is fixed.",
-        "-- The first two lines stop anything in this file from reading or writing files.",
+        "-- The SET lines below are required: they give the checks the same session the",
+        "-- evidence was verified in (UTC, one thread, insertion order) and stop anything in",
+        "-- this file from reading or writing files.",
+        "SET TimeZone = 'UTC';",
+        "SET Calendar = 'gregorian';",
+        "SET threads = 1;",
+        "SET preserve_insertion_order = true;",
         "SET enable_external_access = false;",
         "SET lock_configuration = true;",
         "",
@@ -331,11 +356,31 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
         cov = coverage(con, trusted)
         findings = [f for f in live if f.finding_id not in broken]
         checks = _checks(con, findings)
+        # Numbers printed in the report come from the job database, not from job.json.
+        by_kind = dict.fromkeys(meta.diff.by_kind, 0)
+        for kind, n in con.execute("SELECT kind, count(*) FROM mismatches GROUP BY 1").fetchall():
+            by_kind[str(kind)] = int(n)
+        rows = {t: int(one(con, f"SELECT count(*) FROM {t}")[0]) for t in ("src", "tgt")}
+    meta = meta.model_copy(
+        update={
+            "diff": meta.diff.model_copy(
+                update={"by_kind": by_kind, "source_rows": rows["src"], "target_rows": rows["tgt"]}
+            )
+        }
+    )
+    assert meta.diff is not None
     # Rejected findings stay visible, with who rejected them, instead of vanishing.
     rejected_ids = {f.finding_id for f in live}
     for f in meta.findings:
         if f.finding_id not in rejected_ids:
-            who = "you" if f.decision == "rejected" else "the AI reviewer"
+            if f.decision == "rejected":
+                who = (
+                    "the assistant, relayed and not confirmed by you"
+                    if "assistant" in f.decision_source
+                    else "you"
+                )
+            else:
+                who = "the AI reviewer"
             broken[f.finding_id] = f"rejected by {who}: {one_line(f.title)}"
     src_left, tgt_left = _not_compared(meta)
     not_compared = [f"source {c}" for c in src_left] + [f"target {c}" for c in tgt_left]
@@ -349,7 +394,12 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
     paths["markdown"].write_text(_markdown(meta, cov, findings, broken), "utf-8")
     paths["checks_sql"].write_text(checks, "utf-8")
     return ReportPaths(
-        headline=headline(cov, not_compared, awaiting),
+        headline=headline(
+            cov,
+            not_compared,
+            awaiting,
+            meta.diff.rows_under_duplicate_keys_source + meta.diff.rows_under_duplicate_keys_target,
+        ),
         not_compared=not_compared,
         awaiting_review=awaiting,
         **{k: str(v) for k, v in paths.items()},

@@ -49,12 +49,20 @@ def test_checks_sql_is_locked_down_and_well_terminated(ready_job: tuple[str, Pat
     assert engine.submit(job_id, finding, root=root).verified
     engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
     checks = Path(engine.report(job_id, root=root).checks_sql).read_text("utf-8")
-    assert "SET enable_external_access = false;" in checks.splitlines()[:6]
+    lines = checks.splitlines()
+    for setting in (
+        "SET TimeZone = 'UTC';",
+        "SET threads = 1;",
+        "SET enable_external_access = false;",
+    ):
+        assert setting in lines
+    assert "a trailing comment" not in checks  # stored as DuckDB's canonical SQL
     import duckdb
 
     con = duckdb.connect()
     statements = con.extract_statements(checks)
-    # 2 settings + 2 checks: the trailing comment did not swallow a terminator.
+    # 6 settings + 2 checks: nothing merged or split.
+    statements = statements[4:]
     assert len(statements) == 4
 
 
@@ -335,3 +343,111 @@ def test_decisions_without_a_user_prompt_are_labelled(
         )
     )
     assert result.structured_content["decision_source"] == "relayed by the assistant"
+
+
+# --- round three -------------------------------------------------------------------------
+
+
+def test_evidence_is_frozen_and_counted_from_the_frozen_set(
+    ready_job: tuple[str, Path, Truth],
+) -> None:
+    job_id, root, truth = ready_job
+    n = _count(truth, "test_rows")
+    result = engine.submit(job_id, oracle_finding("test_rows", n), root=root)
+    saved = engine.findings(job_id, root=root).findings[0]
+    # Stored as DuckDB's canonical SQL, with the fingerprint of the frozen ids.
+    assert "\n" not in saved.evidence_sql
+    assert saved.evidence_fingerprint.startswith(f"{n}:")
+    assert result.coverage.explained == n
+
+
+def test_tampered_frozen_evidence_is_left_out(ready_job: tuple[str, Path, Truth]) -> None:
+    import duckdb
+
+    job_id, root, truth = ready_job
+    engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+    con = duckdb.connect(str(Job(job_id, root).db_path))
+    con.execute("INSERT INTO evidence SELECT 'F1', mismatch_id FROM mismatches LIMIT 50")
+    con.close()
+    html = Path(engine.report(job_id, root=root).html).read_text("utf-8")
+    assert "Left out of the counts" in html
+
+
+def test_dollar_quotes_are_refused(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, truth = ready_job
+    finding = oracle_finding("test_rows", _count(truth, "test_rows"))
+    finding.evidence_sql = "SELECT mismatch_id FROM mismatches WHERE kind = $$extra_in_target$$"
+    with pytest.raises(ValueError, match="dollar"):
+        engine.submit(job_id, finding, root=root)
+
+
+def test_a_key_most_rows_share_is_refused(tmp_path: Path) -> None:
+    rows = "".join(f"k,{i}\n" for i in range(20))
+    job_id = _job_from_csv(
+        tmp_path, "key,v\n" + rows, "key,v\n" + rows, [("key", "key")], [("v", "v")]
+    )
+    with pytest.raises(ValueError, match="does not identify records"):
+        engine.diff(job_id, root=tmp_path / "ws")
+
+
+def test_decisions_need_unchanged_content_and_keep_history(
+    ready_job: tuple[str, Path, Truth],
+) -> None:
+    job_id, root, truth = ready_job
+    engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+    with pytest.raises(ValueError, match="changed while"):
+        engine.decide(
+            job_id, "F1", "accepted", source="confirmed by you", expected_hash="stale", root=root
+        )
+    shown = engine.get_finding(job_id, "F1", root=root).content_hash()
+    engine.decide(
+        job_id, "F1", "accepted", source="confirmed by you", expected_hash=shown, root=root
+    )
+    # A decision the assistant relays cannot overturn one the user confirmed.
+    with pytest.raises(ValueError, match="confirmed"):
+        engine.decide(job_id, "F1", "rejected", source="relayed by the assistant", root=root)
+    history = engine.get_finding(job_id, "F1", root=root).decision_history
+    assert [(e.decision, e.source) for e in history] == [("accepted", "confirmed by you")]
+
+
+def test_relayed_rejections_are_labelled_in_the_report(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, truth = ready_job
+    engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+    engine.decide(job_id, "F1", "rejected", source="relayed by the assistant", root=root)
+    html = Path(engine.report(job_id, root=root).html).read_text("utf-8")
+    assert "not confirmed by you" in html
+
+
+def test_review_failures_need_a_reason(ready_job: tuple[str, Path, Truth]) -> None:
+    from reconagent.models import QDResult, Review
+    from reconagent.review import load_rubric
+
+    job_id, root, truth = ready_job
+    engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+    blank = Review(
+        verdict="reject",
+        results=[QDResult(qd=d.id, passed=False, comment="  ") for d in load_rubric().dimensions],
+        summary="x",
+    )
+    with pytest.raises(ValueError, match="comment"):
+        engine.review(job_id, "F1", blank, root=root)
+
+
+def test_each_discard_keeps_its_own_backup(ready_job: tuple[str, Path, Truth]) -> None:
+    job_id, root, truth = ready_job
+    for _ in range(2):
+        engine.submit(job_id, oracle_finding("test_rows", _count(truth, "test_rows")), root=root)
+        engine.diff(job_id, discard_findings=True, root=root)
+    assert len(list(Job(job_id, root).dir.glob("job.discarded-*.json"))) == 2
+
+
+def test_glob_characters_in_the_resolved_folder_are_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "data[1]"
+    folder.mkdir()
+    (folder / "s.csv").write_text("a\n1\n")
+    monkeypatch.setenv("RECONAGENT_DATA_DIRS", str(folder))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(folder))
+    with pytest.raises(ValueError, match="pattern"):
+        engine.resolve_path("s.csv")

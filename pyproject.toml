@@ -1,6 +1,6 @@
 [project]
 name = "reconagent"
-version = "0.2.0"
+version = "0.3.0"
 description = "Find out why two versions of a dataset don't match, with SQL proof for every answer."
 readme = "README.md"
 license = "MIT"

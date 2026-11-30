@@ -9,7 +9,7 @@
       "name": "reconagent",
       "source": "./",
       "description": "Reconcile two versions of a dataset and explain every difference, with SQL proof for each answer and an agentic reviewer.",
-      "version": "0.2.0"
+      "version": "0.3.0"
     }
   ]
 }

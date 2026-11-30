@@ -84,6 +84,15 @@ ENVIRONMENT_FUNCTIONS = frozenset(
         "vector_type",
         "write_log",
         "repeat",
+        "now",
+        "today",
+        "get_current_time",
+        "get_current_timestamp",
+        "transaction_timestamp",
+        "in_search_path",
+        "getvariable",
+        "error",
+        "sleep_ms",
     }
 )
 # DuckDB binds these single-word column names to functions (CURRENT_TIMESTAMP and friends).
@@ -162,6 +171,9 @@ ORDER_DEPENDENT = frozenset(
         "age",
     }
 )
+
+# Families of aggregates whose result picks a tied row (arg_max_nulls_last, max_by, ...).
+ORDER_DEPENDENT_PREFIXES = ("arg_max", "arg_min", "argmax", "argmin", "max_by", "min_by")
 
 
 class SQLRejected(ValueError):
@@ -305,6 +317,15 @@ def _check_function(node: dict[str, Any], name: str, evidence: bool) -> None:
     fn = name.lower()
     if fn in ENVIRONMENT_FUNCTIONS or fn.startswith(("duckdb_", "pragma_", "pg_", "current_")):
         raise SQLRejected(f"{name}() is not allowed: it depends on or reveals the environment.")
+    if evidence and node.get("class") == "WINDOW":
+        raise SQLRejected(
+            f"{name}() OVER (...) is not allowed in evidence. Window results can depend on row "
+            "order; select the mismatch_ids with a WHERE clause instead."
+        )
+    if evidence and (fn in ORDER_DEPENDENT or fn.startswith(ORDER_DEPENDENT_PREFIXES)):
+        raise SQLRejected(
+            f"{name}() is not allowed in evidence: its result depends on row order or ties."
+        )
     if fn in SAFE_MACROS:
         return
     usable = {
@@ -387,6 +408,15 @@ def check_tree(con: duckdb.DuckDBPyConnection, body: str, evidence: bool = False
         if isinstance(function, str):
             _check_function(node, function, evidence)
         if evidence:
+            if node.get("class") == "COLLATE" or kind == "COLLATE":
+                raise SQLRejected(
+                    "COLLATE is not allowed in evidence: it changes which ids count as equal."
+                )
+            if kind == "JOIN" and node.get("ref_type") in ("ASOF", "POSITIONAL"):
+                raise SQLRejected(
+                    f"{node.get('ref_type')} JOIN is not allowed in evidence: which rows pair up "
+                    "can depend on row order. Use a regular join on keys."
+                )
             modifiers = node.get("modifiers")
             if isinstance(modifiers, list):
                 types = {m.get("type") for m in modifiers if isinstance(m, dict)}
@@ -394,6 +424,16 @@ def check_tree(con: duckdb.DuckDBPyConnection, body: str, evidence: bool = False
                     raise SQLRejected(
                         "LIMIT and OFFSET are not allowed in evidence: they cannot express a "
                         "cause. Select exactly the rows the cause explains with WHERE."
+                    )
+                if any(
+                    isinstance(m, dict)
+                    and m.get("type") == "DISTINCT_MODIFIER"
+                    and m.get("distinct_on_targets")
+                    for m in modifiers
+                ):
+                    raise SQLRejected(
+                        "DISTINCT ON is not allowed in evidence: it keeps whichever tied row "
+                        "comes first. Use plain DISTINCT."
                     )
 
 
@@ -444,7 +484,7 @@ def execute(
     except duckdb.InterruptException as exc:
         raise SQLRejected(f"The query ran longer than {timeout_s:g}s and was stopped.") from exc
     except duckdb.Error as exc:
-        raise SQLRejected(f"The query failed: {exc}") from exc
+        raise SQLRejected(f"The query failed: {clip(str(exc), 500)}") from exc
     finally:
         timer.cancel()
     return columns, rows

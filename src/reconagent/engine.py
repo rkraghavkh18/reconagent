@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import os
+import secrets
 import shutil
+import stat
+import sys
 from pathlib import Path, PureWindowsPath
 from typing import Literal
 
@@ -77,7 +80,23 @@ def resolve_path(raw: str) -> Path:
     # Dot-files and dot-folders inside the project hold settings and secrets (.env, .claude,
     # .git, .mcp.json). Only the part below the allowed folder is checked, so a project that
     # itself lives under a dot-folder still works.
+    if GLOB_CHARS & set(str(path)):
+        raise ValueError(
+            f"The resolved path {path} contains one of {''.join(sorted(GLOB_CHARS))}, which DuckDB "
+            "would treat as a pattern. Move the file to a folder without those characters."
+        )
     hidden = [p for p in path.relative_to(root).parts if p.startswith(".")]
+    if not hidden and sys.platform == "win32":
+        current = root
+        for part in path.relative_to(root).parts:
+            current = current / part
+            try:
+                attrs = current.stat().st_file_attributes
+            except OSError:
+                break
+            if attrs & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM):
+                hidden = [part]
+                break
     if hidden:
         raise ValueError(
             f"{path.name}: hidden files and files in hidden folders ({hidden[0]}) are not "
@@ -151,8 +170,9 @@ def _guard_findings(job: Job, meta: JobMeta, discard_findings: bool, action: str
         )
     # Keep a copy, so discarded findings and decisions can always be recovered.
     stamp = now_iso().replace(":", "").replace("-", "")
-    backup = job.dir / f"job.discarded-{stamp}.json"
-    backup.write_text(meta.model_dump_json(indent=2), "utf-8")
+    backup = job.dir / f"job.discarded-{stamp}-{secrets.token_hex(4)}.json"
+    with backup.open("x", encoding="utf-8") as fh:  # never overwrite an earlier backup
+        fh.write(meta.model_dump_json(indent=2))
 
 
 def set_mapping(
@@ -199,6 +219,24 @@ def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) 
         meta.findings = []
         job.save(meta)
         return summary
+
+
+def findings_snapshot(job_id: str, root: Path | None = None) -> list[tuple[str, str, str]]:
+    """(id, decision, content hash) for every finding, to detect changes during a prompt."""
+    job = Job(job_id, root)
+    with job.lock:
+        return [(f.finding_id, f.decision, f.content_hash()) for f in job.load().findings]
+
+
+def get_finding(job_id: str, finding_id: str, root: Path | None = None) -> Finding:
+    """Look a finding up without computing coverage, so a prompt to the user can never be
+    blocked by slow evidence."""
+    job = Job(job_id, root)
+    with job.lock:
+        for f in job.load().findings:
+            if f.finding_id == finding_id:
+                return f
+    raise ValueError(f"No finding {finding_id!r}.")
 
 
 def has_diff(job_id: str, root: Path | None = None) -> bool:
@@ -300,12 +338,13 @@ def decide(
     decision: Literal["accepted", "rejected"],
     note: str = "",
     source: str = "",
+    expected_hash: str | None = None,
     root: Path | None = None,
 ) -> Finding:
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
-        finding = record_decision(meta, finding_id, decision, note, source)
+        finding = record_decision(meta, finding_id, decision, note, source, expected_hash)
         job.save(meta)
         return finding
 

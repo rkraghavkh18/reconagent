@@ -44,7 +44,13 @@ def _real(path: str) -> str:
 
 
 def _in_workspace(path: str) -> bool:
-    candidates = {path, _real(path)}
+    # realpath on the original handles volume-GUID, GLOBALROOT and UNC forms on Windows;
+    # the stripped form handles prefixes realpath leaves in place.
+    try:
+        original = os.path.realpath(path)
+    except (OSError, ValueError):
+        original = path
+    candidates = {path, original, _real(path)}
     for candidate in candidates:
         parts = {p.lower() for p in PurePath(candidate.replace("\\", "/")).parts}
         if ".reconagent" in parts:

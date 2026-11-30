@@ -111,6 +111,31 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
         """
     )
 
+    # Verified evidence ids are frozen here by the verifier; a new diff starts with none.
+    con.execute(
+        "CREATE OR REPLACE TABLE evidence (finding_id VARCHAR NOT NULL, mismatch_id VARCHAR NOT NULL)"
+    )
+
+    # A key most rows share hides almost every difference: values are only compared for keys
+    # that appear once, so a constant key would leave a near-empty mismatch list.
+    dup_rows: dict[str, int] = {}
+    for table, side in (("src_keyed", "source"), ("tgt_keyed", "target")):
+        total = int(one(con, f"SELECT count(*) FROM {table}")[0])
+        shared = int(
+            one(
+                con,
+                f"SELECT coalesce(sum(n), 0) FROM (SELECT count(*) AS n FROM {table} "
+                "WHERE _key IS NOT NULL GROUP BY _key HAVING count(*) > 1)",
+            )[0]
+        )
+        dup_rows[side] = shared
+        if total and shared > 0.5 * total:
+            raise ValueError(
+                f"The key does not identify records: {shared:,} of {total:,} {side} rows share a "
+                "key value, so their values cannot be compared. Choose a key that is unique, or "
+                "a composite key."
+            )
+
     # Rows with no key cannot be matched at all. They are differences too, so they get
     # their own mismatch rows and count towards what still needs explaining.
     for table, prefix, kind in (
@@ -211,6 +236,8 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
         total_mismatches=sum(by_kind.values()),
         by_kind=by_kind,
         columns=[c for c in columns if c.mismatches > 0],
+        rows_under_duplicate_keys_source=dup_rows["source"],
+        rows_under_duplicate_keys_target=dup_rows["target"],
         cross_column_hints=_cross_column_hints(
             con, [p for p, c in zip(compare, columns, strict=True) if c.mismatches > 0]
         ),

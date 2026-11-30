@@ -157,6 +157,12 @@ class DiffSummary(BaseModel):
     columns: list[ColumnDiff]
     group_hints: list[GroupHint]
     cross_column_hints: list[CrossColumnHint] = Field(default_factory=list)
+    rows_under_duplicate_keys_source: int = Field(
+        default=0, description="Source rows whose key is shared, so their values were not compared"
+    )
+    rows_under_duplicate_keys_target: int = Field(
+        default=0, description="Target rows whose key is shared, so their values were not compared"
+    )
     key_normalization_matches: int = Field(
         description="Missing keys that match an extra key after trimming, lowercasing "
         "and dropping leading zeros"
@@ -205,9 +211,19 @@ class Review(BaseModel):
     summary: str
 
 
+class DecisionEvent(BaseModel):
+    decision: Literal["accepted", "rejected"]
+    source: str
+    note: str
+    at: str
+
+
 class Finding(FindingInput):
     finding_id: str
     verified_count: int
+    evidence_fingerprint: str = Field(
+        default="", description="count:hash of the verified ids, frozen in the job database"
+    )
     kinds: list[str]
     verifier_notes: list[str]
     review: Review | None = None
@@ -218,6 +234,24 @@ class Finding(FindingInput):
         description="'confirmed by you' when the user answered a prompt from the server, "
         "'relayed by the assistant' when the client could not ask the user directly",
     )
+    decision_history: list[DecisionEvent] = Field(default_factory=list)
+
+    def content_hash(self) -> str:
+        """Fingerprint of what the user is asked to decide on, so a decision can only be
+        saved on exactly the content that was shown."""
+        import hashlib
+
+        shown = self.model_dump(
+            include={
+                "title",
+                "category",
+                "real_issue",
+                "evidence_sql",
+                "verified_count",
+                "explanation",
+            }
+        )
+        return hashlib.sha256(repr(sorted(shown.items())).encode("utf-8")).hexdigest()
 
 
 class Coverage(BaseModel):

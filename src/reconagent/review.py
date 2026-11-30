@@ -13,7 +13,8 @@ from typing import Literal
 
 import yaml
 
-from .models import Finding, JobMeta, Review, Rubric
+from .jobs import now_iso
+from .models import DecisionEvent, Finding, JobMeta, Review, Rubric
 
 
 @cache
@@ -51,12 +52,17 @@ def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
     all_passed = all(r.passed for r in review.results)
     if review.verdict == "accept" and not all_passed:
         raise ValueError("Accept only when every dimension passes. Use revise or reject.")
-    if review.verdict != "accept" and all_passed:
+    failed_with_reason = [r for r in review.results if not r.passed and r.comment.strip()]
+    if review.verdict != "accept" and (all_passed or not failed_with_reason):
         raise ValueError(
-            f"A {review.verdict} needs at least one failed dimension that says what is wrong."
+            f"A {review.verdict} needs at least one failed dimension with a comment that says "
+            "what is wrong."
         )
     finding.review = review
     return finding
+
+
+CONFIRMED = "confirmed by you"
 
 
 def record_decision(
@@ -65,9 +71,27 @@ def record_decision(
     decision: Literal["accepted", "rejected"],
     note: str,
     source: str = "",
+    expected_hash: str | None = None,
 ) -> Finding:
     finding = _find(meta, finding_id)
+    if expected_hash is not None and finding.content_hash() != expected_hash:
+        raise ValueError(
+            f"{finding_id} changed while the user was being asked, so the decision was not "
+            "saved. Ask again."
+        )
+    if (
+        finding.decision_source == CONFIRMED
+        and source != CONFIRMED
+        and decision != finding.decision
+    ):
+        raise ValueError(
+            f"The user confirmed '{finding.decision}' for {finding_id} directly. A relayed "
+            "decision cannot change that; the user has to confirm the change."
+        )
     finding.decision = decision
     finding.decision_note = note
     finding.decision_source = source
+    finding.decision_history.append(
+        DecisionEvent(decision=decision, source=source, note=note, at=now_iso())
+    )
     return finding

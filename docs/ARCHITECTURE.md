@@ -131,6 +131,18 @@ DuckDB's own catalog, using the stability DuckDB records for each function.
 | Job ids validated by regex | path traversal through the job id |
 | Workspace writes its own `.gitignore` | committing full copies of the data |
 
+**Verified results are frozen.** A third review showed that re-running evidence to count
+coverage let one query's quirks (for example `COLLATE nocase`) change what other findings
+appeared to explain, and let slow evidence block the user's decision prompt. Now:
+
+| Layer | What it stops |
+|---|---|
+| At submit, the evidence is stored as DuckDB's canonical SQL, which must be a fixed point of the round trip and return the same ids | the stored or displayed query differing from what was verified (dollar quotes, comments, re-escaped names) |
+| The verified ids are frozen in `job.duckdb` (table `evidence`) with a count and hash | coverage, overlaps, scores and the report depending on anything but what was verified |
+| The report re-runs each query and requires stored fingerprint = frozen ids = fresh run | tampered evidence or ids counting towards the headline |
+| `checks.sql` pins the verifying session (UTC, gregorian calendar, one thread, insertion order) | a check that passes on the user's machine only because of their time zone or thread count |
+| A key that more than half the rows share is refused; the headline counts rows under duplicated keys | a degenerate key hiding almost every difference |
+
 **Job state and decisions**
 
 | Layer | What it stops |
@@ -163,9 +175,24 @@ Parquet metadata before loading) and value lengths are capped; composite keys es
 and `\` so records from the two files cannot collide; discarding findings asks the user when
 the client supports it and always keeps a backup.
 
-**Known limits:** a single very large value can still use a lot of memory before the timeout
-fires (DuckDB cannot interrupt every operation), and when the client cannot ask the user
-directly, a decision is only as trustworthy as the assistant relaying it (the report says so).
+**Threat model boundary.** ReconAgent protects against a model that is steered by the data
+it reads, acting through the plugin's own tools. It cannot protect against an agent that may
+run arbitrary shell commands as you: such an agent can do anything you can, including
+calling ReconAgent's Python functions directly or editing files outside the guard's view. The
+guard hook is a guardrail against casual or accidental edits, not a sandbox. When the data
+is untrusted, keep Claude Code's default permission prompts for Bash and PowerShell rather
+than allowing them freely.
+
+**Known limits:**
+- A single very large value can still use a lot of memory before the timeout fires (DuckDB
+  cannot interrupt every operation). Running agent SQL in a child process with an OS memory
+  cap would close this.
+- When the client cannot ask the user directly, a decision is only as trustworthy as the
+  assistant relaying it. The report labels such decisions, a relayed decision cannot
+  overturn one the user confirmed, and every decision is kept in a history.
+- The guard hook fails open if `uv` is missing or the hook cannot run. The report's
+  re-verification is the backstop for findings; it cannot protect review or decision labels.
+- uv versions outside 0.13.x download the `uv_build` backend once from PyPI.
 
 ## Decisions
 

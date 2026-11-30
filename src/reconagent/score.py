@@ -12,9 +12,9 @@ from pydantic import BaseModel
 
 from .jobs import Job
 from .models import Finding, JobMeta
-from .sql import check_select, execute, sandbox
+from .sql import sandbox
 from .synth import Truth
-from .verify import active, coverage, evidence_ids_sql
+from .verify import active, coverage
 
 THRESHOLD = 0.9
 
@@ -42,11 +42,14 @@ class Score(BaseModel):
 
 
 def evidence_sets(job: Job, findings: list[Finding]) -> dict[str, set[str]]:
+    """The frozen, verified ids of each finding: exactly what the verifier checked."""
     out: dict[str, set[str]] = {}
     with sandbox(job.db_path, deterministic=True) as con:
         for f in findings:
-            body = check_select(con, f.evidence_sql, evidence=True)
-            out[f.finding_id] = {str(r[0]) for r in execute(con, evidence_ids_sql(body), 60)[1]}
+            rows = con.execute(
+                "SELECT mismatch_id FROM evidence WHERE finding_id = ?", [f.finding_id]
+            ).fetchall()
+            out[f.finding_id] = {str(r[0]) for r in rows}
     return out
 
 

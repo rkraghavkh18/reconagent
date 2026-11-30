@@ -226,6 +226,26 @@ bypasses. Only 4 of the 25 were fully fixed; 6 new bypasses were reproduced. Wha
 11. **Some bugs need no attacker.** `a UNION b EXCEPT c UNION d` groups left to right, so the
     cosmetic count was wrong whenever there were two real findings. A test now covers it.
 
+**Round three: freeze what you verified**
+
+A third workflow (53 agents) closed the remaining function and keyword channels, then found
+23 more bypasses. The most important lesson was architectural:
+
+12. **Verify once, then freeze.** Coverage and the report re-ran every finding's evidence in
+    one big union. That meant a finding verified at 6 rows could change what others appeared
+    to explain (a `COLLATE nocase` trick made the report claim 11 of 11), and slow evidence
+    could even block the user's decision prompt. Now the verified ids are written into the job
+    database, and every later number is counted from them.
+13. **Store exactly what you checked.** Evidence is saved as the SQL DuckDB regenerates from
+    its parse tree, and only if that text is a fixed point that returns the same ids. Dollar
+    quotes, comments and re-escaped names can no longer make the shown query differ from the
+    verified one.
+14. **Consent can be raced.** A finding could be swapped while the user's prompt was open, so
+    a decision is saved only if the finding's content hash matches what was shown.
+15. **Know where your protection ends.** An agent allowed to run any shell command as the
+    user can call the engine directly. No plugin can stop that; the honest answer is to say so
+    and keep shell permissions prompted when the data is untrusted.
+
 **Check yourself**
 1. Why is `ORDER BY kind LIMIT 3` still risky when many rows share the same kind?
 2. Where would you enforce "only read files in the project": in the prompt, in Claude Code's

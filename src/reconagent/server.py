@@ -129,19 +129,21 @@ async def _confirm_discard(ctx: Context, job_id: str, discard_findings: bool) ->
     asks before anything is thrown away. A backup is written either way."""
     if not discard_findings or not _can_ask_user(ctx):
         return
-    view = engine.findings(job_id) if engine.has_diff(job_id) else None
-    if view is None or not view.findings:
+    before = engine.findings_snapshot(job_id)
+    if not before:
         return
-    decided = sum(f.decision != "pending" for f in view.findings)
+    decided = sum(1 for _, decision, _ in before if decision != "pending")
     answer = await ctx.elicit(
         message=(
-            f"ReconAgent: this discards {len(view.findings)} findings, their reviews and "
-            f"{decided} of your decisions (a backup copy is kept). Continue?"
+            f"ReconAgent: this discards {len(before)} findings, their reviews and {decided} "
+            "decisions (a backup copy is kept). Continue?"
         ),
         schema=DiscardPrompt,
     )
     if answer.action != "accept" or answer.data is None or not answer.data.discard:
         raise ValueError("The user did not agree to discard the findings. Nothing changed.")
+    if engine.findings_snapshot(job_id) != before:
+        raise ValueError("The findings changed while the user was being asked. Nothing changed.")
 
 
 @server.tool(annotations=DESTRUCTIVE)
@@ -272,19 +274,24 @@ async def record_decision(
     can never come from the model alone. Otherwise the decision is recorded and labelled
     'relayed by the assistant' in the report."""
     try:
-        finding = next(
-            (f for f in engine.findings(job_id).findings if f.finding_id == finding_id), None
-        )
-        if finding is None:
-            raise ValueError(f"No finding {finding_id!r}.")
+        # A plain lookup, never coverage, so slow evidence cannot block the user's decision.
+        finding = engine.get_finding(job_id, finding_id)
         source = "relayed by the assistant"
+        expected: str | None = None
         if _can_ask_user(ctx):
+            expected = finding.content_hash()
+            review = finding.review.verdict if finding.review else "not reviewed"
             answer = await ctx.elicit(
                 message=(
-                    f"ReconAgent: {finding.finding_id}. {finding.title} "
-                    f"({finding.verified_count:,} mismatches, "
-                    f"{'real problem' if finding.real_issue else 'cosmetic'}). "
-                    f"The assistant proposes: {decision}. Accept or reject this finding?"
+                    # Facts the server checked come first; the model's own words come last,
+                    # quoted and labelled, so they cannot pose as the server's numbers.
+                    f"ReconAgent decision for {finding.finding_id}.\n"
+                    f"Verified mismatches: {finding.verified_count:,} "
+                    f"(kinds: {', '.join(finding.kinds)}).\n"
+                    f"Marked as: {'real problem' if finding.real_issue else 'cosmetic'}. "
+                    f"AI reviewer: {review}.\n"
+                    f"The assistant proposes: {decision}.\n"
+                    f'Title written by the assistant: "{finding.title}"'
                 ),
                 schema=DecisionPrompt,
             )
@@ -295,7 +302,8 @@ async def record_decision(
                 answer.data.note or note,
                 "confirmed by you",
             )
-        return engine.decide(job_id, finding_id, decision, note, source)
+        # Saved only if the finding is exactly what the user was shown.
+        return engine.decide(job_id, finding_id, decision, note, source, expected)
     except (ValueError, FileNotFoundError) as exc:
         raise ToolError(str(exc)) from exc
 

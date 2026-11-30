@@ -158,7 +158,24 @@ def test_ordinary_evidence_passes(evidence_con: duckdb.DuckDBPyConnection, sql: 
         ("SELECT mismatch_id FROM mismatches WHERE random() < 0.5", "change between runs"),
         (
             "SELECT mismatch_id FROM mismatches WHERE now() > TIMESTAMP '2000-01-01'",
-            "change between runs",
+            "environment",
+        ),
+        # Round three: constructs that pick tied rows or change equality.
+        ("SELECT mismatch_id COLLATE nocase AS mismatch_id FROM mismatches", "COLLATE"),
+        ("SELECT DISTINCT ON (kind) mismatch_id FROM mismatches", "DISTINCT ON"),
+        (
+            "SELECT m.mismatch_id FROM mismatches m ASOF JOIN mismatches n ON m.n >= n.n",
+            "ASOF",
+        ),
+        ("SELECT m.mismatch_id FROM mismatches m POSITIONAL JOIN mismatches n", "POSITIONAL"),
+        (
+            "SELECT arg_max_nulls_last(mismatch_id, n) AS mismatch_id FROM mismatches",
+            "row order",
+        ),
+        (
+            "SELECT mismatch_id FROM (SELECT mismatch_id, geomean(n) OVER () AS g "
+            "FROM mismatches) WHERE g > 0",
+            "Window",
         ),
         (
             "SELECT mismatch_id FROM mismatches WHERE CURRENT_TIMESTAMP > '2000-01-01'",
