@@ -522,3 +522,64 @@ class JobMeta(BaseModel):
     profile: AppliedProfile | None = None
     diff: DiffSummary | None = None
     findings: list[Finding] = Field(default_factory=list)
+
+
+LoadStatus = Literal["agreed", "new", "still open", "back", "fixed", "not testable"]
+
+
+class CauseState(BaseModel):
+    """One cause in one load."""
+
+    job_id: str
+    state: Literal["open", "clear", "unknown"]
+    mismatches: int = 0
+    affected: int = Field(default=0, description="Records it affected when it was last open")
+    checkable: int = Field(default=0, description="How many of those could be checked here")
+    still_different: int = Field(
+        default=0, description="How many of those still have the same mismatch, for any reason"
+    )
+    detail: str = ""
+
+
+class CauseComparison(BaseModel):
+    title: str
+    status: LoadStatus = Field(description="Status in the latest load")
+    detail: str
+    found_as: list[str] = Field(description="Job id and finding id of every finding merged here")
+    states: list[CauseState] = Field(description="One per load, oldest first")
+
+
+class AgreedInLatest(BaseModel):
+    rule_id: str
+    type: str
+    matched: int
+    status: Literal["agreed"] = "agreed"
+    warning: str = ""
+
+
+class LoadSummary(BaseModel):
+    """Counts over the source columns that every load compared."""
+
+    job_id: str
+    name: str
+    created_at: str
+    total: int
+    real: int
+    cosmetic: int
+    agreed: int
+    unexplained: int
+    agreement: str = ""
+    profile_sha256: str = ""
+    bridge: Bridge | None = Field(
+        default=None, description="Only when every load uses the same amount columns"
+    )
+
+
+class Comparison(BaseModel):
+    loads: list[LoadSummary]
+    causes: list[CauseComparison]
+    agreed: list[AgreedInLatest] = Field(description="Rules agreed in the latest load")
+    left_out_columns: list[str]
+    warnings: list[str]
+    html: str = ""
+    markdown: str = ""

@@ -12,6 +12,7 @@ from typing import Literal
 
 import duckdb
 
+from . import compare
 from .customer_profile import (
     LoadedProfile,
     agreement_text,
@@ -37,6 +38,7 @@ from .models import (
     Bridge,
     ColumnPair,
     ColumnProfile,
+    Comparison,
     DiffSummary,
     Finding,
     FindingInput,
@@ -494,3 +496,7 @@ def report(job_id: str, root: Path | None = None) -> ReportPaths:
     job = Job(job_id, root)
     with job.lock:
         return write_report(job, job.load())
+
+
+def compare_loads(job_ids: list[str], root: Path | None = None) -> Comparison:
+    return compare.compare_loads([Job(i, root) for i in job_ids])

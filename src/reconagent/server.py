@@ -24,6 +24,7 @@ from .models import (
     AmountPair,
     ColumnPair,
     ColumnProfile,
+    Comparison,
     DiffSummary,
     Finding,
     FindingInput,
@@ -380,6 +381,22 @@ def write_report(job_id: JobId) -> ReportPaths:
     """Write report.html, report.md and checks.sql into the job folder and return the paths
     and a one-line headline."""
     return engine.report(job_id)
+
+
+@server.tool(annotations=WRITES_JOB)
+@explain_errors
+def compare_loads(
+    job_ids: Annotated[
+        list[str],
+        Field(description="2 to 5 job ids of the same migration, oldest load first"),
+    ],
+) -> Comparison:
+    """Compare mock loads: run every real cause found in any of them again in all of them, and
+    say for each whether it is fixed, still open, back, new, agreed or not testable in the
+    latest load. Also counts, money and profile per load. Writes comparison.html and
+    comparison.md into the latest job's folder. Report the facts it returns; whether the data
+    is ready is the user's decision."""
+    return engine.compare_loads(job_ids)
 
 
 def main() -> None:

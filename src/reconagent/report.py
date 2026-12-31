@@ -95,7 +95,7 @@ def headline(
     return text
 
 
-def _integrity(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> dict[str, str]:
+def integrity(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> dict[str, str]:
     """Re-run every finding's evidence. Returns finding id -> problem for those that no
     longer verify (for example because job.json was edited by hand)."""
     broken: dict[str, str] = {}
@@ -477,7 +477,7 @@ def _checks(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> str:
     return "\n".join(out)
 
 
-def _rule_results(con: duckdb.DuckDBPyConnection, meta: JobMeta) -> list[RuleResult]:
+def rule_results(con: duckdb.DuckDBPyConnection, meta: JobMeta) -> list[RuleResult]:
     """Counted again from the job database, like every other number in the report."""
     if meta.profile is None or meta.mapping is None:
         return []
@@ -493,13 +493,13 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
         raise ValueError("Run run_diff before writing a report.")
     with sandbox(job.db_path, deterministic=True) as con:
         live = active(meta.findings)
-        broken = _integrity(con, live)
+        broken = integrity(con, live)
         trusted = [f for f in meta.findings if f.finding_id not in broken]
         cov = coverage(con, trusted)
         findings = [f for f in live if f.finding_id not in broken]
         checks = _checks(con, findings)
         money = bridge(con, meta.mapping, findings, recode_for_totals(meta))
-        rules = _rule_results(con, meta)
+        rules = rule_results(con, meta)
         # Numbers printed in the report come from the job database, not from job.json.
         by_kind = dict.fromkeys(meta.diff.by_kind, 0)
         for kind, n in con.execute("SELECT kind, count(*) FROM mismatches GROUP BY 1").fetchall():

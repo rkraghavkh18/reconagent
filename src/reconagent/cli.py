@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from . import engine
+from .compare import causes_table, loads_table
 from .customer_profile import results_text
 from .jobs import Job
 from .models import APPLIED_FROM_CLI, AmountPair, Bridge, ColumnPair, MappingSuggestion
@@ -128,6 +129,20 @@ def _export(args: argparse.Namespace) -> None:
     print(f"Wrote {out}")
 
 
+def _compare(args: argparse.Namespace) -> None:
+    result = engine.compare_loads(args.job_ids)
+    print_table(loads_table(result))
+    for warning in result.warnings:
+        print(f"NOTE: {one_line(warning)}")
+    print("Causes:")
+    print_table(causes_table(result))
+    for i, load in enumerate(result.loads, start=1):
+        if load.bridge:
+            print(f"Load {i}:")
+            print_bridge(load.bridge)
+    print(f"Wrote {result.html} and {result.markdown}")
+
+
 def _score(args: argparse.Namespace) -> None:
     truth = Truth.model_validate_json(Path(args.truth).read_text("utf-8"))
     result = score(Job(args.job_id), truth)
@@ -169,6 +184,10 @@ def main() -> None:
     ex.add_argument("job_id")
     ex.add_argument("--out", required=True, metavar="FILE")
     ex.set_defaults(func=_export)
+
+    cmp = sub.add_parser("compare", help="Compare 2 to 5 loads: fixed, open, back or new")
+    cmp.add_argument("job_ids", nargs="+", metavar="JOB", help="Job ids, oldest load first")
+    cmp.set_defaults(func=_compare)
 
     sc = sub.add_parser("score", help="Score a job's findings against a truth.json")
     sc.add_argument("job_id")

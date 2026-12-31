@@ -26,6 +26,7 @@ EXPECTED_TOOLS = {
     "record_review",
     "record_decision",
     "write_report",
+    "compare_loads",
 }
 
 

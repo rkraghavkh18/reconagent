@@ -263,21 +263,25 @@ def finding_effects(
     return out
 
 
+def ranks_sql(live: list[Finding]) -> str:
+    """mismatch_id -> the rank of its highest class, from the frozen evidence."""
+    if not live:
+        return "SELECT NULL::VARCHAR AS mismatch_id, NULL::INTEGER AS rank WHERE false"
+    values = ", ".join(f"({ql(f.finding_id)}, {CLASS_RANK[finding_class(f)]})" for f in live)
+    return (
+        "SELECT e.mismatch_id, min(r.rank) AS rank FROM evidence e "
+        f"JOIN (VALUES {values}) AS r(finding_id, rank) ON r.finding_id = e.finding_id GROUP BY 1"
+    )
+
+
 def _parts(
     con: duckdb.DuckDBPyConnection, live: list[Finding]
 ) -> dict[tuple[int, str | None], dict[int, BridgePart]]:
     """Net and gross per class, with every mismatch counted once, in its highest class."""
-    ranks = (
-        "SELECT NULL::VARCHAR AS mismatch_id, NULL::INTEGER AS rank WHERE false"
-        if not live
-        else "SELECT e.mismatch_id, min(r.rank) AS rank FROM evidence e JOIN (VALUES "
-        + ", ".join(f"({ql(f.finding_id)}, {CLASS_RANK[finding_class(f)]})" for f in live)
-        + ") AS r(finding_id, rank) ON r.finding_id = e.finding_id GROUP BY 1"
-    )
     out: dict[tuple[int, str | None], dict[int, BridgePart]] = {}
     for number, currency, rank, net, gross in con.execute(
         f"SELECT a.amount_no, a.currency, coalesce(c.rank, {UNEXPLAINED_RANK}), sum(a.effect), "
-        f"sum(abs(a.effect)) FROM amount_effects a LEFT JOIN ({ranks}) c "
+        f"sum(abs(a.effect)) FROM amount_effects a LEFT JOIN ({ranks_sql(live)}) c "
         "ON c.mismatch_id = a.mismatch_id GROUP BY ALL"
     ).fetchall():
         out.setdefault((number, currency), {})[int(rank)] = BridgePart(
