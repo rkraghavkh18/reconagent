@@ -28,7 +28,7 @@ from .models import (
     Mapping,
     UnparsedAmounts,
 )
-from .sql import one, qi, ql
+from .sql import one, qi, ql, reveal
 
 DECIMAL_TYPE = "DECIMAL(38,6)"
 # At most 18 digits before the dot, so that summing millions of rows cannot overflow. Longer
@@ -65,7 +65,7 @@ def _currency_sql(column: str | None) -> str:
 def currency_label(currency: str | None) -> str:
     if currency is None:
         return "currency not given"
-    return currency or "(blank currency)"
+    return reveal(currency) or "(blank currency)"
 
 
 def tidy(value: Decimal) -> Decimal:
@@ -97,6 +97,12 @@ def check_amounts(mapping: Mapping) -> None:
             c = (a.currency.source, a.currency.target)
             if c == (a.source, a.target):
                 raise ValueError(f"{pair} cannot be its own currency column.")
+            other = next((t for s, t in keys | compare if s == c[0] and t != c[1]), None)
+            if c not in keys | compare and other is not None:
+                raise ValueError(
+                    f"The currency column {c[0]!r} is already compared with {other!r}. A source "
+                    f"column can be compared only once, so {c[0]}={c[1]} cannot be used as well."
+                )
             if c not in keys | compare:
                 raise ValueError(
                     f"The currency {c[0]}={c[1]} is not compared. Add {c[0]}={c[1]} to compare."
@@ -290,7 +296,9 @@ def _parts(
     return out
 
 
-def _unparsed(con: duckdb.DuckDBPyConnection, amount: AmountPair) -> UnparsedAmounts:
+def _unparsed(
+    con: duckdb.DuckDBPyConnection, amount: AmountPair, floats: tuple[list[str], list[str]]
+) -> UnparsedAmounts:
     counts: list[int] = []
     for table, column in (("src", amount.source), ("tgt", amount.target)):
         c = qi(column)
@@ -303,6 +311,15 @@ def _unparsed(con: duckdb.DuckDBPyConnection, amount: AmountPair) -> UnparsedAmo
         counts += [int(row[0]), int(row[1])]
     return UnparsedAmounts(
         amount_column=amount.source,
+        currency=amount.currency,
+        inexact=[
+            side
+            for side, column, stored in (
+                ("source", amount.source, floats[0]),
+                ("target", amount.target, floats[1]),
+            )
+            if column in stored
+        ],
         source_blank=counts[0],
         source_unreadable=counts[1],
         target_blank=counts[2],
@@ -364,6 +381,8 @@ def bridge(
     mapping: Mapping | None,
     live: list[Finding],
     recode: Dict[str, str] | None = None,
+    recode_note: str = "",
+    floats: tuple[list[str], list[str]] = ([], []),
 ) -> Bridge | None:
     """The whole bridge, or None when the mapping has no amounts. live are the findings that
     count (verify.active). Raises BridgeError when the parts are not the total."""
@@ -401,17 +420,29 @@ def bridge(
     return Bridge(
         lines=lines,
         findings=[FindingAmounts(finding_id=i, effects=e) for i, e in effects.items()],
-        unparsed=[_unparsed(con, a) for a in mapping.amounts],
+        unparsed=[_unparsed(con, a, floats) for a in mapping.amounts],
         totals_by=mapping.totals_by,
         control_totals=control,
         control_totals_left_out=left_out,
+        recode_note=recode_note if mapping.totals_by else "",
     )
 
 
 def unparsed_text(u: UnparsedAmounts) -> str:
+    currency = (
+        f"currency from {u.currency.source} -> {u.currency.target}"
+        if u.currency
+        else "no currency column named"
+    )
+    inexact = (
+        f". The {' and '.join(u.inexact)} file stores this amount as floating point, so digits "
+        "past about the 15th were already lost in the file"
+        if u.inexact
+        else ""
+    )
     return (
-        f"{u.amount_column}: source {u.source_blank:,} blank, {u.source_unreadable:,} unreadable; "
-        f"target {u.target_blank:,} blank, {u.target_unreadable:,} unreadable (each counted as 0)"
+        f"{u.amount_column}: {currency}; source {u.source_blank:,} blank, {u.source_unreadable:,} unreadable; "
+        f"target {u.target_blank:,} blank, {u.target_unreadable:,} unreadable (each counted as 0){inexact}"
     )
 
 
@@ -444,7 +475,7 @@ def bridge_table(b: Bridge) -> Table:
         "Difference",
         "Real problems",
         "Cosmetic",
-        *(["Agreed"] if agreed else []),
+        *([f"Agreed ({b.agreement})" if b.agreement else "Agreed"] if agreed else []),
         "Not explained",
     ]
     rows = [
@@ -471,7 +502,7 @@ def control_table(b: Bridge) -> Table:
         [
             c.amount_column,
             currency_label(c.currency),
-            c.group or "(blank)",
+            reveal(c.group) or "(blank)",
             money_text(c.source),
             money_text(c.target),
             money_text(c.difference),
@@ -481,9 +512,11 @@ def control_table(b: Bridge) -> Table:
     return header, rows
 
 
-def left_out_text(b: Bridge) -> str:
-    return (
-        f"{b.control_totals_left_out:,} more groups with smaller differences are not listed."
-        if b.control_totals_left_out
-        else ""
-    )
+def control_notes(b: Bridge) -> list[str]:
+    """What a reader of the control totals has to know. Plain text."""
+    out = [b.recode_note] if b.recode_note else []
+    if b.control_totals_left_out:
+        out.append(
+            f"{b.control_totals_left_out:,} more groups with smaller differences are not listed."
+        )
+    return out

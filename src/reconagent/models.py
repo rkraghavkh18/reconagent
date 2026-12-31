@@ -48,6 +48,11 @@ class SideInfo(BaseModel):
     path: str
     rows: int
     columns: list[str]
+    float_columns: list[str] = Field(
+        default_factory=list,
+        description="Columns the file stores as binary floating point (Parquet or JSON "
+        "numbers), so digits past about the 15th were lost before ReconAgent read them",
+    )
 
 
 class ColumnPair(BaseModel):
@@ -178,6 +183,10 @@ class AppliedProfile(BaseModel):
     profile: CustomerProfile
     sha256: str
     label: str
+    rejected_rules: list[str] = Field(
+        default_factory=list,
+        description="Rules rejected since the profile was applied. They stay out of later diffs.",
+    )
 
 
 class ProfileApplied(BaseModel):
@@ -198,6 +207,7 @@ class RuleResult(BaseModel):
     not_followed: int = Field(
         default=0, description="Records where the agreed change did not happen"
     )
+    rejected: bool = Field(default=False, description="Rejected before, so not applied")
     warning: str = ""
 
 
@@ -288,6 +298,9 @@ class DiffSummary(BaseModel):
     tables: str
     agreed_rules: list[RuleResult] = Field(
         default_factory=list, description="What each rule of the customer profile covered"
+    )
+    agreement: str = Field(
+        default="", description="Who agreed to the customer profile this job uses, if any"
     )
 
 
@@ -429,9 +442,14 @@ class BridgeLine(BaseModel):
 
 
 class UnparsedAmounts(BaseModel):
-    """Amounts that count as 0 in every total because they are blank or not plain numbers."""
+    """How one amount was read: its currency columns, and the values that count as 0 in every
+    total because they are blank or not plain numbers."""
 
     amount_column: str
+    currency: ColumnPair | None = None
+    inexact: list[str] = Field(
+        default_factory=list, description="Sides whose file stores this amount as floating point"
+    )
     source_blank: int
     source_unreadable: int
     target_blank: int
@@ -456,6 +474,12 @@ class Bridge(BaseModel):
         default_factory=list, description="Totals per group. Not attributed to causes."
     )
     control_totals_left_out: int = 0
+    agreement: str = Field(
+        default="", description="Who agreed to the profile, unless the user confirmed it"
+    )
+    recode_note: str = Field(
+        default="", description="Source codes an agreed rule translated in the control totals"
+    )
 
 
 class Verification(BaseModel):

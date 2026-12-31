@@ -505,6 +505,32 @@ def one_line(text: object) -> str:
     return " ".join("".join(ch if ch.isprintable() else " " for ch in str(text)).split())
 
 
+# Printable according to Unicode, but drawn as nothing or as a blank.
+_LOOKS_BLANK = frozenset(
+    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0]
+    + [*range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)]
+)
+
+
+def reveal(text: str) -> str:
+    """The text with everything a reader could not see written as an escape: control and
+    invisible characters, unusual spaces, and spaces at the ends or next to each other. Two
+    different values therefore never look the same because of a character nobody can see. An
+    accent stored apart from its letter is escaped too, since it looks like the usual form."""
+    out = []
+    split_accents = not unicodedata.is_normalized("NFC", text)
+    for i, ch in enumerate(text):
+        plain_space = ch == " " and 0 < i < len(text) - 1 and text[i - 1] != " "
+        visible = ch != " " and ch.isprintable() and ord(ch) not in _LOOKS_BLANK
+        if split_accents and unicodedata.category(ch).startswith("M"):
+            visible = False
+        if visible or plain_space:
+            out.append(ch)
+        else:
+            out.append(f"\\u{ord(ch):04x}" if ord(ch) < 0x10000 else f"\\U{ord(ch):08x}")
+    return "".join(out)
+
+
 def to_cell(value: Any) -> Cell:
     if value is None or isinstance(value, bool | int | float):
         return value

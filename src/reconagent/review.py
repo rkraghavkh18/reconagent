@@ -90,6 +90,12 @@ def record_decision(
             f"The user confirmed '{finding.decision}' for {finding_id} directly. A relayed "
             "decision cannot change that; the user has to confirm the change."
         )
+    if finding.origin == "agreed" and meta.profile is not None:
+        # Kept with the profile, because the next diff makes the agreed findings again.
+        kept = [r for r in meta.profile.rejected_rules if r != finding.agreed_rule]
+        meta.profile.rejected_rules = (
+            [*kept, finding.agreed_rule] if decision == "rejected" else kept
+        )
     finding.decision = decision
     finding.decision_note = note
     finding.decision_source = source

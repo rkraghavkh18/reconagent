@@ -49,7 +49,9 @@ def load_table(con: duckdb.DuckDBPyConnection, table: str, path: Path) -> SideIn
         source = f"{reader}({ql(str(path))})"
 
     con.execute(f"CREATE OR REPLACE TEMP VIEW _raw AS SELECT * FROM {source}")
-    columns = [str(r[0]) for r in con.execute("DESCRIBE _raw").fetchall()]
+    described = con.execute("DESCRIBE _raw").fetchall()
+    columns = [str(r[0]) for r in described]
+    floats = [str(r[0]) for r in described if str(r[1]) in ("DOUBLE", "FLOAT")]
     if not columns:
         raise ValueError(f"No columns found in {path}")
     too_long = [c for c in columns if len(c) > 200]
@@ -76,4 +78,4 @@ def load_table(con: duckdb.DuckDBPyConnection, table: str, path: Path) -> SideIn
             f"{longest:,} characters; limits {max_rows:,} rows and {max_value:,} characters). "
             "Raise RECONAGENT_MAX_ROWS or RECONAGENT_MAX_VALUE_KB if you have the memory."
         )
-    return SideInfo(path=str(path), rows=rows, columns=columns)
+    return SideInfo(path=str(path), rows=rows, columns=columns, float_columns=floats)

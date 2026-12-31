@@ -21,9 +21,9 @@ from .customer_profile import (
     count_rule,
     describe,
     export,
+    job_bridge,
     parse,
     read_limited,
-    recode_for_totals,
     rule_finding,
     rule_result,
     to_mapping,
@@ -54,7 +54,7 @@ from .models import (
     RuleResult,
     Verification,
 )
-from .money import bridge, check_amounts
+from .money import check_amounts
 from .profile import profile_column
 from .report import write_report
 from .review import record_decision, record_review
@@ -315,6 +315,10 @@ def _apply_rules(job: Job, meta: JobMeta) -> list[RuleResult]:
     check_rules(meta.profile.profile)  # job.json is re-checked, not trusted
     results: list[RuleResult] = []
     for rule in meta.profile.profile.agreed:
+        if rule.id in meta.profile.rejected_rules:
+            with sandbox(job.db_path, deterministic=True) as con:
+                results.append(rule_result(con, rule, meta.mapping, None, rejected=True))
+            continue
         with sandbox(job.db_path, deterministic=True) as con:
             count = count_rule(con, rule)
         saved = (
@@ -348,6 +352,7 @@ def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) 
         job.save(meta)
         if meta.profile is not None:
             meta.diff.agreed_rules = _apply_rules(job, meta)
+            meta.diff.agreement = agreement_text(meta.profile)
             job.save(meta)
         return meta.diff
 
@@ -451,7 +456,7 @@ def findings(job_id: str, root: Path | None = None) -> FindingsView:
             raise ValueError("Run run_diff first.")
         with sandbox(job.db_path, deterministic=True) as con:
             cov = coverage(con, meta.findings)
-            money = bridge(con, meta.mapping, active(meta.findings), recode_for_totals(meta))
+            money = job_bridge(con, meta, active(meta.findings))
         return FindingsView(
             findings=meta.findings,
             coverage=cov,

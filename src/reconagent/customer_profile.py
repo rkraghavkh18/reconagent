@@ -14,7 +14,6 @@ A profile is a YAML file, and the model could write one that hides real problems
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -30,9 +29,11 @@ from .models import (
     AgreedRule,
     AmountPair,
     AppliedProfile,
+    Bridge,
     ColumnPair,
     CustomerProfile,
     ExcludedRowsRule,
+    Finding,
     FindingInput,
     IgnoreCaseRule,
     IgnoreOuterSpacesRule,
@@ -44,10 +45,25 @@ from .models import (
     SameDateRule,
     ValueMapRule,
 )
-from .money import amount_sql
-from .sql import DATE_FORMATS, has_hidden_characters, one, one_line, qi, ql
+from .money import amount_sql, bridge
+from .sql import DATE_FORMATS, execute, has_hidden_characters, one, one_line, qi, ql, reveal
 
 MAX_BYTES = 64 * 1024
+MAX_DEPTH = 20
+RULE_TIMEOUT = 60
+# try_strptime is lenient (it reads 31.12.24 as the year 24), so the rule also checks that the
+# text has the shape the user was shown.
+_D, _Y = "[0-9]{1,2}", "[0-9]{4}"
+DATE_SHAPES = {
+    "%Y-%m-%d": f"{_Y}-{_D}-{_D}",
+    "%d.%m.%Y": f"{_D}[.]{_D}[.]{_Y}",
+    "%d/%m/%Y": f"{_D}/{_D}/{_Y}",
+    "%m/%d/%Y": f"{_D}/{_D}/{_Y}",
+    "%Y%m%d": "[0-9]{8}",
+    "%d-%m-%Y": f"{_D}-{_D}-{_Y}",
+    "%Y/%m/%d": f"{_Y}/{_D}/{_D}",
+}
+assert set(DATE_SHAPES) == set(DATE_FORMATS)
 _PLAIN_NUMBER = re.compile(r"[0-9]{1,18}([.][0-9]{1,6})?")
 
 
@@ -60,8 +76,9 @@ class LoadedProfile:
 
 
 def quoted(text: object) -> str:
-    """Text from a file, on one line and in quotes it cannot close."""
-    return json.dumps(one_line(text), ensure_ascii=False)
+    """Text from a file, in quotes it cannot close, with nothing hidden or tidied away."""
+    escaped = str(text).replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{reveal(escaped)}"'
 
 
 # --- loading ---------------------------------------------------------------------------
@@ -91,15 +108,43 @@ def _only_strings(value: Any, where: str) -> None:
     )
 
 
+def _check_tokens(text: str) -> None:
+    """Refuse YAML features a profile never needs, before anything is built from them. Aliases
+    can make a tiny file expand without limit, tags call constructors, and deep nesting is slow."""
+    depth = 0
+    for token in yaml.scan(text):
+        if isinstance(token, yaml.AliasToken | yaml.AnchorToken):
+            raise ValueError("YAML anchors and aliases (& and *) are not allowed in a profile.")
+        if isinstance(token, yaml.TagToken):
+            raise ValueError("YAML tags (!) are not allowed in a profile.")
+        if isinstance(
+            token,
+            yaml.FlowMappingStartToken
+            | yaml.FlowSequenceStartToken
+            | yaml.BlockMappingStartToken
+            | yaml.BlockSequenceStartToken,
+        ):
+            depth += 1
+        elif isinstance(
+            token, yaml.FlowMappingEndToken | yaml.FlowSequenceEndToken | yaml.BlockEndToken
+        ):
+            depth -= 1
+        if depth > MAX_DEPTH:
+            raise ValueError("The profile is nested too deeply.")
+
+
 def parse(raw: bytes) -> LoadedProfile:
     if len(raw) > MAX_BYTES:
         raise ValueError(f"The profile is larger than {MAX_BYTES // 1024} KB.")
     try:
         text = raw.decode("utf-8-sig")
-        # Aliases can make a tiny file expand without limit, and a profile never needs them.
-        if any(isinstance(t, yaml.AliasToken | yaml.AnchorToken) for t in yaml.scan(text)):
-            raise ValueError("YAML anchors and aliases (& and *) are not allowed in a profile.")
-        data = yaml.safe_load(text)
+        _check_tokens(text)
+        try:
+            data = yaml.safe_load(text)
+        except (ValueError, OverflowError) as exc:  # an unquoted 2026-13-45, for example
+            raise ValueError(
+                "A value looks like a date or number that YAML cannot read. Put quotes around it."
+            ) from exc
         if not isinstance(data, dict):
             raise ValueError("The profile must be a YAML mapping with version, name and keys.")
         version = data.get("version")
@@ -283,14 +328,15 @@ def rule_sql(rule: AgreedRule) -> str:
     if isinstance(rule, SameDateRule):
         return _value_mismatch(
             rule,
-            f"try_strptime(source_value, {ql(rule.source_format)}) = "
+            f"regexp_full_match(source_value, {ql(DATE_SHAPES[rule.source_format])}) "
+            f"AND regexp_full_match(target_value, {ql(DATE_SHAPES[rule.target_format])}) "
+            f"AND try_strptime(source_value, {ql(rule.source_format)}) = "
             f"try_strptime(target_value, {ql(rule.target_format)})",
         )
     if isinstance(rule, ValueMapRule):
-        pairs = " OR ".join(
-            f"(source_value = {ql(a)} AND target_value = {ql(b)})" for a, b in rule.map.items()
-        )
-        return _value_mismatch(rule, f"({pairs})")
+        # CASE and not one OR per pair: planning thousands of ORs takes minutes.
+        cases = " ".join(f"WHEN {ql(a)} THEN {ql(b)}" for a, b in rule.map.items())
+        return _value_mismatch(rule, f"target_value = CASE source_value {cases} END")
     if isinstance(rule, NumericToleranceRule):
         # NULL for a blank or unreadable value, so those never match.
         difference = f"({amount_sql('source_value')}) - ({amount_sql('target_value')})"
@@ -298,7 +344,7 @@ def rule_sql(rule: AgreedRule) -> str:
             rule, f"abs({difference}) <= CAST({ql(rule.max_difference)} AS DECIMAL(38,6))"
         )
     if isinstance(rule, IgnoreOuterSpacesRule):
-        return _value_mismatch(rule, "trim(source_value) = trim(target_value)")
+        return _value_mismatch(rule, "trim(source_value, ' ') = trim(target_value, ' ')")
     if isinstance(rule, IgnoreCaseRule):
         return _value_mismatch(rule, "lower(source_value) = lower(target_value)")
     kind, table = (
@@ -343,7 +389,7 @@ def rule_finding(rule: AgreedRule, count: int) -> FindingInput:
 
 
 def count_rule(con: duckdb.DuckDBPyConnection, rule: AgreedRule) -> int:
-    return int(one(con, f"SELECT count(*) FROM ({rule_sql(rule)})")[0])
+    return int(execute(con, f"SELECT count(*) FROM ({rule_sql(rule)})", RULE_TIMEOUT)[1][0][0])
 
 
 def not_followed(
@@ -374,8 +420,17 @@ def not_followed(
     return 0, ""
 
 
+def rejected_rules(meta: JobMeta) -> set[str]:
+    out = {f.agreed_rule for f in meta.findings if f.decision == "rejected" and f.agreed_rule}
+    return out | set(meta.profile.rejected_rules if meta.profile else [])
+
+
 def rule_result(
-    con: duckdb.DuckDBPyConnection, rule: AgreedRule, mapping: Mapping, finding_id: str | None
+    con: duckdb.DuckDBPyConnection,
+    rule: AgreedRule,
+    mapping: Mapping,
+    finding_id: str | None,
+    rejected: bool = False,
 ) -> RuleResult:
     broken, what = not_followed(con, rule, mapping)
     return RuleResult(
@@ -384,6 +439,7 @@ def rule_result(
         matched=count_rule(con, rule),
         finding_id=finding_id,
         not_followed=broken,
+        rejected=rejected,
         warning=f"Rule {rule.id} was not followed: {broken:,} {what}." if broken else "",
     )
 
@@ -393,7 +449,9 @@ def results_text(results: list[RuleResult]) -> list[str]:
     lines = [
         f"{r.rule_id} ({r.type}): "
         + (
-            f"{r.matched:,} mismatches ({r.finding_id or 'NOT applied'})"
+            f"rejected, so not applied (it would cover {r.matched:,} mismatches)"
+            if r.rejected
+            else f"{r.matched:,} mismatches ({r.finding_id or 'NOT applied'})"
             if r.matched
             else "matched nothing"
         )
@@ -406,7 +464,7 @@ def recode_for_totals(meta: JobMeta) -> dict[str, str]:
     """Agreed code changes for the totals_by column, unless the user rejected the rule."""
     if meta.profile is None or meta.mapping is None or meta.mapping.totals_by is None:
         return {}
-    rejected = {f.agreed_rule for f in meta.findings if f.decision == "rejected"}
+    rejected = rejected_rules(meta)
     out: dict[str, str] = {}
     for rule in meta.profile.profile.agreed:
         if (
@@ -416,6 +474,37 @@ def recode_for_totals(meta: JobMeta) -> dict[str, str]:
         ):
             out = {**rule.map, **out}
     return out
+
+
+MAX_LISTED = 20
+
+
+def recode_note(meta: JobMeta) -> str:
+    """Said under the control totals, because a recode moves money between groups there."""
+    recode = recode_for_totals(meta)
+    if not recode or meta.profile is None:
+        return ""
+    pairs = [f"{quoted(a)} as {quoted(b)}" for a, b in recode.items()]
+    more = f" and {len(pairs) - MAX_LISTED:,} more" if len(pairs) > MAX_LISTED else ""
+    return (
+        f"Source codes are counted under the code the profile maps them to ({agreement_text(meta.profile)}): "
+        f"{', '.join(pairs[:MAX_LISTED])}{more}."
+    )
+
+
+def job_bridge(con: duckdb.DuckDBPyConnection, meta: JobMeta, live: list[Finding]) -> Bridge | None:
+    """The money bridge of a job, with everything its reader has to be told."""
+    money = bridge(
+        con,
+        meta.mapping,
+        live,
+        recode_for_totals(meta),
+        recode_note(meta),
+        (meta.source.float_columns, meta.target.float_columns),
+    )
+    if money and meta.profile and not is_confirmed(meta.profile):
+        money.agreement = agreement_text(meta.profile)
+    return money
 
 
 def is_confirmed(profile: AppliedProfile | None) -> bool:
@@ -438,7 +527,7 @@ def export(meta: JobMeta) -> str:
     """The job's mapping, amounts and every applied rule the user did not reject, as YAML."""
     if meta.mapping is None:
         raise ValueError("This job has no mapping yet, so there is nothing to export.")
-    rejected = {f.agreed_rule for f in meta.findings if f.decision == "rejected"}
+    rejected = rejected_rules(meta)
     rules = meta.profile.profile.agreed if meta.profile else []
 
     def pair(p: ColumnPair) -> dict[str, str]:
@@ -446,7 +535,9 @@ def export(meta: JobMeta) -> str:
 
     data: dict[str, Any] = {
         "version": 1,
-        "name": meta.profile.profile.name if meta.profile else one_line(meta.name) or "recon",
+        "name": meta.profile.profile.name
+        if meta.profile
+        else one_line(meta.name)[:140].strip() or "recon",
         "keys": [pair(k) for k in meta.mapping.keys],
         "compare": [pair(c) for c in meta.mapping.compare],
     }

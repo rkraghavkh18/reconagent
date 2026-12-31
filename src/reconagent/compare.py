@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 import duckdb
 
-from .customer_profile import agreement_text, is_confirmed, recode_for_totals
+from .customer_profile import agreement_text, is_confirmed, job_bridge, rejected_rules
 from .jobs import Job
 from .models import (
     AgreedInLatest,
@@ -34,13 +34,13 @@ from .money import (
     CLASS_RANK,
     UNEXPLAINED_RANK,
     Table,
-    bridge,
     bridge_table,
     finding_class,
     ranks_sql,
+    unparsed_text,
 )
 from .report import BRIDGE_NOTE, CSS, html_table, integrity, md, md_table, rule_results
-from .sql import SQLRejected, clip, execute, one_line, ql, sandbox
+from .sql import SQLRejected, clip, execute, one_line, ql, reveal, sandbox
 from .verify import active, evidence_ids_sql, valid_body
 
 MIN_LOADS, MAX_LOADS = 2, 5
@@ -89,12 +89,17 @@ def _locked(jobs: list[Job]) -> Iterator[None]:
         yield
 
 
+def _compared(meta: JobMeta) -> dict[str, str]:
+    """Source column -> target column, for the pairs the diff really compared. It skips a pair
+    that is also a key pair."""
+    assert meta.mapping is not None
+    keys = {(k.source, k.target) for k in meta.mapping.keys}
+    return {p.source: p.target for p in meta.mapping.compare if (p.source, p.target) not in keys}
+
+
 def _common_columns(metas: list[JobMeta]) -> tuple[list[str], list[str]]:
     """Source columns every load compared, and the ones only some of them did."""
-    per_load = []
-    for m in metas:
-        assert m.mapping is not None
-        per_load.append([p.source for p in m.mapping.compare])
+    per_load = [list(_compared(m)) for m in metas]
     common = [c for c in per_load[0] if all(c in columns for columns in per_load)]
     left_out = sorted({c for columns in per_load for c in columns} - set(common))
     return common, left_out
@@ -153,6 +158,7 @@ class _Checked:
     checkable: int
     still_different: int
     why_not: str
+    note: str
 
 
 def _check(load: _Load, affected: dict[str, tuple[str, str | None]]) -> _Checked:
@@ -174,7 +180,8 @@ def _check(load: _Load, affected: dict[str, tuple[str, str | None]]) -> _Checked
                         WHEN a.kind IN ('duplicate_key_source', 'duplicate_key_target')
                             THEN sn > 0 AND tn > 0
                         ELSE true END AS ok,
-                   a.id IN (SELECT mismatch_id FROM mismatches) AS still
+                   a.kind NOT IN ('null_key_source', 'null_key_target')
+                       AND a.id IN (SELECT mismatch_id FROM mismatches) AS still
             FROM a LEFT JOIN s ON s._key = a.k LEFT JOIN t ON t._key = a.k),
         per_record AS (
             SELECT record, bool_and(ok) AS ok, bool_or(still) AS still,
@@ -199,7 +206,29 @@ def _check(load: _Load, affected: dict[str, tuple[str, str | None]]) -> _Checked
         )
         if n
     ]
-    return _Checked(total, ok, still, ", ".join(reasons))
+    empty = {"null_key_source": "source", "null_key_target": "target"}
+    kinds = sorted({kind for kind, _ in affected.values()} & set(empty))
+    notes = []
+    for kind in kinds:
+        n = load.con.execute("SELECT count(*) FROM mismatches WHERE kind = ?", [kind]).fetchone()
+        assert n is not None
+        # The id of such a row is its position in the file, so it cannot be recognised again.
+        notes.append(
+            f"rows with an empty key cannot be followed between loads, and this one has "
+            f"{int(n[0]):,} in the {empty[kind]}"
+        )
+    return _Checked(total, ok, still, ", ".join(reasons), "; ".join(notes))
+
+
+def _already_there(load: _Load, ids: dict[str, tuple[str, str | None]]) -> int:
+    """How many of these mismatches exist in a load, whatever its evidence says."""
+    followable = [i for i, (kind, _) in ids.items() if not kind.startswith("null_key")]
+    row = load.con.execute(
+        "SELECT count(*) FROM mismatches WHERE mismatch_id IN (SELECT unnest(?::VARCHAR[]))",
+        [followable],
+    ).fetchone()
+    assert row is not None
+    return int(row[0])
 
 
 def _states(loads: list[_Load], cause: _Cause) -> list[CauseState]:
@@ -227,13 +256,17 @@ def _states(loads: list[_Load], cause: _Cause) -> list[CauseState]:
                 checkable=c.checkable,
                 still_different=c.still_different,
                 detail=f"{c.checkable:,} of {c.affected:,} affected records could be checked"
-                + (f" ({c.why_not})" if c.why_not else ""),
+                + (f" ({c.why_not})" if c.why_not else "")
+                + (f"; {c.note}" if c.note else ""),
             )
         states.append(state)
     return states
 
 
-def _status(states: list[CauseState], agreed_now: bool) -> tuple[LoadStatus, str]:
+def _status(
+    states: list[CauseState], agreed_now: bool, already: list[int]
+) -> tuple[LoadStatus, str]:
+    """already: how many of the latest load's mismatches of this cause each load has."""
     now = states[-1]
     if now.state == "unknown":
         return "not testable", now.detail
@@ -250,12 +283,24 @@ def _status(states: list[CauseState], agreed_now: bool) -> tuple[LoadStatus, str
         return "agreed", f"{rows}, all covered by agreed rules"
     known = [s for s in states[:-1] if s.state != "unknown"]
     if not any(s.state == "open" for s in known):
+        seen = [f"{n:,} in load {i}" for i, n in enumerate(already, start=1) if n]
+        if seen:
+            rows += f"; some of them already differed in the same place: {', '.join(seen)}"
         return "new", rows
-    return ("still open" if known[-1].state == "open" else "back"), rows
+    if known[-1].state == "open":
+        return "still open", rows
+    if known[-1].still_different:
+        rows += (
+            f"; {known[-1].still_different:,} records also differed in the same place in the load "
+            "where this cause was clear"
+        )
+    return "back", rows
 
 
 def _class_ids(load: _Load, wanted: str) -> set[str]:
     ids = [f.finding_id for f in load.live if finding_class(f) == wanted]
+    if not ids:
+        return set()  # a job from before v0.3 has no evidence table
     return {
         str(r[0])
         for r in load.con.execute(
@@ -299,11 +344,36 @@ def _warnings(loads: list[_Load], left_out: list[str], same_amounts: bool) -> li
             + ", ".join(left_out)
             + "."
         )
+    # A renamed column is normal, but comparing another target column can also make a problem
+    # disappear, so it is always said.
+    targets: list[dict[str, str]] = []
+    for x in loads:
+        assert x.meta.mapping is not None
+        targets.append({**_compared(x.meta), **{k.source: k.target for k in x.meta.mapping.keys}})
+    for column in [c for c in targets[0] if all(c in t for t in targets)]:
+        names = [t[column] for t in targets]
+        if len(set(names)) > 1:
+            out.append(
+                f"Source column {reveal(column)} was compared with different target columns: "
+                + ", ".join(f"{reveal(n)} in load {i}" for i, n in enumerate(names, start=1))
+                + ". A change in its mismatches may only come from that."
+            )
     hashes = [x.meta.profile.sha256 if x.meta.profile else "" for x in loads]
     if len(set(hashes)) > 1:
         out.append(
             "The customer profile is not the same in every load, so agreed counts cannot be "
             "compared directly."
+        )
+    rejected = [rejected_rules(x.meta) for x in loads]
+    if any(r != rejected[0] for r in rejected):
+        out.append(
+            "Agreed rules were rejected in some loads only, so agreed counts cannot be compared "
+            "directly: "
+            + "; ".join(
+                f"{x.job.job_id}: {', '.join(sorted(r)) or 'none'}"
+                for x, r in zip(loads, rejected, strict=True)
+            )
+            + "."
         )
     for x in loads:
         if x.meta.profile and not is_confirmed(x.meta.profile):
@@ -365,9 +435,7 @@ def _compare(loads: list[_Load]) -> Comparison:
         _summary(
             x,
             scope,
-            bridge(x.con, x.meta.mapping, x.live, recode_for_totals(x.meta))
-            if same_amounts
-            else None,
+            job_bridge(x.con, x.meta, x.live) if same_amounts else None,
         )
         for x in loads
     ]
@@ -379,8 +447,12 @@ def _compare(loads: list[_Load]) -> Comparison:
     causes = []
     for cause in _causes(loads, scope):
         states = _states(loads, cause)
-        now = set(cause.ids(len(loads) - 1))
-        status, detail = _status(states, bool(now) and now <= agreed_ids)
+        now = cause.ids(len(loads) - 1)
+        status, detail = _status(
+            states,
+            bool(now) and set(now) <= agreed_ids,
+            [_already_there(x, now) for x in loads[:-1]] if now else [],
+        )
         causes.append(
             CauseComparison(
                 title=cause.found[-1][1].title,
@@ -390,14 +462,13 @@ def _compare(loads: list[_Load]) -> Comparison:
                 states=states,
             )
         )
-    rejected = {f.agreed_rule for f in latest.meta.findings if f.decision == "rejected"}
     return Comparison(
         loads=summaries,
         causes=causes,
         agreed=[
             AgreedInLatest(rule_id=r.rule_id, type=r.type, matched=r.matched, warning=r.warning)
             for r in rule_results(latest.con, latest.meta)
-            if r.rule_id not in rejected and r.finding_id not in latest.broken
+            if not r.rejected and r.finding_id not in latest.broken
         ],
         left_out_columns=left_out,
         warnings=_warnings(loads, left_out, same_amounts),
@@ -426,7 +497,9 @@ def loads_table(c: Comparison) -> Table:
 
 
 def _state_text(s: CauseState) -> str:
-    return f"open ({s.mismatches:,})" if s.state == "open" else s.state
+    if s.state == "open":
+        return f"open ({s.mismatches:,})"
+    return f"{s.state} ({s.still_different:,} still differ)" if s.still_different else s.state
 
 
 def causes_table(c: Comparison) -> Table:
@@ -465,6 +538,7 @@ def _markdown(c: Comparison) -> str:
     for i, x in enumerate(c.loads, start=1):
         if x.bridge:
             lines += [f"## Money bridge, load {i}", "", *md_table(bridge_table(x.bridge))]
+            lines += [*[f"- {md(unparsed_text(u))}" for u in x.bridge.unparsed], ""]
     if any(x.bridge for x in c.loads):
         lines += [md(BRIDGE_NOTE), ""]
     return "\n".join(lines)
@@ -476,7 +550,9 @@ def _html(c: Comparison) -> str:
 
     warnings = "".join(f"<p class='warn'>{e(w)}</p>" for w in c.warnings)
     bridges = "".join(
-        f"<h2>Money bridge, load {i}</h2>{html_table(bridge_table(x.bridge))}"
+        f"<h2>Money bridge, load {i}</h2>{html_table(bridge_table(x.bridge))}<ul class='muted'>"
+        + "".join(f"<li>{e(unparsed_text(u))}</li>" for u in x.bridge.unparsed)
+        + "</ul>"
         for i, x in enumerate(c.loads, start=1)
         if x.bridge
     )

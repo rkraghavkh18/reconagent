@@ -18,7 +18,7 @@ import pytest
 from reconagent import engine
 from reconagent.jobs import Job
 from reconagent.models import AmountPair, Bridge, ColumnPair, FindingInput, JobMeta
-from reconagent.money import BridgeError, money_text
+from reconagent.money import BridgeError, bridge_table, money_text, unparsed_text
 from reconagent.synth import Truth, write_dataset
 
 from .conftest import oracle_finding
@@ -404,6 +404,53 @@ def test_agent_sql_cannot_read_the_effects_table(tmp_path: Path) -> None:
     job_id = _job(tmp_path, text, text, ["amt=amt"], [_amount("amt=amt")])
     with pytest.raises(ValueError, match="Unknown table"):
         engine.sql(job_id, "SELECT * FROM amount_effects", root=tmp_path / "ws")
+
+
+def test_the_bridge_names_its_currency_columns(tmp_path: Path) -> None:
+    text = "id,co,cur,amt\n1,EUR,JPY,5\n"
+    job_id = _job(
+        tmp_path, text, text, ["co=co", "cur=cur", "amt=amt"], [_amount("amt=amt", "co=co")]
+    )
+    html = Path(engine.report(job_id, root=tmp_path / "ws").html).read_text("utf-8")
+    assert "amt: currency from co -&gt; co; source 0 blank" in html
+
+
+def test_groups_that_differ_by_a_hidden_character_look_different(tmp_path: Path) -> None:
+    text = 'id,cur,amt\n1,EUR,1\n2,"EUR\t",2\n3,EUR\u200b,3\n'
+    job_id = _job(tmp_path, text, text, ["cur=cur", "amt=amt"], [_amount("amt=amt", "cur=cur")])
+    labels = {row[1] for row in bridge_table(_bridge(job_id, tmp_path / "ws"))[1]}
+    assert labels == {"EUR", "EUR\\u0009", "EUR\\u200b"}
+
+
+def test_floating_point_files_are_flagged(tmp_path: Path) -> None:
+    for name, value in (("s", "1234567890123.78"), ("t", '"1234567890123.79"')):
+        (tmp_path / f"{name}.json").write_text(f'[{{"id": "1", "amt": {value}}}]', "utf-8")
+    root = tmp_path / "ws"
+    job = engine.start(str(tmp_path / "s.json"), str(tmp_path / "t.json"), "json", root=root)
+    pairs = [_pair("amt=amt")]
+    engine.set_mapping(job.job_id, [_pair("id=id")], pairs, root=root, amounts=[_amount("amt=amt")])
+    engine.diff(job.job_id, root=root)
+    text = unparsed_text(_bridge(job.job_id, root).unparsed[0])
+    assert "The source file stores this amount as floating point" in text
+
+
+def test_one_source_currency_for_two_targets_gets_a_useful_message(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="already compared with 'c1'"):
+        _job(
+            tmp_path,
+            "id,cur,a1,a2\n1,EUR,1,2\n",
+            "id,c1,c2,a1,a2\n1,EUR,EUR,1,2\n",
+            ["cur=c1", "a1=a1", "a2=a2"],
+            [_amount("a1=a1", "cur=c1"), _amount("a2=a2", "cur=c2")],
+        )
+
+
+def test_amount_option_accepts_colons_in_column_names(tmp_path: Path) -> None:
+    text = "id,Betrag: netto,cur\n1,5,EUR\n2,6,EUR\n"
+    (tmp_path / "s.csv").write_text(text, "utf-8")
+    amount = "Betrag: netto=Betrag: netto:cur=cur"
+    out = _cli(tmp_path, "run", "s.csv", "s.csv", "--key", "id=id", "--amount", amount)
+    assert "Betrag: netto: currency from cur -> cur" in out
 
 
 # --- nothing changes without amounts ---------------------------------------------------------

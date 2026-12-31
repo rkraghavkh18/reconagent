@@ -15,8 +15,9 @@ import duckdb
 from .customer_profile import (
     agreement_text,
     is_confirmed,
+    job_bridge,
     quoted,
-    recode_for_totals,
+    rejected_rules,
     results_text,
     rule_result,
 )
@@ -24,12 +25,11 @@ from .jobs import Job
 from .models import Bridge, Coverage, Finding, JobMeta, ReportPaths, RuleResult
 from .money import (
     Table,
-    bridge,
     bridge_table,
+    control_notes,
     control_table,
     effect_text,
     finding_class,
-    left_out_text,
     unparsed_text,
 )
 from .sql import SQLRejected, canonical, check_select, one, one_line, sandbox
@@ -185,8 +185,8 @@ def _bridge_md(b: Bridge) -> list[str]:
     lines += [f"- {md(unparsed_text(u))}" for u in b.unparsed] + [""]
     if b.totals_by:
         lines += ["### Control totals", "", *md_table(control_table(b)), md(CONTROL_NOTE), ""]
-        if left_out_text(b):
-            lines += [md(left_out_text(b)), ""]
+        for note in control_notes(b):
+            lines += [md(note), ""]
     return lines
 
 
@@ -199,7 +199,7 @@ def _bridge_html(b: Bridge) -> str:
     if b.totals_by:
         out += (
             f"<h3>Control totals</h3>{html_table(control_table(b))}"
-            f"<p class='muted'>{html.escape(CONTROL_NOTE)} {html.escape(left_out_text(b))}</p>"
+            f"<p class='muted'>{html.escape(CONTROL_NOTE)} {html.escape(' '.join(control_notes(b)))}</p>"
         )
     return out
 
@@ -342,11 +342,16 @@ def _html(
     def e(text: object) -> str:
         return html.escape(one_line(text))
 
+    label = _unconfirmed(meta)
     stats = [
         ("Mismatches", cov.total_mismatches),
         ("Real problems", cov.real_issue_mismatches),
         ("Cosmetic", cov.cosmetic_mismatches),
-        *([("Agreed", cov.agreed_mismatches)] if cov.agreed_mismatches else []),
+        *(
+            [(f"Agreed ({label})" if label else "Agreed", cov.agreed_mismatches)]
+            if cov.agreed_mismatches
+            else []
+        ),
         ("Not explained", cov.unexplained),
     ]
     cards = []
@@ -482,8 +487,9 @@ def rule_results(con: duckdb.DuckDBPyConnection, meta: JobMeta) -> list[RuleResu
     if meta.profile is None or meta.mapping is None:
         return []
     ids = {f.agreed_rule: f.finding_id for f in meta.findings if f.origin == "agreed"}
+    rejected = rejected_rules(meta)
     return [
-        rule_result(con, rule, meta.mapping, ids.get(rule.id))
+        rule_result(con, rule, meta.mapping, ids.get(rule.id), rule.id in rejected)
         for rule in meta.profile.profile.agreed
     ]
 
@@ -498,7 +504,7 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
         cov = coverage(con, trusted)
         findings = [f for f in live if f.finding_id not in broken]
         checks = _checks(con, findings)
-        money = bridge(con, meta.mapping, findings, recode_for_totals(meta))
+        money = job_bridge(con, meta, findings)
         rules = rule_results(con, meta)
         # Numbers printed in the report come from the job database, not from job.json.
         by_kind = dict.fromkeys(meta.diff.by_kind, 0)

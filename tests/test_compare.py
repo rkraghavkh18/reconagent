@@ -248,6 +248,99 @@ def test_tampered_findings_do_not_count(tmp_path: Path) -> None:
     assert (c.loads[0].real, c.loads[0].unexplained) == (0, 2)
 
 
+def test_comparing_another_target_column_is_said(tmp_path: Path) -> None:
+    """The files are the same. Only the mapping changed, so nothing was fixed."""
+    src, tgt = "id,a,st\n1,x,o\n2,x,o\n", "id,a,old,st\n1,BAD,x,o\n2,BAD,x,o\n"
+    first = _small(tmp_path, "l1", src, tgt, (IS_BAD, 2))
+    second = _small(tmp_path, "l2", src, tgt)
+    root = tmp_path / "ws"
+    engine.set_mapping(
+        second, [ColumnPair(source="id", target="id")],
+        [ColumnPair(source="a", target="old"), ColumnPair(source="st", target="st")], root=root,
+    )  # fmt: skip
+    engine.diff(second, root=root)
+    c = engine.compare_loads([first, second], root=root)
+    assert any(
+        "Source column a was compared with different target columns: a in load 1, old in load 2"
+        in w
+        for w in c.warnings
+    )
+
+
+def test_a_key_pair_does_not_count_as_compared(tmp_path: Path) -> None:
+    src, tgt = "id,k,a\n1,1,x\n2,2,x\n", "id,k,a\n1,1,x\n2,9,x\n"
+    root = tmp_path / "ws"
+    first = _small(tmp_path, "l1", src, tgt, ("source_column = 'k'", 1), compare="k a")
+    # In load 2 the pair k=k is part of the key, so the diff never compares its values.
+    second = _small(tmp_path, "l2", src, tgt, compare="k a")
+    meta = Job(second, root).load()
+    assert meta.mapping is not None
+    meta.mapping.compare.append(ColumnPair(source="id", target="id"))
+    Job(second, root).save(meta)
+    assert engine.compare_loads([first, second], root=root).left_out_columns == []
+    for job in (first, second):
+        meta = Job(job, root).load()
+        assert meta.mapping is not None
+        if job == second:
+            meta.mapping.keys = [ColumnPair(source="id", target="k")]
+            meta.mapping.compare = [ColumnPair(source="id", target="k")]
+        Job(job, root).save(meta)
+    c = engine.compare_loads([first, second], root=root)
+    assert set(c.left_out_columns) == {"a", "k"} and c.causes == []
+
+
+def test_back_says_when_the_records_were_never_right(tmp_path: Path) -> None:
+    pinned = f"{IS_BAD} AND (SELECT count(*) FROM src) = 4"
+    first = _small(tmp_path, "l1", GOOD, BROKEN, (pinned, 2))
+    second = _small(tmp_path, "l2", GOOD + "5,x,o\n", BROKEN + "5,x,o\n")
+    third = _small(tmp_path, "l3", GOOD, BROKEN, (pinned, 2))
+    c = engine.compare_loads([first, second, third], root=tmp_path / "ws")
+    [cause] = c.causes
+    assert cause.status == "back" and "2 records also differed in the same place" in cause.detail
+    assert "clear (2 still differ)" in Path(c.html).read_text("utf-8")
+    # The same for a cause that looks new only because of how its SQL was written.
+    [cause] = engine.compare_loads([second, third], root=tmp_path / "ws").causes
+    assert cause.status == "new"
+    assert "already differed in the same place: 2 in load 1" in cause.detail
+
+
+def test_rows_without_a_key_are_not_followed_by_position(tmp_path: Path) -> None:
+    more = "3,x,o\n4,x,o\n"
+    first = _small(
+        tmp_path, "l1", HEAD + more, HEAD + ",LOST,o\n" + more, ("mismatch_id = 'null_tgt:0'", 1)
+    )
+    second = _small(tmp_path, "l2", HEAD + more, HEAD + "3,x,o\n,LOST,o\n4,x,o\n")
+    cause = _one(tmp_path, first, second)
+    assert cause.status == "fixed" and cause.states[-1].still_different == 0
+    assert "cannot be followed between loads, and this one has 1 in the target" in cause.detail
+
+
+def test_a_job_without_an_evidence_table_can_be_the_latest(tmp_path: Path) -> None:
+    first = _small(tmp_path, "l1", GOOD, BROKEN, (IS_BAD, 2))
+    second = _small(tmp_path, "l2", GOOD, BROKEN)
+    con = duckdb.connect(str(Job(second, tmp_path / "ws").db_path))
+    con.execute("DROP TABLE evidence")  # as written before v0.3
+    con.close()
+    assert _one(tmp_path, first, second).status == "still open"
+
+
+def test_rules_rejected_in_one_load_only_are_named(tmp_path: Path) -> None:
+    src, tgt = HEAD + "1,X,o\n2,X,o\n", HEAD + "1,x,o\n2,x,o\n"
+    jobs = [_small(tmp_path, n, src, tgt, profile=_yaml(CASE_RULE)) for n in ("l1", "l2")]
+    engine.decide(jobs[0], "F1", "rejected", source=CONFIRMED, root=tmp_path / "ws")
+    c = engine.compare_loads(jobs, root=tmp_path / "ws")
+    assert any(f"{jobs[0]}: r0; {jobs[1]}: none" in w for w in c.warnings)
+
+
+def test_the_files_show_unreadable_amounts(tmp_path: Path) -> None:
+    amounts = [{"source": "a", "target": "a"}]
+    text = HEAD + '1,"5,000.00",o\n2,1,o\n'
+    jobs = [_small(tmp_path, n, text, text, profile=_yaml(amounts=amounts)) for n in ("l1", "l2")]
+    c = engine.compare_loads(jobs, root=tmp_path / "ws")
+    for path in (c.html, c.markdown):
+        assert "source 0 blank, 1 unreadable" in Path(path).read_text("utf-8")
+
+
 def test_what_cannot_be_compared_is_refused(tmp_path: Path) -> None:
     a = _small(tmp_path, "l1", GOOD, GOOD)
     b = _small(tmp_path, "l2", GOOD, GOOD)

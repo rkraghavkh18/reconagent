@@ -166,7 +166,7 @@ equal ignoring all punctuation (e.g. `+49-30-1234` vs `+49 30 1234`). Add a test
 4. **Prefer exact graders.** Exact-count regexes and set arithmetic against planted truth never
    disagree with themselves. Use LLM judges only for what needs judgement.
 
-**Exercise:** add a third demo family with a problem the agent has never seen (for example
+**Exercise:** add another demo family with a problem the agent has never seen (for example
 timestamps shifted by one hour for one region). Run `evals/live_eval.py` on it and read where
 the agent struggles before you change any prompt.
 
@@ -254,6 +254,47 @@ A third workflow (53 agents) closed the remaining function and keyword channels,
 
 ---
 
+## Phase G: money, agreement and change over time (v0.4)
+
+**What was built:** a money bridge, customer profiles and a comparison of mock loads, for the
+person who has to decide after each load whether the data is ready.
+
+**Lessons**
+1. **Give every effect one owner.** The bridge adds up because each kind of record has exactly
+   one mismatch id that carries its effect. Deciding who owns a record that is both duplicated
+   and different was the real design work; the SQL followed from the table.
+2. **Net hides errors.** The rounding cause in the customers data has a net effect of 0.108 and
+   a gross effect of 0.412. Show both.
+3. **An invariant is only worth something if it can fail.** The bridge recomputes the totals
+   from the raw rows every time and raises an error when the parts do not match.
+4. **Test arithmetic with different arithmetic.** The random-file test compares DuckDB with a
+   second calculation in Python `Decimal`, written from the rules and not from the SQL.
+5. **Agreement is a claim about a person.** The model can write a file that says "the customer
+   agreed". Only a direct answer from the user can be labelled as confirmed.
+6. **Absence is not proof.** A problem that no longer shows up may be fixed, or its records may
+   have left the extract. Those two must never look the same.
+7. **Silent matches need a check too.** When a customer agrees that code 1000 becomes DE01, a
+   record that still says 1000 on both sides matches, so no mismatch reports it.
+
+8. **Show people the bytes, not a tidied version.** The confirmation text first collapsed spaces
+   and dropped invisible characters, so a rule for a different value could look right. Text that
+   someone approves must show everything that will be applied.
+9. **A decision has to survive a recalculation.** Rejecting an agreed rule removed one finding,
+   and the next diff made it again. The rejection belongs with the rule, not with the finding.
+10. **Libraries are more lenient than your sentence.** "The same date in this format" was not what
+    `try_strptime` checked. Compare what a rule says with what the code accepts.
+
+**Exercise:** add a rule type `ignore_leading_zeros`. Write down first what it must never match,
+then the test, then the template.
+
+**Check yourself**
+1. A document is in the source once with 100 USD and in the target once with 90 EUR. Which
+   mismatch ids carry which effects?
+2. Why does `excluded_rows` look at every row of a key and not at one?
+3. A cause was open in load 1, unknown in load 2 and open in load 3. Why "still open", not "back"?
+
+---
+
 ## Interview questions, with the answer this project gives
 
 **Agent design**
@@ -292,6 +333,26 @@ A third workflow (53 agents) closed the remaining function and keyword channels,
 12. *How do you make human-in-the-loop real?* Ask the user from the server (MCP elicitation)
     rather than trusting the model to relay it, and label it when that is not possible.
 
+**Money, trust and change over time**
+13. *How do you prove that a list of causes explains a difference in totals?* Give every mismatch
+    an exact effect, count each one once, and check that the effects add up to target minus
+    source, taken from the raw rows. If they don't, show an error and no number.
+14. *Why show net and gross?* A cause that adds 100 to one record and takes 100 from another has
+    a net effect of zero and two wrong records. Gross shows them.
+15. *Why not convert currencies into one total?* The rate would be a number nobody in either
+    system confirmed, and a currency error would disappear into it. Totals stay per currency.
+16. *A user hands the agent a file of accepted differences. What can go wrong?* The model may have
+    written it. So the server describes the content in its own words, asks the user directly,
+    applies exactly what it showed, and labels any other route as not confirmed.
+17. *How do you stop an accepted difference from hiding a real problem?* Fixed, narrow rule types;
+    no match on blank or unreadable values; real and cosmetic findings count first; and a warning
+    when the agreed change did not happen.
+18. *A problem from load 1 does not appear in load 2. Is it fixed?* Only if at least one affected
+    record is in load 2 in a form that can be checked. Otherwise the answer is "not testable",
+    with the reason.
+19. *Why does the tool not give a go or no-go?* It can show what is open, what changed and what it
+    could not check. Weighing that against the business is the migration lead's job.
+
 ---
 
 ## Learning roadmap
@@ -302,7 +363,7 @@ Each step builds on this repo, so you always have working code to change.
 |---|---|---|
 | 1 | SQL depth: window functions, `FILTER`, date parsing | Add the punctuation hint from Phase C, then a hint for timestamps shifted by whole hours |
 | 2 | Writing your own agent loop | When you have an API key, write a 60-line Messages API loop that calls the same MCP tools, and compare it with what Claude Code does |
-| 3 | Evals and prompt iteration | Add a third demo family, run `evals/live_eval.py`, and improve the prompts against it without touching the held-out families |
+| 3 | Evals and prompt iteration | Add another demo family, run `evals/live_eval.py`, and improve the prompts against it without touching the held-out families |
 | 4 | Embeddings, used where they earn their place | Fuzzy key matching for names that differ in spelling (`Müller GmbH` vs `Mueller GmbH`), measured against exact matching |
 | 5 | FastAPI and React | A small local web page that lists findings and records accept or reject through the same engine functions |
 | 6 | Observability | Log every tool call with duration and size, then find the slowest step of a live run |

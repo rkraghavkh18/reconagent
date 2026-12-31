@@ -7,6 +7,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ElicitRequestParams, ElicitResult
 
 from reconagent import engine
-from reconagent.customer_profile import MAX_BYTES, parse
+from reconagent.customer_profile import MAX_BYTES, describe, parse, quoted
 from reconagent.jobs import Job
 from reconagent.models import CONFIRMED, RELAYED, FindingInput, RuleResult
 from reconagent.server import server
@@ -175,7 +176,10 @@ def test_committed_open_items_match_the_generator(tmp_path: Path) -> None:
         (b"\xff\xfe\x00", "UTF-8"),
         (b"x" * (MAX_BYTES + 1), "larger than 64 KB"),
         (b"[" * 20000, "nested|not valid YAML"),
-        (b"!!python/object/apply:os.system ['echo']", "not valid YAML"),
+        (b"!!python/object/apply:os.system ['echo']", "tags"),
+        (b"version: !!int ''", "tags"),
+        (b"version: 1\nname: 2026-13-45\n", "quotes"),
+        (b"{" * 65000, "nested"),
         (_yaml({"type": "sql", "column": "a"}), "type"),
         (
             _yaml({"type": "value_map", "column": "a", "map": {"1000": "x"}}).replace(
@@ -293,6 +297,104 @@ def test_control_totals_follow_an_agreed_recode(tmp_path: Path) -> None:
     engine.decide(job_id, fid, "rejected", source=CONFIRMED, root=root)
     b = engine.findings(job_id, root=root).bridge
     assert b is not None and {"1000", "DE01"} <= {c.group for c in b.control_totals}
+
+
+def test_dates_must_have_the_format_that_was_shown(tmp_path: Path) -> None:
+    src = "id,a,st\n1,31.12.24,x\n2,31.12.2024,x\n3,01.01.1970,x\n4,1.2.2024,x\n"
+    tgt = "id,a,st\n1,0024-12-31,x\n2,2024-12-31,x\n3,epoch,x\n4,2024-02-01,x\n"
+    formats = {"source_format": "%d.%m.%Y", "target_format": "%Y-%m-%d"}
+    job_id, root, _ = _run(tmp_path, src, tgt, {"type": "same_date", "column": "a", **formats})
+    assert _ids(job_id, root, "F1") == {"value:2:a", "value:4:a"}
+
+
+def test_the_spaces_rule_covers_only_ordinary_spaces(tmp_path: Path) -> None:
+    src = "id,a,st\n1,AB ,x\n2,AB\u00a0,x\n3,AB\u3000,x\n"
+    tgt = "id,a,st\n1,AB,x\n2,AB,x\n3,AB,x\n"
+    job_id, root, _ = _run(tmp_path, src, tgt, {"type": "ignore_outer_spaces", "column": "a"})
+    assert _ids(job_id, root, "F1") == {"value:1:a"}
+
+
+def test_a_long_value_map_is_fast(tmp_path: Path) -> None:
+    codes = {str(i): f"N{i}" for i in range(3000)}
+    began = time.monotonic()
+    _, _, [result] = _run(
+        tmp_path, "id,a,st\n1,7,x\n", "id,a,st\n1,N7,x\n",
+        {"type": "value_map", "column": "a", "map": codes},
+    )  # fmt: skip
+    assert result.matched == 1
+    assert time.monotonic() - began < 30  # it took 88 seconds as one OR per code
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [
+        ("C\ue000", '"C\\ue000"'),
+        ("C  X", '"C \\u0020X"'),
+        ("A1 ", '"A1\\u0020"'),
+        ("1000\ufe0f", '"1000\\ufe0f"'),
+        ("\u3164", '"\\u3164"'),
+        ("a\u00a0b", '"a\\u00a0b"'),
+        ('x" (checked)', r'"x\" (checked)"'),
+        (r"x\u0020", r'"x\\u0020"'),
+        ("Müller 北京", '"Müller 北京"'),
+    ],
+)
+def test_nothing_is_hidden_or_tidied_in_the_confirmation(value: str, shown: str) -> None:
+    assert quoted(value) == shown
+    rule = {"type": "excluded_rows", "side": "source", "column": "st", "values": [value]}
+    text = describe(parse(_yaml(rule)), ["id", "a", "st"], ["id", "a", "st"])
+    assert f"is one of: {shown}." in text
+
+
+def test_a_look_alike_column_is_visible_in_the_confirmation(tmp_path: Path) -> None:
+    hidden = "a\u3164"
+    job_id, root = _files(tmp_path, f"id,a,{hidden},st\n1,5,7,x\n", f"id,a,{hidden},st\n1,6,7,x\n")
+    compare = [{"source": c, "target": c} for c in (hidden, "st")]
+    text = engine.profile_text(job_id, parse(_yaml(compare=compare)), root=root)
+    assert r'"a\u3164" = "a\u3164"' in text
+    assert 'NOT compared, so never checked: source "a", target "a"' in text
+
+
+def test_a_rejected_rule_stays_rejected(tmp_path: Path) -> None:
+    job_id, root, _ = _run(tmp_path, DIFF_SRC, DIFF_TGT, CASE_RULE)
+    engine.decide(job_id, "F1", "rejected", source=CONFIRMED, root=root)
+    summary = engine.diff(job_id, discard_findings=True, root=root)
+    assert summary.agreed_rules[0].rejected and summary.agreed_rules[0].finding_id is None
+    view = engine.findings(job_id, root=root)
+    assert view.findings == [] and view.coverage.unexplained == 4
+    html = Path(engine.report(job_id, root=root).html).read_text("utf-8")
+    assert "rejected, so not applied (it would cover 3 mismatches)" in html
+    engine.export_profile(job_id, tmp_path / "p.yaml", root=root)
+    assert engine.load_profile(str(tmp_path / "p.yaml")).profile.agreed == []
+    # Only agreeing to the profile again brings the rule back.
+    engine.apply_profile(job_id, parse(_yaml(CASE_RULE)), CONFIRMED, root=root)
+    assert engine.diff(job_id, root=root).agreed_rules[0].matched == 3
+    assert engine.findings(job_id, root=root).coverage.agreed_mismatches == 3
+
+
+def test_every_agreed_number_says_it_was_not_confirmed(tmp_path: Path) -> None:
+    job_id, root, _ = _load(tmp_path, 1, label=RELAYED)
+    paths = engine.report(job_id, root=root)
+    html = Path(paths.html).read_text("utf-8")
+    label = "Agreed (relayed by the assistant, not confirmed by you)"
+    assert f"</b>{label}</div>" in html  # the tile
+    assert f"<th>{label}</th>" in html  # the bridge
+    meta = Job(job_id, root).load()
+    assert meta.diff is not None and "not confirmed by you" in meta.diff.agreement
+    # The control totals say that codes were translated, and on whose word.
+    note = "Source codes are counted under the code the profile maps them to (relayed by"
+    assert note in html and "&quot;1000&quot; as &quot;DE01&quot;" in html
+
+
+def test_a_job_with_a_long_name_can_be_exported(tmp_path: Path) -> None:
+    text = "id,a,st\n1,x,y\n"
+    (tmp_path / "s.csv").write_text(text, "utf-8")
+    root = tmp_path / "ws"
+    path = str(tmp_path / "s.csv")
+    job = engine.start(path, path, "n" * 300, root=root)
+    engine.set_mapping(job.job_id, job.suggestion.key_candidates[0].columns, root=root)
+    engine.export_profile(job.job_id, tmp_path / "p.yaml", root=root)
+    assert len(engine.load_profile(str(tmp_path / "p.yaml")).profile.name) == 140
 
 
 # --- agreed is its own class ---------------------------------------------------------------
@@ -524,3 +626,10 @@ def test_command_line_runs_are_labelled_and_export_refuses_to_overwrite(tmp_path
     assert again.returncode != 0 and "already exists" in again.stderr
     meta = json.loads((tmp_path / ".reconagent" / job_id / "job.json").read_text("utf-8"))
     assert meta["profile"]["label"] == "applied from the command line, not confirmed"
+
+
+def test_an_accent_stored_apart_from_its_letter_is_visible() -> None:
+    assert quoted("Andr\u00e9") == '"Andr\u00e9"'
+    assert quoted("Andre\u0301") == '"Andre\\u0301"'
+    hindi = "\u0939\u093f\u0928\u094d\u0926\u0940"  # ordinary text with combining marks
+    assert quoted(hindi) == f'"{hindi}"'

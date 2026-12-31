@@ -11,7 +11,7 @@ from .compare import causes_table, loads_table
 from .customer_profile import results_text
 from .jobs import Job
 from .models import APPLIED_FROM_CLI, AmountPair, Bridge, ColumnPair, MappingSuggestion
-from .money import Table, bridge_table, control_table, left_out_text, unparsed_text
+from .money import Table, bridge_table, control_notes, control_table, unparsed_text
 from .score import score
 from .sql import one_line
 from .synth import OPEN_ITEM_ROWS, Truth, write_dataset, write_open_items
@@ -35,10 +35,22 @@ def _pair(text: str) -> ColumnPair:
     return ColumnPair(source=source, target=target)
 
 
-def _amount(text: str) -> AmountPair:
-    pair, sep, currency = text.partition(":")
+def _amount(text: str, source: list[str], target: list[str]) -> AmountPair:
+    """SRC=TGT[:CURSRC=CURTGT]. Column names may contain a colon themselves, so every reading
+    is tried against the real columns."""
+    splits = [(text, "")] + [(text[:i], text[i + 1 :]) for i, ch in enumerate(text) if ch == ":"]
+    fits = []
+    for pair, currency in splits:
+        parts = [p.partition("=") for p in ([pair, currency] if currency else [pair])]
+        if all(s in source and t in target for s, _, t in parts):
+            fits.append((pair, currency))
+    if len(fits) > 1:
+        raise SystemExit(f"{text!r} can be read in more than one way. Use --profile instead.")
+    pair, currency = fits[0] if fits else (text.partition(":")[0], text.partition(":")[2])
     p = _pair(pair)
-    return AmountPair(source=p.source, target=p.target, currency=_pair(currency) if sep else None)
+    return AmountPair(
+        source=p.source, target=p.target, currency=_pair(currency) if currency else None
+    )
 
 
 def _compare_with(
@@ -71,8 +83,8 @@ def print_bridge(b: Bridge) -> None:
     if b.totals_by:
         print("Control totals:")
         print_table(control_table(b))
-        if left_out_text(b):
-            print(f"  {left_out_text(b)}")
+        for note in control_notes(b):
+            print(f"  {one_line(note)}")
 
 
 def _run(args: argparse.Namespace) -> None:
@@ -92,7 +104,9 @@ def _run(args: argparse.Namespace) -> None:
     else:
         raise SystemExit("No key found. Pass one with --key SOURCE_COL=TARGET_COL.")
     if not loaded:
-        amounts = [_amount(a) for a in args.amount or []]
+        amounts = [
+            _amount(a, summary.source.columns, summary.target.columns) for a in args.amount or []
+        ]
         compare = _compare_with(summary.suggestion, keys, amounts) if amounts else None
         engine.set_mapping(summary.job_id, keys, compare, amounts=amounts)
     diff = engine.diff(summary.job_id)
