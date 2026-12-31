@@ -7,9 +7,10 @@ Claude, so these classes are also the contract the agent has to follow.
 from __future__ import annotations
 
 import unicodedata
-from typing import Any, Literal
+from decimal import Decimal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MismatchKind = Literal[
     "missing_in_target",
@@ -35,6 +36,11 @@ Category = Literal[
     "other",
 ]
 
+# Who agreed to something. Only the server sets these, never the model.
+CONFIRMED = "confirmed by you"
+RELAYED = "relayed by the assistant"
+APPLIED_FROM_CLI = "applied from the command line, not confirmed"
+
 Cell = str | int | float | bool | None
 
 
@@ -42,6 +48,11 @@ class SideInfo(BaseModel):
     path: str
     rows: int
     columns: list[str]
+    float_columns: list[str] = Field(
+        default_factory=list,
+        description="Columns the file stores as binary floating point (Parquet or JSON "
+        "numbers), so digits past about the 15th were lost before ReconAgent read them",
+    )
 
 
 class ColumnPair(BaseModel):
@@ -78,9 +89,126 @@ class MappingSuggestion(BaseModel):
     key_candidates: list[KeyCandidate]
 
 
+class AmountPair(ColumnPair):
+    """An amount column on each side, and the columns that hold its currency."""
+
+    currency: ColumnPair | None = Field(
+        default=None, description="Currency column on each side. Omit if there is none."
+    )
+
+
 class Mapping(BaseModel):
     keys: list[ColumnPair] = Field(min_length=1)
     compare: list[ColumnPair]
+    amounts: list[AmountPair] = Field(default_factory=list)
+    totals_by: ColumnPair | None = None
+
+
+class _FromFile(BaseModel):
+    """Part of a profile file: exact types, and nothing we do not know."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class ProfilePair(_FromFile):
+    source: str = Field(min_length=1, max_length=200)
+    target: str = Field(min_length=1, max_length=200)
+
+
+class ProfileAmount(ProfilePair):
+    currency: ProfilePair | None = None
+
+
+class _Rule(_FromFile):
+    # Rule ids appear in titles and warnings, so they are kept to plain characters.
+    id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
+    column: str = Field(min_length=1, max_length=200)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class SameDateRule(_Rule):
+    type: Literal["same_date"]
+    source_format: str
+    target_format: str
+
+
+class ValueMapRule(_Rule):
+    type: Literal["value_map"]
+    map: dict[str, str] = Field(min_length=1)
+
+
+class NumericToleranceRule(_Rule):
+    type: Literal["numeric_tolerance"]
+    max_difference: str
+
+
+class ExcludedRowsRule(_Rule):
+    type: Literal["excluded_rows"]
+    side: Literal["source", "target"]
+    values: list[str] = Field(min_length=1)
+
+
+class IgnoreOuterSpacesRule(_Rule):
+    type: Literal["ignore_outer_spaces"]
+
+
+class IgnoreCaseRule(_Rule):
+    type: Literal["ignore_case"]
+
+
+AgreedRule = Annotated[
+    SameDateRule
+    | ValueMapRule
+    | NumericToleranceRule
+    | ExcludedRowsRule
+    | IgnoreOuterSpacesRule
+    | IgnoreCaseRule,
+    Field(discriminator="type"),
+]
+
+
+class CustomerProfile(_FromFile):
+    version: Literal[1]
+    name: str = Field(min_length=1, max_length=140)
+    keys: list[ProfilePair] = Field(min_length=1)
+    compare: list[ProfilePair]
+    amounts: list[ProfileAmount] = Field(default_factory=list)
+    totals_by: ProfilePair | None = None
+    agreed: list[AgreedRule] = Field(default_factory=list)
+
+
+class AppliedProfile(BaseModel):
+    """The profile a job uses, and who agreed to it."""
+
+    profile: CustomerProfile
+    sha256: str
+    label: str
+    rejected_rules: list[str] = Field(
+        default_factory=list,
+        description="Rules rejected since the profile was applied. They stay out of later diffs.",
+    )
+
+
+class ProfileApplied(BaseModel):
+    job_id: str
+    label: str
+    sha256: str
+    text: str = Field(description="What was applied, exactly as the user was shown it")
+    next_step: str
+
+
+class RuleResult(BaseModel):
+    """What one agreed rule did in this diff."""
+
+    rule_id: str
+    type: str
+    matched: int
+    finding_id: str | None = Field(description="None when the rule matched nothing")
+    not_followed: int = Field(
+        default=0, description="Records where the agreed change did not happen"
+    )
+    rejected: bool = Field(default=False, description="Rejected before, so not applied")
+    warning: str = ""
 
 
 class JobSummary(BaseModel):
@@ -168,6 +296,12 @@ class DiffSummary(BaseModel):
         "and dropping leading zeros"
     )
     tables: str
+    agreed_rules: list[RuleResult] = Field(
+        default_factory=list, description="What each rule of the customer profile covered"
+    )
+    agreement: str = Field(
+        default="", description="Who agreed to the customer profile this job uses, if any"
+    )
 
 
 class FindingInput(BaseModel):
@@ -220,6 +354,9 @@ class DecisionEvent(BaseModel):
 
 class Finding(FindingInput):
     finding_id: str
+    # Set by the server only. It is not on FindingInput, so the model cannot claim it.
+    origin: Literal["investigated", "agreed"] = "investigated"
+    agreed_rule: str = Field(default="", description="Id of the profile rule, when agreed")
     verified_count: int
     evidence_fingerprint: str = Field(
         default="", description="count:hash of the verified ids, frozen in the job database"
@@ -249,6 +386,7 @@ class Finding(FindingInput):
                 "evidence_sql",
                 "verified_count",
                 "explanation",
+                "origin",
             }
         )
         return hashlib.sha256(repr(sorted(shown.items())).encode("utf-8")).hexdigest()
@@ -260,8 +398,88 @@ class Coverage(BaseModel):
     unexplained: int
     real_issue_mismatches: int
     cosmetic_mismatches: int
+    agreed_mismatches: int = Field(
+        default=0, description="Covered only by rules of the customer profile"
+    )
     unexplained_by_kind: dict[str, int]
     unexplained_by_column: dict[str, int]
+
+
+class AmountEffect(BaseModel):
+    """What a set of mismatches does to one amount column in one currency."""
+
+    amount_column: str
+    currency: str | None = Field(
+        description="None when no currency column was given, '' when the currency is blank"
+    )
+    net: Decimal = Field(description="Sum of the effects (target minus source)")
+    gross: Decimal = Field(description="Sum of the absolute effects; net can hide errors")
+
+
+class FindingAmounts(BaseModel):
+    finding_id: str
+    effects: list[AmountEffect]
+
+
+class BridgePart(BaseModel):
+    net: Decimal
+    gross: Decimal
+
+
+class BridgeLine(BaseModel):
+    """One amount column in one currency. The nets of the parts add up to the difference."""
+
+    amount_column: str
+    target_column: str
+    currency: str | None
+    source: Decimal
+    target: Decimal
+    difference: Decimal = Field(description="Target minus source")
+    real: BridgePart
+    cosmetic: BridgePart
+    agreed: BridgePart
+    unexplained: BridgePart
+
+
+class UnparsedAmounts(BaseModel):
+    """How one amount was read: its currency columns, and the values that count as 0 in every
+    total because they are blank or not plain numbers."""
+
+    amount_column: str
+    currency: ColumnPair | None = None
+    inexact: list[str] = Field(
+        default_factory=list, description="Sides whose file stores this amount as floating point"
+    )
+    source_blank: int
+    source_unreadable: int
+    target_blank: int
+    target_unreadable: int
+
+
+class ControlTotal(BaseModel):
+    amount_column: str
+    currency: str | None
+    group: str = Field(description="Value of the totals_by column")
+    source: Decimal
+    target: Decimal
+    difference: Decimal
+
+
+class Bridge(BaseModel):
+    lines: list[BridgeLine]
+    findings: list[FindingAmounts]
+    unparsed: list[UnparsedAmounts]
+    totals_by: ColumnPair | None = None
+    control_totals: list[ControlTotal] = Field(
+        default_factory=list, description="Totals per group. Not attributed to causes."
+    )
+    control_totals_left_out: int = 0
+    agreement: str = Field(
+        default="", description="Who agreed to the profile, unless the user confirmed it"
+    )
+    recode_note: str = Field(
+        default="", description="Source codes an agreed rule translated in the control totals"
+    )
 
 
 class Verification(BaseModel):
@@ -272,11 +490,21 @@ class Verification(BaseModel):
     notes: list[str]
     overlaps: dict[str, int] = Field(description="Shared mismatch_ids with other findings")
     coverage: Coverage
+    amounts: list[AmountEffect] = Field(
+        default_factory=list, description="Net and gross effect of this finding on each amount"
+    )
 
 
 class FindingsView(BaseModel):
     findings: list[Finding]
     coverage: Coverage
+    bridge: Bridge | None = Field(
+        default=None, description="Money bridge, when the mapping names amount columns"
+    )
+    agreement: str = Field(
+        default="", description="Who agreed to the customer profile this job uses, if any"
+    )
+    agreed_rules: list[RuleResult] = Field(default_factory=list)
 
 
 class QueryResult(BaseModel):
@@ -315,5 +543,68 @@ class JobMeta(BaseModel):
     target: SideInfo
     suggestion: MappingSuggestion
     mapping: Mapping | None = None
+    profile: AppliedProfile | None = None
     diff: DiffSummary | None = None
     findings: list[Finding] = Field(default_factory=list)
+
+
+LoadStatus = Literal["agreed", "new", "still open", "back", "fixed", "not testable"]
+
+
+class CauseState(BaseModel):
+    """One cause in one load."""
+
+    job_id: str
+    state: Literal["open", "clear", "unknown"]
+    mismatches: int = 0
+    affected: int = Field(default=0, description="Records it affected when it was last open")
+    checkable: int = Field(default=0, description="How many of those could be checked here")
+    still_different: int = Field(
+        default=0, description="How many of those still have the same mismatch, for any reason"
+    )
+    detail: str = ""
+
+
+class CauseComparison(BaseModel):
+    title: str
+    status: LoadStatus = Field(description="Status in the latest load")
+    detail: str
+    found_as: list[str] = Field(description="Job id and finding id of every finding merged here")
+    states: list[CauseState] = Field(description="One per load, oldest first")
+
+
+class AgreedInLatest(BaseModel):
+    rule_id: str
+    type: str
+    matched: int
+    status: Literal["agreed"] = "agreed"
+    unconfirmed: str = Field("", description="Who agreed, unless the user confirmed it directly")
+    warning: str = ""
+
+
+class LoadSummary(BaseModel):
+    """Counts over the source columns that every load compared."""
+
+    job_id: str
+    name: str
+    created_at: str
+    total: int
+    real: int
+    cosmetic: int
+    agreed: int
+    unexplained: int
+    agreement: str = ""
+    profile_sha256: str = ""
+    bridge: Bridge | None = Field(
+        default=None, description="Only when every load uses the same amount columns"
+    )
+
+
+class Comparison(BaseModel):
+    loads: list[LoadSummary]
+    causes: list[CauseComparison]
+    agreed: list[AgreedInLatest] = Field(description="Rules agreed in the latest load")
+    left_out_columns: list[str]
+    warnings: list[str]
+    html: str = ""
+    markdown: str = ""

@@ -24,6 +24,9 @@ mismatches, or a row-level kind such as missing_in_target) and the hints the dif
   evidence returns the mismatch_ids from both columns (`source_column IN ('A', 'B')`). Check
   `cross_column_hints` in the diff, and when records in your column also differ in another
   column, look for a shared cause before you submit.
+- Findings with origin `agreed` come from the customer's profile. Leave them alone and explain
+  only what is still unexplained. If the data shows an agreed rule hides a real problem, submit
+  your own finding with real_issue true: it counts before the agreed one.
 - Never edit files. Use only the reconagent tools.
 
 ## For each work item
@@ -55,11 +58,13 @@ mismatches, or a row-level kind such as missing_in_target) and the hints the dif
      JPY and KRW have none, most currencies have 2, BHD and KWD have 3;
    - `evidence_sql` and `claimed_count`: the query and its exact count;
    - `explanation`: what happened, with one or two example values;
-   - `business_impact`: which process or report this breaks and for how many records;
+   - `business_impact`: which process or report this breaks and for how many records. Leave
+     amounts out unless you copy them from a tool result: the server works out the money;
    - `suggested_fix`: the specific step to change, safe for correct records.
 5. **Read the verdict.** If `verified` is false, read the notes, fix the query or the count,
    and submit again. If it reports overlaps with another finding, make sure you are not
-   double counting.
+   double counting. `amounts` shows what the finding does to each total, net and gross. A gross
+   far above the net means errors that cancel out: check that they really are one cause.
 6. **Finish the item.** Call `list_findings` and check `unexplained_by_column` or
    `unexplained_by_kind` for your item. Keep going until it is zero. If a remainder has no
    pattern after a real attempt (a handful of unrelated value changes, say), submit it as one

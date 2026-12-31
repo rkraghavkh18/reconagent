@@ -19,8 +19,12 @@ from pydantic import BaseModel, Field
 
 from . import engine
 from .models import (
+    CONFIRMED,
+    RELAYED,
+    AmountPair,
     ColumnPair,
     ColumnProfile,
+    Comparison,
     DiffSummary,
     Finding,
     FindingInput,
@@ -28,19 +32,23 @@ from .models import (
     JobSummary,
     Mapping,
     MismatchKind,
+    ProfileApplied,
     QueryResult,
     ReportPaths,
     Review,
     Rubric,
     Verification,
 )
+from .money import finding_class
 from .review import load_rubric
+from .sql import quoted
 
 INSTRUCTIONS = """\
 ReconAgent compares two versions of a dataset (for example a source system and the system
 it was migrated to) and helps explain every difference with proof.
 
-Workflow: start_recon -> confirm the mapping with the user -> set_mapping -> run_diff ->
+Workflow: start_recon -> confirm the mapping with the user -> set_mapping (or apply_profile,
+if the user has a customer profile) -> run_diff ->
 investigate (sample_mismatches, profile_column, run_sql) -> submit_finding for each cause
 -> independent review against get_review_rubric -> record_review -> ask the user to accept
 or reject each finding -> record_decision -> write_report.
@@ -124,19 +132,25 @@ class DiscardPrompt(BaseModel):
     discard: bool = Field(description="Discard the findings, reviews and decisions?")
 
 
-async def _confirm_discard(ctx: Context, job_id: str, discard_findings: bool) -> None:
+async def _confirm_discard(
+    ctx: Context, job_id: str, discard_findings: bool, forgets: bool = False
+) -> None:
     """The discard flag comes from the model, so when the client can ask the user, the server
     asks before anything is thrown away. A backup is written either way."""
     if not discard_findings or not _can_ask_user(ctx):
         return
     before = engine.findings_snapshot(job_id)
-    if not before:
+    at_risk = engine.findings_at_risk(job_id)
+    rules = engine.rejections_at_risk(job_id) if forgets else []
+    if not at_risk and not rules:
         return
     decided = sum(1 for _, decision, _ in before if decision != "pending")
     answer = await ctx.elicit(
         message=(
-            f"ReconAgent: this discards {len(before)} findings, their reviews and {decided} "
-            "decisions (a backup copy is kept). Continue?"
+            f"ReconAgent: this discards {at_risk} findings, their reviews and {decided} "
+            "decisions (a backup copy is kept). "
+            + (f"It also forgets that you rejected {', '.join(rules)}. " if rules else "")
+            + "Continue?"
         ),
         schema=DiscardPrompt,
     )
@@ -158,13 +172,62 @@ async def set_mapping(
         Field(description="Column pairs to compare. Omit to use every suggested pair."),
     ] = None,
     discard_findings: DiscardFindings = False,
+    amounts: Annotated[
+        list[AmountPair] | None,
+        Field(
+            description="Amount columns to total, each with its currency columns if there are "
+            "any. Every column named here must also be in compare (a currency may be in keys)."
+        ),
+    ] = None,
+    totals_by: Annotated[
+        ColumnPair | None,
+        Field(description="Column to split the control totals by, such as company code"),
+    ] = None,
 ) -> Mapping:
-    """Save the mapping the user confirmed. If the job already has findings, changing the
+    """Save the mapping the user confirmed. Name the amount columns to get a money bridge: how
+    much of the difference between the two totals each cause explains. If the job already has findings, changing the
     mapping discards them with their reviews and decisions, and needs discard_findings=true;
     the user is then asked to confirm when the client supports it."""
     try:
+        await _confirm_discard(ctx, job_id, discard_findings, forgets=True)
+        return engine.set_mapping(
+            job_id, keys, compare, discard_findings, amounts=amounts, totals_by=totals_by
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise ToolError(str(exc)) from exc
+
+
+class ProfilePrompt(BaseModel):
+    apply: bool = Field(description="Use this setup and accept the listed differences?")
+
+
+@server.tool(annotations=DESTRUCTIVE)
+async def apply_profile(
+    job_id: JobId,
+    profile_path: Annotated[str, Field(description="The customer's profile, a YAML file")],
+    ctx: Context,
+    discard_findings: DiscardFindings = False,
+) -> ProfileApplied:
+    """Use a customer's saved setup instead of set_mapping: keys, compared columns, amounts and
+    the differences the customer agreed to accept.
+
+    The server shows the user the full content and asks them to confirm when the client
+    supports it; otherwise the agreement is labelled 'relayed by the assistant' everywhere, so
+    show the returned text to the user. Then call run_diff, which applies the rules. Only use a
+    profile the user named; never write one yourself."""
+    try:
+        # Read once. The same parsed object is shown to the user and then applied, so changing
+        # the file while the prompt is open has no effect.
+        loaded = engine.load_profile(profile_path)
+        text = engine.profile_text(job_id, loaded, discard_findings)
+        label = RELAYED
+        if _can_ask_user(ctx):
+            answer = await ctx.elicit(message=f"ReconAgent: {text}", schema=ProfilePrompt)
+            if answer.action != "accept" or answer.data is None or not answer.data.apply:
+                raise ValueError("The user did not agree to the profile. Nothing changed.")
+            label = CONFIRMED
         await _confirm_discard(ctx, job_id, discard_findings)
-        return engine.set_mapping(job_id, keys, compare, discard_findings)
+        return engine.apply_profile(job_id, loaded, label, discard_findings)
     except (ValueError, FileNotFoundError) as exc:
         raise ToolError(str(exc)) from exc
 
@@ -229,14 +292,17 @@ def submit_finding(
     """Submit one explained cause. The server re-runs evidence_sql and saves the finding only
     if the query is valid, returns existing mismatch_ids without duplicates, and the count
     equals claimed_count. Returns the verdict, any overlap with other findings, and the
-    updated coverage (how many mismatches are still unexplained)."""
+    updated coverage (how many mismatches are still unexplained). When the mapping names
+    amounts, also the net and gross effect of this finding on each one."""
     return engine.submit(job_id, finding, replace_finding_id)
 
 
 @server.tool(annotations=READ_ONLY)
 @explain_errors
 def list_findings(job_id: JobId) -> FindingsView:
-    """All saved findings with their review and decision status, plus coverage."""
+    """All saved findings with their review and decision status, plus coverage and, when the
+    mapping names amounts, the money bridge: the difference between the totals split into real,
+    cosmetic and unexplained, and the net and gross effect of each finding."""
     return engine.findings(job_id)
 
 
@@ -253,6 +319,13 @@ def record_review(job_id: JobId, finding_id: str, review: Review) -> Finding:
     """Save a reviewer's verdict for one finding. Every rubric dimension must be scored once,
     and accept is only allowed when every dimension passed."""
     return engine.review(job_id, finding_id, review)
+
+
+def _marked_as(job_id: str, finding: Finding) -> str:
+    kind = finding_class(finding)
+    if kind == "agreed":
+        return f"agreed in the customer profile ({engine.agreement(job_id)})"
+    return "real problem" if kind == "real" else "cosmetic"
 
 
 class DecisionPrompt(BaseModel):
@@ -276,7 +349,7 @@ async def record_decision(
     try:
         # A plain lookup, never coverage, so slow evidence cannot block the user's decision.
         finding = engine.get_finding(job_id, finding_id)
-        source = "relayed by the assistant"
+        source = RELAYED
         expected: str | None = None
         if _can_ask_user(ctx):
             expected = finding.content_hash()
@@ -288,10 +361,10 @@ async def record_decision(
                     f"ReconAgent decision for {finding.finding_id}.\n"
                     f"Verified mismatches: {finding.verified_count:,} "
                     f"(kinds: {', '.join(finding.kinds)}).\n"
-                    f"Marked as: {'real problem' if finding.real_issue else 'cosmetic'}. "
+                    f"Marked as: {_marked_as(job_id, finding)}. "
                     f"AI reviewer: {review}.\n"
                     f"The assistant proposes: {decision}.\n"
-                    f'Title written by the assistant: "{finding.title}"'
+                    f"Title written by the assistant: {quoted(finding.title)}"
                 ),
                 schema=DecisionPrompt,
             )
@@ -299,8 +372,8 @@ async def record_decision(
                 raise ValueError("The user did not confirm, so no decision was recorded.")
             decision, note, source = (
                 answer.data.decision,
-                answer.data.note or note,
-                "confirmed by you",
+                answer.data.note,  # never the assistant's note: the user did not see it
+                CONFIRMED,
             )
         # Saved only if the finding is exactly what the user was shown.
         return engine.decide(job_id, finding_id, decision, note, source, expected)
@@ -314,6 +387,22 @@ def write_report(job_id: JobId) -> ReportPaths:
     """Write report.html, report.md and checks.sql into the job folder and return the paths
     and a one-line headline."""
     return engine.report(job_id)
+
+
+@server.tool(annotations=WRITES_JOB)
+@explain_errors
+def compare_loads(
+    job_ids: Annotated[
+        list[str],
+        Field(description="2 to 5 job ids of the same migration, oldest load first"),
+    ],
+) -> Comparison:
+    """Compare mock loads: run every real cause found in any of them again in all of them, and
+    say for each whether it is fixed, still open, back, new, agreed or not testable in the
+    latest load. Also counts, money and profile per load. Writes comparison.html and
+    comparison.md into the latest job's folder. Report the facts it returns; whether the data
+    is ready is the user's decision."""
+    return engine.compare_loads(job_ids)
 
 
 def main() -> None:

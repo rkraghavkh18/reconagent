@@ -13,6 +13,10 @@ When data moves from one system to another (an SAP migration, a warehouse move, 
 rewrite), someone has to prove it arrived intact. Comparing the two sides is easy. Working
 out **why** thousands of rows differ is where the days go. ReconAgent does that part.
 
+For a team running mock loads before a cutover it also answers three questions: how much money
+does each cause affect, which differences has the customer already accepted, and what changed
+since the last load.
+
 On the bundled demo data (2,000 customers with problems planted on purpose):
 
 ```
@@ -48,7 +52,44 @@ separately (see Status).
 5. **You decide.** You accept or reject each finding. The report and the SQL checks for the
    next load only include what survived.
 
-The model never produces a number on its own. Every count in the report comes from a query.
+The model never produces a number on its own. Every count and amount in the report comes from a
+query.
+
+## Mock loads and cutover
+
+The bundled `open_items` family is three mock loads of one made-up migration, with a customer
+profile. No AI is needed to try this part:
+
+```bash
+uv run reconagent demo --family open_items
+cd examples/open_items
+uv run reconagent run load1/source.csv load1/target.csv --profile profile.yaml
+```
+
+**Money bridge.** Name the amount columns and the difference between the two totals is split
+into the exact effect of every mismatch, per currency. Currencies are never added together, and
+blank or unreadable amounts are counted and shown. Each cause shows net and gross, because net
+alone hides errors that cancel out. If the parts do not add up to the total, you get an error,
+not a number. Without a profile, use `--amount WRBTR=amount:WAERS=currency`.
+
+**Customer profile.** A YAML file with the keys, compared columns, amounts and the differences
+the customer agreed to accept, such as new company codes or cleared items that stay behind:
+
+```yaml
+agreed:
+  - {id: company_codes, type: value_map, column: BUKRS, map: {"1000": "DE01"}, reason: "New company codes"}
+  - {id: cleared_items, type: excluded_rows, side: source, column: AUGST, values: ["C"], reason: "Only open items migrate"}
+```
+
+Agreed differences are verified like any other finding and counted as their own class. The
+server asks you to confirm a profile when Claude applies it; if it could not ask, every report
+says so next to the number. It also warns when an agreed change did not happen on some records.
+Save a setup with `reconagent profile export JOB_ID --out FILE`.
+
+**Load comparison.** `reconagent compare JOB1 JOB2 JOB3` (or the `compare_loads` tool) runs every
+real cause in every load and says whether it is fixed, still open, back, new, agreed or not
+testable. "Not testable" is the point: a problem whose records left the extract, or were not
+loaded at all, is not called fixed. The comparison lists facts. Whether to go live is your call.
 
 ## Evaluation
 
@@ -57,7 +98,8 @@ planted problems were found, by which finding, with what recall and precision. N
 is involved in these numbers. `evals/live_eval.py` runs the real plugin in headless Claude
 Code with the instruction a user would give, then scores the job it produced.
 
-On the current code (v0.3.0, after three rounds of security fixes):
+Measured on v0.3.0, after three rounds of security fixes. The agent has not been measured on
+v0.4.0 yet; its new parts are covered by the test suite, which uses hand-written evidence.
 
 | Data | Problems found | Precision | Mismatches explained | Real vs cosmetic | Mapping | Cost |
 |---|---|---|---|---|---|---|
@@ -127,6 +169,8 @@ own Claude Code session.
 uv sync
 uv run reconagent demo     # writes examples/customers/source.csv, target.csv, truth.json
 uv run reconagent run examples/customers/source.csv examples/customers/target.csv
+uv run reconagent run examples/customers/source.csv examples/customers/target.csv \
+  --amount CREDIT_LIMIT=credit_limit     # adds the money bridge
 ```
 
 `run` is the deterministic part on its own: it suggests the column mapping and key, diffs
@@ -140,7 +184,8 @@ claude --plugin-dir .
 
 ## Run the engine in Docker
 
-The image holds the deterministic part only (`reconagent demo`, `run` and `score`): no AI
+The image holds the deterministic part only (`reconagent demo`, `run`, `compare`, `profile
+export` and `score`): no AI
 runs in it and it does not include Claude Code. It is meant for pipelines that need the diff
 and the hints without an assistant.
 

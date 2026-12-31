@@ -58,10 +58,12 @@ dimensions:
     question: Does every number in the title, explanation and impact match the data?
     check: >
       The verifier only proves the finding's count. Check every other number in the text
-      (record counts, totals, examples) with a query of your own.
+      (record counts, totals, examples) with a query of your own. An amount must equal the net
+      or gross the server lists for this finding in the bridge, with its currency.
     fail_if: Any number in the text differs from what your query returns, even by one.
   - id: no_overreach
     question: Does the finding claim only what its evidence covers?
     check: >
-      The claimed count matches the verifier. Any overlap with another finding is explained.
+      The claimed count matches the verifier. Any overlap with another finding is explained,
+      including overlap with a difference the customer agreed to (origin agreed).
     fail_if: It claims more than the evidence returns, or silently double counts another finding.

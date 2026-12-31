@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import duckdb
 
+from .loader import check_reserved
 from .models import (
     ColumnDiff,
     ColumnPair,
@@ -26,6 +27,7 @@ from .models import (
     GroupHint,
     Mapping,
 )
+from .money import build_effects
 from .sql import clip, date_formats_sql, one, qi, ql
 
 EXAMPLE_CHARS = 200
@@ -90,6 +92,8 @@ def check_columns(mapping: Mapping, source_cols: list[str], target_cols: list[st
 def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
     src_keys = [p.source for p in mapping.keys]
     tgt_keys = [p.target for p in mapping.keys]
+    for table in ("src", "tgt"):  # a job loaded by an earlier version was not checked for this
+        check_reserved([str(r[0]) for r in con.execute(f"DESCRIBE {table}").fetchall()])
     con.execute(
         f"CREATE OR REPLACE TABLE src_keyed AS SELECT {_key_expr(src_keys)} AS _key, * FROM src"
     )
@@ -214,6 +218,8 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
             f"Two differences share the id {clash[0]!r}. Key values or column names that "
             "contain ':' can cause this. Rename the column or choose another key."
         )
+
+    build_effects(con, mapping)
 
     by_kind = dict.fromkeys(KINDS, 0)
     for kind, n in con.execute("SELECT kind, count(*) FROM mismatches GROUP BY kind").fetchall():

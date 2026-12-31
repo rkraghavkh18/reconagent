@@ -14,7 +14,7 @@ from typing import Literal
 import yaml
 
 from .jobs import now_iso
-from .models import DecisionEvent, Finding, JobMeta, Review, Rubric
+from .models import CONFIRMED, DecisionEvent, Finding, JobMeta, Review, Rubric
 
 
 @cache
@@ -34,6 +34,11 @@ def _find(meta: JobMeta, finding_id: str) -> Finding:
 
 def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
     finding = _find(meta, finding_id)
+    if finding.origin == "agreed":
+        raise ValueError(
+            f"{finding_id} comes from the customer profile, so there is nothing to review. The "
+            "user can still reject it with record_decision."
+        )
     if finding.decision != "pending":
         raise ValueError(
             f"{finding_id} already has the user's decision ({finding.decision}); a review can "
@@ -62,9 +67,6 @@ def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
     return finding
 
 
-CONFIRMED = "confirmed by you"
-
-
 def record_decision(
     meta: JobMeta,
     finding_id: str,
@@ -79,14 +81,20 @@ def record_decision(
             f"{finding_id} changed while the user was being asked, so the decision was not "
             "saved. Ask again."
         )
-    if (
-        finding.decision_source == CONFIRMED
-        and source != CONFIRMED
-        and decision != finding.decision
-    ):
+    if finding.decision_source == CONFIRMED and source != CONFIRMED:
+        if decision == finding.decision:
+            # Nothing to change. Saving it would replace the user's own confirmation with a
+            # relayed one, which the next relayed decision could then overturn.
+            return finding
         raise ValueError(
             f"The user confirmed '{finding.decision}' for {finding_id} directly. A relayed "
             "decision cannot change that; the user has to confirm the change."
+        )
+    if finding.origin == "agreed" and meta.profile is not None:
+        # Kept with the profile, because the next diff makes the agreed findings again.
+        kept = [r for r in meta.profile.rejected_rules if r != finding.agreed_rule]
+        meta.profile.rejected_rules = (
+            [*kept, finding.agreed_rule] if decision == "rejected" else kept
         )
     finding.decision = decision
     finding.decision_note = note

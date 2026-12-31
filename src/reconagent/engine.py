@@ -12,13 +12,35 @@ from typing import Literal
 
 import duckdb
 
+from . import compare
+from .customer_profile import (
+    LoadedProfile,
+    agreement_text,
+    check_profile_columns,
+    check_rules,
+    count_rule,
+    describe,
+    export,
+    job_bridge,
+    parse,
+    read_limited,
+    rejected_rules,
+    rule_finding,
+    rule_result,
+    to_mapping,
+)
 from .diff import check_columns, run_diff
 from .jobs import Job, now_iso
 from .loader import load_table
 from .mapping import suggest_mapping
 from .models import (
+    CONFIRMED,
+    AmountPair,
+    AppliedProfile,
+    Bridge,
     ColumnPair,
     ColumnProfile,
+    Comparison,
     DiffSummary,
     Finding,
     FindingInput,
@@ -27,16 +49,19 @@ from .models import (
     JobSummary,
     Mapping,
     MismatchKind,
+    ProfileApplied,
     QueryResult,
     ReportPaths,
     Review,
+    RuleResult,
     Verification,
 )
+from .money import check_amounts
 from .profile import profile_column
 from .report import write_report
 from .review import record_decision, record_review
 from .sql import ql, run_readonly, sandbox
-from .verify import coverage, verify_and_save
+from .verify import active, coverage, verify_and_save
 
 GLOB_CHARS = set("*?[]{}")
 DEFAULT_MAX_FILE_MB = 2048
@@ -118,6 +143,7 @@ def _write_connection(job: Job) -> duckdb.DuckDBPyConnection:
     con.execute("SET memory_limit = '4GB'")
     con.execute("SET threads = 4")
     con.execute("SET autoinstall_known_extensions = false")
+    con.execute("SET TimeZone = 'UTC'")  # a loaded time must not depend on this computer
     return con
 
 
@@ -159,14 +185,47 @@ def start(
     )
 
 
-def _guard_findings(job: Job, meta: JobMeta, discard_findings: bool, action: str) -> None:
-    if not meta.findings:
+def _at_risk(meta: JobMeta) -> list[Finding]:
+    """Findings that would be lost work. An agreed finding the user has not decided on is not:
+    the next diff makes it again from the profile."""
+    return [f for f in meta.findings if f.origin != "agreed" or f.decision != "pending"]
+
+
+def findings_at_risk(job_id: str, root: Path | None = None) -> int:
+    job = Job(job_id, root)
+    with job.lock:
+        return len(_at_risk(job.load()))
+
+
+def rejections_at_risk(job_id: str, root: Path | None = None) -> list[str]:
+    """Agreed rules the user rejected in an earlier diff. A new mapping or profile forgets it."""
+    job = Job(job_id, root)
+    with job.lock:
+        return _earlier_rejections(job.load())
+
+
+def _earlier_rejections(meta: JobMeta) -> list[str]:
+    return meta.profile.rejected_rules if meta.profile else []
+
+
+def _guard_findings(
+    job: Job, meta: JobMeta, discard_findings: bool, action: str, forgets: bool = False
+) -> None:
+    """forgets: the action also drops the list of rules the user rejected before."""
+    at_risk = _at_risk(meta)
+    rules = _earlier_rejections(meta) if forgets else []
+    if not at_risk and not rules:
         return
     if not discard_findings:
-        decided = sum(f.decision != "pending" for f in meta.findings)
+        decided = sum(f.decision != "pending" for f in at_risk)
+        lost = [f"discard {len(at_risk)} findings ({decided} with the user's decision)"]
+        if not at_risk:
+            lost = []
+        if rules:
+            lost.append(f"forget that the user rejected agreed rules ({', '.join(rules)})")
         raise ValueError(
-            f"{action} would discard {len(meta.findings)} findings ({decided} with the user's "
-            "decision). Ask the user first, then call again with discard_findings=true."
+            f"{action} would {' and '.join(lost)}. Ask the user first, then call again with "
+            "discard_findings=true."
         )
     # Keep a copy, so discarded findings and decisions can always be recovered.
     stamp = now_iso().replace(":", "").replace("-", "")
@@ -181,11 +240,13 @@ def set_mapping(
     compare: list[ColumnPair] | None = None,
     discard_findings: bool = False,
     root: Path | None = None,
+    amounts: list[AmountPair] | None = None,
+    totals_by: ColumnPair | None = None,
 ) -> Mapping:
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
-        _guard_findings(job, meta, discard_findings, "Changing the mapping")
+        _guard_findings(job, meta, discard_findings, "Changing the mapping", forgets=True)
         key_set = {(k.source, k.target) for k in keys}
         if compare is None:
             compare = [
@@ -193,13 +254,117 @@ def set_mapping(
                 for p in meta.suggestion.pairs
                 if (p.source, p.target) not in key_set
             ]
-        mapping = Mapping(keys=keys, compare=compare)
+        mapping = Mapping(keys=keys, compare=compare, amounts=amounts or [], totals_by=totals_by)
         check_columns(mapping, meta.source.columns, meta.target.columns)
+        check_amounts(mapping)
         meta.mapping = mapping
+        meta.profile = None  # a mapping set by hand is no longer the customer's profile
         meta.diff = None
         meta.findings = []  # findings belong to one mapping; a new mapping starts fresh
         job.save(meta)
         return mapping
+
+
+def load_profile(path: str) -> LoadedProfile:
+    resolved = resolve_path(path)
+    if resolved.suffix.lower() not in (".yaml", ".yml"):
+        raise ValueError("A customer profile must be a .yaml or .yml file.")
+    return parse(read_limited(resolved))
+
+
+def _profile_mapping(meta: JobMeta, loaded: LoadedProfile) -> Mapping:
+    check_profile_columns(loaded.profile, meta.source.columns, meta.target.columns)
+    mapping = to_mapping(loaded.profile)
+    check_columns(mapping, meta.source.columns, meta.target.columns)
+    check_amounts(mapping)
+    return mapping
+
+
+def profile_text(
+    job_id: str, loaded: LoadedProfile, discard_findings: bool = False, root: Path | None = None
+) -> str:
+    """The text to confirm. Fails first if the profile could not be applied anyway."""
+    job = Job(job_id, root)
+    with job.lock:
+        meta = job.load()
+        _profile_mapping(meta, loaded)
+        if not discard_findings:
+            _guard_findings(job, meta, False, "Applying a profile")
+        text = describe(loaded, meta.source.columns, meta.target.columns)
+        again = sorted(rejected_rules(meta) & {r.id for r in loaded.profile.agreed})
+        if again:
+            text += f"\nYou rejected these rules before, and this applies them again: {', '.join(again)}."
+        return text
+
+
+def apply_profile(
+    job_id: str,
+    loaded: LoadedProfile,
+    label: str,
+    discard_findings: bool = False,
+    root: Path | None = None,
+) -> ProfileApplied:
+    """Use exactly this parsed profile: its mapping now, its rules after the next diff."""
+    job = Job(job_id, root)
+    with job.lock:
+        meta = job.load()
+        mapping = _profile_mapping(meta, loaded)
+        # Only the user's own answer brings back a rule the user rejected.
+        _guard_findings(
+            job, meta, discard_findings, "Applying a profile", forgets=label != CONFIRMED
+        )
+        meta.mapping = mapping
+        meta.profile = AppliedProfile(profile=loaded.profile, sha256=loaded.sha256, label=label)
+        meta.diff = None
+        meta.findings = []
+        job.save(meta)
+        return ProfileApplied(
+            job_id=job_id,
+            label=label,
+            sha256=loaded.sha256,
+            text=describe(loaded, meta.source.columns, meta.target.columns),
+            next_step="Call run_diff. The agreed rules are verified and applied there; "
+            "investigate only what is left unexplained.",
+        )
+
+
+def agreement(job_id: str, root: Path | None = None) -> str:
+    job = Job(job_id, root)
+    with job.lock:
+        return agreement_text(job.load().profile)
+
+
+def export_profile(job_id: str, out: Path, root: Path | None = None) -> None:
+    job = Job(job_id, root)
+    with job.lock:
+        text = export(job.load())
+    with out.open("x", encoding="utf-8", newline="\n") as fh:  # never overwrite a file
+        fh.write(text)
+
+
+def _apply_rules(job: Job, meta: JobMeta) -> list[RuleResult]:
+    """Turn each agreed rule into a finding, through the same verifier as any other."""
+    assert meta.profile is not None and meta.mapping is not None
+    check_rules(meta.profile.profile)  # job.json is re-checked, not trusted
+    results: list[RuleResult] = []
+    for rule in meta.profile.profile.agreed:
+        if rule.id in meta.profile.rejected_rules:
+            with sandbox(job.db_path, deterministic=True) as con:
+                results.append(rule_result(con, rule, meta.mapping, None, rejected=True))
+            continue
+        with sandbox(job.db_path, deterministic=True) as con:
+            count = count_rule(con, rule)
+        saved = (
+            verify_and_save(job, meta, rule_finding(rule, count), agreed_rule=rule.id)
+            if count
+            else None
+        )
+        with sandbox(job.db_path, deterministic=True) as con:
+            result = rule_result(con, rule, meta.mapping, saved.finding_id if saved else None)
+        if saved and not saved.verified:
+            result.warning = f"Rule {rule.id} was not applied: {' '.join(saved.notes)}"
+        results.append(result)
+    return results
 
 
 def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) -> DiffSummary:
@@ -218,7 +383,11 @@ def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) 
         meta.diff = summary
         meta.findings = []
         job.save(meta)
-        return summary
+        if meta.profile is not None:
+            meta.diff.agreed_rules = _apply_rules(job, meta)
+            meta.diff.agreement = agreement_text(meta.profile)
+            job.save(meta)
+        return meta.diff
 
 
 def findings_snapshot(job_id: str, root: Path | None = None) -> list[tuple[str, str, str]]:
@@ -320,7 +489,24 @@ def findings(job_id: str, root: Path | None = None) -> FindingsView:
             raise ValueError("Run run_diff first.")
         with sandbox(job.db_path, deterministic=True) as con:
             cov = coverage(con, meta.findings)
-        return FindingsView(findings=meta.findings, coverage=cov)
+            money = job_bridge(con, meta, active(meta.findings))
+        return FindingsView(
+            findings=meta.findings,
+            coverage=cov,
+            bridge=money,
+            agreement=agreement_text(meta.profile) if meta.profile else "",
+            agreed_rules=[
+                r.model_copy(update={"rejected": True, "not_followed": 0, "warning": ""})
+                if r.rule_id in rejected_rules(meta)
+                else r
+                for r in meta.diff.agreed_rules
+            ],
+        )
+
+
+def money_bridge(job_id: str, root: Path | None = None) -> Bridge | None:
+    """The money bridge on its own, or None when the mapping has no amounts."""
+    return findings(job_id, root).bridge
 
 
 def review(job_id: str, finding_id: str, result: Review, root: Path | None = None) -> Finding:
@@ -353,3 +539,7 @@ def report(job_id: str, root: Path | None = None) -> ReportPaths:
     job = Job(job_id, root)
     with job.lock:
         return write_report(job, job.load())
+
+
+def compare_loads(job_ids: list[str], root: Path | None = None) -> Comparison:
+    return compare.compare_loads([Job(i, root) for i in job_ids])

@@ -23,7 +23,8 @@ from pathlib import Path
 import duckdb
 
 from .jobs import Job
-from .models import Coverage, Finding, FindingInput, JobMeta, Verification
+from .models import AmountEffect, Coverage, Finding, FindingInput, JobMeta, Verification
+from .money import finding_class, finding_effects
 from .sql import SQLRejected, canonical, check_select, execute, sandbox, wrap
 
 EVIDENCE_DDL = "CREATE TABLE IF NOT EXISTS evidence (finding_id VARCHAR NOT NULL, mismatch_id VARCHAR NOT NULL)"
@@ -73,7 +74,7 @@ def frozen_fingerprint(con: duckdb.DuckDBPyConnection, finding_id: str) -> tuple
     return int(row[0]), int(row[1])
 
 
-def _has_evidence_table(con: duckdb.DuckDBPyConnection) -> bool:
+def has_evidence_table(con: duckdb.DuckDBPyConnection) -> bool:
     row = con.execute(
         "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'evidence'"
     ).fetchone()
@@ -88,7 +89,7 @@ def coverage(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> Coverag
     """How much is explained, counted only from frozen, verified id sets."""
     live = active(findings)
     total = int(execute(con, "SELECT count(*) FROM mismatches")[1][0][0])
-    have = _has_evidence_table(con)
+    have = has_evidence_table(con)
 
     def explained_ids(subset: list[Finding]) -> str:
         if not have or not subset:
@@ -103,11 +104,14 @@ def coverage(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> Coverag
         return int(execute(con, f"SELECT count(*) FROM ({sql})", 60)[1][0][0])
 
     all_sql = explained_ids(live)
-    real_sql = explained_ids([f for f in live if f.real_issue])
-    cosmetic_sql = explained_ids([f for f in live if not f.real_issue])
-    # A mismatch explained by both a real and a cosmetic finding counts as real, so the
-    # headline always adds up: real + cosmetic + unexplained = total.
+    real_sql = explained_ids([f for f in live if finding_class(f) == "real"])
+    cosmetic_sql = explained_ids([f for f in live if finding_class(f) == "cosmetic"])
+    judged_sql = explained_ids([f for f in live if finding_class(f) != "agreed"])
+    agreed_sql = explained_ids([f for f in live if finding_class(f) == "agreed"])
+    # Real beats cosmetic and cosmetic beats agreed (the same order as money.CLASS_RANK), so
+    # the headline always adds up: real + cosmetic + agreed + unexplained = total.
     cosmetic_only = f"SELECT mismatch_id FROM ({cosmetic_sql}) AS c EXCEPT SELECT mismatch_id FROM ({real_sql}) AS r"
+    agreed_only = f"SELECT mismatch_id FROM ({agreed_sql}) AS a EXCEPT SELECT mismatch_id FROM ({judged_sql}) AS j"
     not_explained = f"WHERE mismatch_id NOT IN ({all_sql})"
     by_kind = execute(
         con, f"SELECT kind, count(*) FROM mismatches {not_explained} GROUP BY 1 ORDER BY 2 DESC", 60
@@ -125,6 +129,7 @@ def coverage(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> Coverag
         unexplained=total - explained,
         real_issue_mismatches=count(real_sql),
         cosmetic_mismatches=count(cosmetic_only),
+        agreed_mismatches=count(agreed_only),
         unexplained_by_kind={str(k): int(n) for k, n in by_kind},
         unexplained_by_column={str(c): int(n) for c, n in by_col},
     )
@@ -147,14 +152,24 @@ def _freeze(db_path: Path, finding_id: str, ids: list[str]) -> None:
 
 
 def verify_and_save(
-    job: Job, meta: JobMeta, finding: FindingInput, replace_id: str | None = None
+    job: Job,
+    meta: JobMeta,
+    finding: FindingInput,
+    replace_id: str | None = None,
+    agreed_rule: str = "",
 ) -> Verification:
+    """agreed_rule is passed only by engine.diff, for a rule of the customer profile."""
     if meta.diff is None:
         raise ValueError("Run run_diff before submitting findings.")
     if replace_id:
         old = next((f for f in meta.findings if f.finding_id == replace_id), None)
         if old is None:
             raise ValueError(f"No finding {replace_id!r} to replace.")
+        if old.origin == "agreed":
+            raise ValueError(
+                f"{replace_id} comes from the customer profile and cannot be replaced. Submit a "
+                "new finding instead; a real or cosmetic finding counts before an agreed one."
+            )
         if old.decision != "pending":
             raise ValueError(
                 f"{replace_id} already has the user's decision ({old.decision}). Submit a new "
@@ -242,7 +257,7 @@ def verify_and_save(
                     [ids],
                 ).fetchall()
             ]
-            if _has_evidence_table(con):
+            if has_evidence_table(con):
                 others = [f for f in active(meta.findings) if f.finding_id != replace_id]
                 for fid, shared in con.execute(
                     "SELECT finding_id, count(*) FROM evidence WHERE finding_id IN "
@@ -268,6 +283,8 @@ def verify_and_save(
         saved = Finding(
             **{**finding.model_dump(), "evidence_sql": canon},
             finding_id=saved_id,
+            origin="agreed" if agreed_rule else "investigated",
+            agreed_rule=agreed_rule,
             verified_count=actual,
             evidence_fingerprint=f"{fp[0]}:{fp[1]}",
             kinds=kinds,
@@ -281,6 +298,9 @@ def verify_and_save(
 
     with sandbox(job.db_path, deterministic=True) as con:
         cov = coverage(con, meta.findings)
+        amounts: list[AmountEffect] = (
+            finding_effects(con, meta.mapping, [saved_id])[saved_id] if saved_id else []
+        )
     return Verification(
         verified=verified,
         finding_id=saved_id,
@@ -289,4 +309,5 @@ def verify_and_save(
         notes=notes,
         overlaps=overlaps,
         coverage=cov,
+        amounts=amounts,
     )

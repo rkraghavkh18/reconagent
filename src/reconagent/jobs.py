@@ -26,6 +26,20 @@ WORKSPACE_GITIGNORE = (
 )
 
 
+def write_text(path: Path, text: str) -> None:
+    """Write a new file and move it into place. A crash never leaves half a file, two writers
+    never share one, and a link planted at path is replaced instead of followed."""
+    tmp = path.with_name(f".{path.name}.{secrets.token_hex(8)}.tmp")
+    try:
+        with tmp.open("x", encoding="utf-8") as fh:
+            fh.write(text)
+        if path.is_file() and not path.is_symlink():
+            tmp.chmod(path.stat().st_mode & 0o777)  # a file made private stays private
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def workspace() -> Path:
     """Root folder for jobs: $RECONAGENT_HOME, or .reconagent in the working directory."""
     root = os.environ.get("RECONAGENT_HOME")
@@ -34,7 +48,7 @@ def workspace() -> Path:
     ignore = path / ".gitignore"
     lines = ignore.read_text("utf-8").splitlines() if ignore.exists() else []
     if "*" not in (line.strip() for line in lines):
-        ignore.write_text(WORKSPACE_GITIGNORE, "utf-8")
+        write_text(ignore, WORKSPACE_GITIGNORE)
     return path
 
 
@@ -154,8 +168,4 @@ class Job:
         return JobMeta.model_validate_json(self.meta_path.read_text("utf-8"))
 
     def save(self, meta: JobMeta) -> None:
-        # Write a uniquely named temp file first, so a crash never leaves half a job.json and
-        # two writers never share a temp file.
-        tmp = self.dir / f".job.{os.getpid()}.{threading.get_ident()}.tmp"
-        tmp.write_text(meta.model_dump_json(indent=2), "utf-8")
-        tmp.replace(self.meta_path)
+        write_text(self.meta_path, meta.model_dump_json(indent=2))
