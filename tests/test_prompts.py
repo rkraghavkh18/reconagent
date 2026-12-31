@@ -8,6 +8,10 @@ every prompt must work on both.
 from __future__ import annotations
 
 import asyncio
+import json
+import subprocess
+import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
@@ -206,10 +210,125 @@ def test_findings_that_change_during_the_prompt_are_not_discarded_unseen(
         mode, revise_then_agree, "run_diff", job_id=job_id, discard_findings=True
     )
     if mode == LEGACY:
-        assert result.is_error and "changed while the user" in result.content[0].text
+        assert result.is_error and "findings changed while" in result.content[0].text
         assert engine.findings_at_risk(job_id, root=root) == 1
     else:
         assert not result.is_error and len(prompts) == 2 and prompts[0] != prompts[1]
+
+
+def test_the_first_three_lines_say_what_matters(mode: str, job: tuple[str, Path, Path]) -> None:
+    """Claude Code folds the rest of a question away, with no key to unfold it."""
+    job_id, root, path = job
+    args = {"job_id": job_id, "profile_path": str(path), "discard_findings": True}
+    no: Reply = {"apply": False}
+    _, [question] = _call(mode, no, "apply_profile", **args)
+    first = question.splitlines()[:3]
+    assert "Rules that accept differences: 1. Columns not compared: 0." in first[0]
+    assert first[1] == "Rules: r0 (ignore_case)" and '"p.yaml"' in first[2]
+
+    _call(mode, {"apply": True, "discard": True}, "apply_profile", **args)
+    engine.diff(job_id, root=root)
+    decision = {"job_id": job_id, "finding_id": "F1", "decision": "accepted"}
+    _, [asked] = _call(mode, {"decision": "rejected"}, "record_decision", **decision)
+    assert len(asked.splitlines()) == 3 and "Title written by the assistant" in asked
+    _, [again] = _call(mode, no, "apply_profile", **args)
+    assert "You rejected before: r0." in again.splitlines()[0]
+
+
+def test_the_user_in_the_live_eval_agrees_to_the_profile_only(
+    mode: str, job: tuple[str, Path, Path]
+) -> None:
+    job_id, _, path = job
+    hook = Path(__file__).parents[1] / "evals" / "agree_to_profile.py"
+
+    def answer(message: str) -> str:
+        event = {"mcp_server_name": "plugin:reconagent:reconagent", "message": message}
+        run = subprocess.run(
+            [sys.executable, "-I", hook, parse(_yaml(CASE_RULE)).sha256],
+            input=json.dumps(event),
+            capture_output=True,
+            text=True,
+        )
+        assert run.returncode == 0, run.stderr
+        return run.stdout
+
+    args = {"job_id": job_id, "discard_findings": True}
+    _, [profile] = _call(mode, NO[0], "apply_profile", profile_path=str(path), **args)
+    said = json.loads(answer(profile))["hookSpecificOutput"]
+    assert (said["action"], said["content"]) == ("accept", {"apply": True})
+    _, [discard] = _call(mode, NO[0], "run_diff", **args)
+    decision = {"job_id": job_id, "finding_id": "F1", "decision": "accepted"}
+    _, [decide] = _call(mode, NO[0], "record_decision", **decision)
+    assert answer(discard) == answer(decide) == ""
+    path.write_bytes(_yaml({**CASE_RULE, "reason": "written by the model"}))
+    _, [other] = _call(mode, NO[0], "apply_profile", profile_path=str(path), **args)
+    assert answer(other) == ""
+
+
+@pytest.mark.parametrize("saved_before", [0, 1])
+@pytest.mark.parametrize("tool", ["set_mapping", "run_diff", "apply_profile"])
+def test_a_finding_saved_at_the_last_moment_is_not_discarded(
+    mode: str,
+    tool: str,
+    saved_before: int,
+    job: tuple[str, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Another agent saves a finding after the check and just before the discard."""
+    job_id, root, path = job
+    if not saved_before:
+        engine.diff(job_id, discard_findings=True, root=root)
+    name = "diff" if tool == "run_diff" else tool
+    act = getattr(engine, name)
+
+    def late(*args: Any, **kwargs: Any) -> Any:
+        engine.submit(job_id, _claim("record_key = '2'", 1, True), root=root)
+        return act(*args, **kwargs)
+
+    def yes(message: str) -> Reply:
+        return {"apply": True} if "Customer profile." in message else {"discard": True}
+
+    monkeypatch.setattr(engine, name, late)
+    more = {"set_mapping": {"keys": KEYS}, "apply_profile": {"profile_path": str(path)}}
+    args = {"job_id": job_id, "discard_findings": True, **more.get(tool, {})}
+    result, _ = _call(mode, yes, tool, **args)
+    assert result.is_error and "Nothing was discarded" in result.content[0].text
+    assert engine.findings_at_risk(job_id, root=root) == saved_before + 1
+
+
+def test_the_user_may_take_hours_to_answer(
+    mode: str, job: tuple[str, Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job_id, root, _ = job
+    now = time.time
+
+    def after_lunch(_: str) -> Reply:
+        clock = SimpleNamespace(time=lambda: now() + 5 * 3600)
+        monkeypatch.setattr("mcp.server.request_state.time", clock)
+        return {"decision": "accepted", "note": ""}
+
+    args = {"job_id": job_id, "finding_id": "F1", "decision": "accepted"}
+    result, _ = _call(mode, after_lunch, "record_decision", **args)
+    assert not result.is_error, result.content
+    assert engine.get_finding(job_id, "F1", root=root).decision == "accepted"
+
+
+@pytest.mark.parametrize("field", ["business_impact", "suggested_fix"])
+def test_an_answer_does_not_count_for_another_impact_or_fix(
+    mode: str, field: str, job: tuple[str, Path, Path]
+) -> None:
+    job_id, root, _ = job
+    changed = _claim("record_key = '1'", 1, True)
+    setattr(changed, field, "Something else entirely.")
+
+    def revise(_: str) -> Reply:
+        if getattr(engine.get_finding(job_id, "F1", root=root), field) != getattr(changed, field):
+            engine.submit(job_id, changed, "F1", root=root)
+        return {"decision": "accepted", "note": ""}
+
+    args = {"job_id": job_id, "finding_id": "F1", "decision": "accepted"}
+    result, prompts = _call(mode, revise, "record_decision", **args)
+    assert result.is_error if mode == LEGACY else len(prompts) == 2
 
 
 def test_a_client_that_cannot_ask_gets_the_relayed_label(

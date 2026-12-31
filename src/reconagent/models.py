@@ -386,6 +386,8 @@ class Finding(FindingInput):
                 "evidence_sql",
                 "verified_count",
                 "explanation",
+                "business_impact",
+                "suggested_fix",
                 "origin",
             }
         )

@@ -22,6 +22,7 @@ It runs as you, on your Claude Code login, and spends real usage. --budget caps 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -50,10 +51,12 @@ assumed. Do the full investigation and the independent review. Leave the final a
 reject decisions to me, then write the report."""
 PROFILE = "\nCustomer profile: {profile}"
 AGREE = [sys.executable, "-I", str(Path(__file__).with_name("agree_to_profile.py"))]
+# Login and settings folder of the person running this, as opposed to the session it runs in.
+KEEP = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_")
 
 
 def run_claude(
-    claude: str, cwd: Path, prompt: str, model: str | None, budget: float, agree: bool
+    claude: str, cwd: Path, prompt: str, model: str | None, budget: float, profile: Path | None
 ) -> Path:
     cmd = [
         claude,
@@ -77,11 +80,16 @@ def run_claude(
     ]
     if model:
         cmd += ["--model", model]
-    if agree:
-        hook = {"hooks": [{"type": "command", "command": shlex.join(AGREE)}]}
+    if profile:
+        sha256 = hashlib.sha256(profile.read_bytes()).hexdigest()
+        hook = {"hooks": [{"type": "command", "command": shlex.join([*AGREE, sha256])}]}
         cmd += ["--settings", json.dumps({"hooks": {"Elicitation": [hook]}})]
     # Started from inside Claude Code, the run must not pick up the settings of that session.
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "AI_AGENT"))}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k.startswith(KEEP) or not k.startswith(("CLAUDE", "AI_AGENT"))
+    }
     env["RECONAGENT_HOME"] = str(cwd / ".reconagent")
     out = cwd / "transcript.jsonl"
     with out.open("w", encoding="utf-8") as fh:
@@ -101,7 +109,7 @@ def read_transcript(path: Path) -> dict[str, Any]:
     tools: Counter[str] = Counter()
     rejected = 0
     blocked = 0
-    result: dict[str, Any] = {}
+    results: list[dict[str, Any]] = []
     model = None
     for line in path.read_text("utf-8").splitlines():
         try:
@@ -124,19 +132,21 @@ def read_transcript(path: Path) -> dict[str, Any]:
                 if "Blocked by ReconAgent" in text:
                     blocked += 1
         elif kind == "result":
-            result = event
+            results.append(event)
         elif kind == "system" and event.get("subtype") == "init":
             model = event.get("model")
+    # A run that waits for its agents ends in several parts, each with its own turns and time. The
+    # cost is the total so far.
+    last = results[-1] if results else {}
     return {
         "model_used": model,
         "tool_calls": dict(tools.most_common()),
         "verifier_rejections": rejected,
         "guard_blocks": blocked,
-        "cost_usd": result.get("total_cost_usd"),
-        "turns": result.get("num_turns"),
-        "duration_s": round((result.get("duration_ms") or 0) / 1000),
-        "finished": result.get("subtype"),
-        "final_message": str(result.get("result", ""))[-1500:],
+        "cost_usd": last.get("total_cost_usd"),
+        "turns": sum(r.get("num_turns") or 0 for r in results),
+        "finished": last.get("subtype"),
+        "final_message": str(last.get("result", ""))[-1500:],
     }
 
 
@@ -166,7 +176,13 @@ def evaluate(run_dir: Path, truth: Truth) -> dict[str, Any]:
         "report_written": (job.dir / "report.html").exists(),
     }
     if meta.diff is not None:
-        result["score"] = score(job, truth).model_dump()
+        scored = score(job, truth)
+        result["score"] = scored.model_dump()
+        # Found by the customer's rules, without any AI.
+        agreed = {f.finding_id for f in meta.findings if f.origin == "agreed"}
+        result["defects_found_by_profile"] = sum(
+            d.found and d.finding_id in agreed for d in scored.defects
+        )
         view = engine.findings(job.job_id, root)
         if view.bridge:
             result["money_bridge"] = [x.model_dump(mode="json") for x in view.bridge.lines]
@@ -211,17 +227,20 @@ def main() -> None:
     for path in answers:
         path.unlink()
 
+    profile = run_dir / "data" / "profile.yaml"
     started = time.time()
-    transcript = run_claude(
-        args.claude,
-        run_dir,
-        prompt.format(source=source, target=target, profile=run_dir / "data" / "profile.yaml"),
-        args.model,
-        args.budget,
-        agree=args.family == "open_items",
-    )
-    for path, text in answers.items():
-        path.write_text(text, "utf-8")
+    try:
+        transcript = run_claude(
+            args.claude,
+            run_dir,
+            prompt.format(source=source, target=target, profile=profile),
+            args.model,
+            args.budget,
+            profile if args.family == "open_items" else None,
+        )
+    finally:
+        for path, text in answers.items():
+            path.write_text(text, "utf-8")
     summary = {
         "family": args.family,
         "seed": args.seed,

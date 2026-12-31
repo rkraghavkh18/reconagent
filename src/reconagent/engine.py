@@ -27,6 +27,7 @@ from .customer_profile import (
     rejected_rules,
     rule_finding,
     rule_result,
+    summary,
     to_mapping,
 )
 from .diff import check_columns, run_diff
@@ -208,10 +209,24 @@ def _earlier_rejections(meta: JobMeta) -> list[str]:
     return meta.profile.rejected_rules if meta.profile else []
 
 
+Snapshot = list[tuple[str, str, str]]
+
+
+def _snapshot(meta: JobMeta) -> Snapshot:
+    return [(f.finding_id, f.decision, f.content_hash()) for f in meta.findings]
+
+
 def _guard_findings(
-    job: Job, meta: JobMeta, discard_findings: bool, action: str, forgets: bool = False
+    job: Job,
+    meta: JobMeta,
+    discard_findings: bool,
+    action: str,
+    forgets: bool = False,
+    seen: Snapshot | None = None,
 ) -> None:
-    """forgets: the action also drops the list of rules the user rejected before."""
+    """forgets: the action also drops the list of rules the user rejected before.
+    seen: the findings when the user was asked, or when there was nothing to ask about. It is
+    compared here, under the job's lock, so nothing saved since then can be thrown away."""
     at_risk = _at_risk(meta)
     rules = _earlier_rejections(meta) if forgets else []
     if not at_risk and not rules:
@@ -226,6 +241,10 @@ def _guard_findings(
         raise ValueError(
             f"{action} would {' and '.join(lost)}. Ask the user first, then call again with "
             "discard_findings=true."
+        )
+    if seen is not None and _snapshot(meta) != seen:
+        raise ValueError(
+            "The findings changed while this call was waiting. Nothing was discarded. Call it again."
         )
     # Keep a copy, so discarded findings and decisions can always be recovered.
     stamp = now_iso().replace(":", "").replace("-", "")
@@ -242,11 +261,12 @@ def set_mapping(
     root: Path | None = None,
     amounts: list[AmountPair] | None = None,
     totals_by: ColumnPair | None = None,
+    seen: Snapshot | None = None,
 ) -> Mapping:
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
-        _guard_findings(job, meta, discard_findings, "Changing the mapping", forgets=True)
+        _guard_findings(job, meta, discard_findings, "Changing the mapping", True, seen)
         key_set = {(k.source, k.target) for k in keys}
         if compare is None:
             compare = [
@@ -297,12 +317,29 @@ def profile_text(
         return text
 
 
+def profile_question(
+    job_id: str,
+    loaded: LoadedProfile,
+    path: str,
+    discard_findings: bool = False,
+    root: Path | None = None,
+) -> str:
+    """profile_text, after three lines with what matters most, for clients that fold the rest."""
+    text = profile_text(job_id, loaded, discard_findings, root)
+    job = Job(job_id, root)
+    with job.lock:
+        meta = job.load()
+    columns = (meta.source.columns, meta.target.columns)
+    return f"{summary(loaded, *columns, rejected_rules(meta), resolve_path(path))}\n\n{text}"
+
+
 def apply_profile(
     job_id: str,
     loaded: LoadedProfile,
     label: str,
     discard_findings: bool = False,
     root: Path | None = None,
+    seen: Snapshot | None = None,
 ) -> ProfileApplied:
     """Use exactly this parsed profile: its mapping now, its rules after the next diff."""
     job = Job(job_id, root)
@@ -310,9 +347,7 @@ def apply_profile(
         meta = job.load()
         mapping = _profile_mapping(meta, loaded)
         # Only the user's own answer brings back a rule the user rejected.
-        _guard_findings(
-            job, meta, discard_findings, "Applying a profile", forgets=label != CONFIRMED
-        )
+        _guard_findings(job, meta, discard_findings, "Applying a profile", label != CONFIRMED, seen)
         meta.mapping = mapping
         meta.profile = AppliedProfile(profile=loaded.profile, sha256=loaded.sha256, label=label)
         meta.diff = None
@@ -367,13 +402,18 @@ def _apply_rules(job: Job, meta: JobMeta) -> list[RuleResult]:
     return results
 
 
-def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) -> DiffSummary:
+def diff(
+    job_id: str,
+    discard_findings: bool = False,
+    root: Path | None = None,
+    seen: Snapshot | None = None,
+) -> DiffSummary:
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
         if meta.mapping is None:
             raise ValueError("Set the mapping first with set_mapping.")
-        _guard_findings(job, meta, discard_findings, "Running the diff again")
+        _guard_findings(job, meta, discard_findings, "Running the diff again", seen=seen)
         con = _write_connection(job)
         con.execute("SET enable_external_access = false")  # the diff never reads files
         try:
@@ -390,11 +430,11 @@ def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) 
         return meta.diff
 
 
-def findings_snapshot(job_id: str, root: Path | None = None) -> list[tuple[str, str, str]]:
+def findings_snapshot(job_id: str, root: Path | None = None) -> Snapshot:
     """(id, decision, content hash) for every finding, to detect changes during a prompt."""
     job = Job(job_id, root)
     with job.lock:
-        return [(f.finding_id, f.decision, f.content_hash()) for f in job.load().findings]
+        return _snapshot(job.load())
 
 
 def get_finding(job_id: str, finding_id: str, root: Path | None = None) -> Finding:
