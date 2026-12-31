@@ -12,12 +12,28 @@ from typing import Literal
 
 import duckdb
 
+from .customer_profile import (
+    LoadedProfile,
+    agreement_text,
+    check_profile_columns,
+    check_rules,
+    count_rule,
+    describe,
+    export,
+    parse,
+    read_limited,
+    recode_for_totals,
+    rule_finding,
+    rule_result,
+    to_mapping,
+)
 from .diff import check_columns, run_diff
 from .jobs import Job, now_iso
 from .loader import load_table
 from .mapping import suggest_mapping
 from .models import (
     AmountPair,
+    AppliedProfile,
     Bridge,
     ColumnPair,
     ColumnProfile,
@@ -29,9 +45,11 @@ from .models import (
     JobSummary,
     Mapping,
     MismatchKind,
+    ProfileApplied,
     QueryResult,
     ReportPaths,
     Review,
+    RuleResult,
     Verification,
 )
 from .money import bridge, check_amounts
@@ -162,13 +180,26 @@ def start(
     )
 
 
+def _at_risk(meta: JobMeta) -> list[Finding]:
+    """Findings that would be lost work. An agreed finding the user has not decided on is not:
+    the next diff makes it again from the profile."""
+    return [f for f in meta.findings if f.origin != "agreed" or f.decision != "pending"]
+
+
+def findings_at_risk(job_id: str, root: Path | None = None) -> int:
+    job = Job(job_id, root)
+    with job.lock:
+        return len(_at_risk(job.load()))
+
+
 def _guard_findings(job: Job, meta: JobMeta, discard_findings: bool, action: str) -> None:
-    if not meta.findings:
+    at_risk = _at_risk(meta)
+    if not at_risk:
         return
     if not discard_findings:
-        decided = sum(f.decision != "pending" for f in meta.findings)
+        decided = sum(f.decision != "pending" for f in at_risk)
         raise ValueError(
-            f"{action} would discard {len(meta.findings)} findings ({decided} with the user's "
+            f"{action} would discard {len(at_risk)} findings ({decided} with the user's "
             "decision). Ask the user first, then call again with discard_findings=true."
         )
     # Keep a copy, so discarded findings and decisions can always be recovered.
@@ -202,10 +233,99 @@ def set_mapping(
         check_columns(mapping, meta.source.columns, meta.target.columns)
         check_amounts(mapping)
         meta.mapping = mapping
+        meta.profile = None  # a mapping set by hand is no longer the customer's profile
         meta.diff = None
         meta.findings = []  # findings belong to one mapping; a new mapping starts fresh
         job.save(meta)
         return mapping
+
+
+def load_profile(path: str) -> LoadedProfile:
+    return parse(read_limited(resolve_path(path)))
+
+
+def _profile_mapping(meta: JobMeta, loaded: LoadedProfile) -> Mapping:
+    check_profile_columns(loaded.profile, meta.source.columns, meta.target.columns)
+    mapping = to_mapping(loaded.profile)
+    check_columns(mapping, meta.source.columns, meta.target.columns)
+    check_amounts(mapping)
+    return mapping
+
+
+def profile_text(
+    job_id: str, loaded: LoadedProfile, discard_findings: bool = False, root: Path | None = None
+) -> str:
+    """The text to confirm. Fails first if the profile could not be applied anyway."""
+    job = Job(job_id, root)
+    with job.lock:
+        meta = job.load()
+        _profile_mapping(meta, loaded)
+        if not discard_findings:
+            _guard_findings(job, meta, False, "Applying a profile")
+        return describe(loaded, meta.source.columns, meta.target.columns)
+
+
+def apply_profile(
+    job_id: str,
+    loaded: LoadedProfile,
+    label: str,
+    discard_findings: bool = False,
+    root: Path | None = None,
+) -> ProfileApplied:
+    """Use exactly this parsed profile: its mapping now, its rules after the next diff."""
+    job = Job(job_id, root)
+    with job.lock:
+        meta = job.load()
+        mapping = _profile_mapping(meta, loaded)
+        _guard_findings(job, meta, discard_findings, "Applying a profile")
+        meta.mapping = mapping
+        meta.profile = AppliedProfile(profile=loaded.profile, sha256=loaded.sha256, label=label)
+        meta.diff = None
+        meta.findings = []
+        job.save(meta)
+        return ProfileApplied(
+            job_id=job_id,
+            label=label,
+            sha256=loaded.sha256,
+            text=describe(loaded, meta.source.columns, meta.target.columns),
+            next_step="Call run_diff. The agreed rules are verified and applied there; "
+            "investigate only what is left unexplained.",
+        )
+
+
+def agreement(job_id: str, root: Path | None = None) -> str:
+    job = Job(job_id, root)
+    with job.lock:
+        return agreement_text(job.load().profile)
+
+
+def export_profile(job_id: str, out: Path, root: Path | None = None) -> None:
+    job = Job(job_id, root)
+    with job.lock:
+        text = export(job.load())
+    with out.open("x", encoding="utf-8", newline="\n") as fh:  # never overwrite a file
+        fh.write(text)
+
+
+def _apply_rules(job: Job, meta: JobMeta) -> list[RuleResult]:
+    """Turn each agreed rule into a finding, through the same verifier as any other."""
+    assert meta.profile is not None and meta.mapping is not None
+    check_rules(meta.profile.profile)  # job.json is re-checked, not trusted
+    results: list[RuleResult] = []
+    for rule in meta.profile.profile.agreed:
+        with sandbox(job.db_path, deterministic=True) as con:
+            count = count_rule(con, rule)
+        saved = (
+            verify_and_save(job, meta, rule_finding(rule, count), agreed_rule=rule.id)
+            if count
+            else None
+        )
+        with sandbox(job.db_path, deterministic=True) as con:
+            result = rule_result(con, rule, meta.mapping, saved.finding_id if saved else None)
+        if saved and not saved.verified:
+            result.warning = f"Rule {rule.id} was not applied: {' '.join(saved.notes)}"
+        results.append(result)
+    return results
 
 
 def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) -> DiffSummary:
@@ -224,7 +344,10 @@ def diff(job_id: str, discard_findings: bool = False, root: Path | None = None) 
         meta.diff = summary
         meta.findings = []
         job.save(meta)
-        return summary
+        if meta.profile is not None:
+            meta.diff.agreed_rules = _apply_rules(job, meta)
+            job.save(meta)
+        return meta.diff
 
 
 def findings_snapshot(job_id: str, root: Path | None = None) -> list[tuple[str, str, str]]:
@@ -326,8 +449,14 @@ def findings(job_id: str, root: Path | None = None) -> FindingsView:
             raise ValueError("Run run_diff first.")
         with sandbox(job.db_path, deterministic=True) as con:
             cov = coverage(con, meta.findings)
-            money = bridge(con, meta.mapping, active(meta.findings))
-        return FindingsView(findings=meta.findings, coverage=cov, bridge=money)
+            money = bridge(con, meta.mapping, active(meta.findings), recode_for_totals(meta))
+        return FindingsView(
+            findings=meta.findings,
+            coverage=cov,
+            bridge=money,
+            agreement=agreement_text(meta.profile) if meta.profile else "",
+            agreed_rules=meta.diff.agreed_rules,
+        )
 
 
 def money_bridge(job_id: str, root: Path | None = None) -> Bridge | None:

@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import unicodedata
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MismatchKind = Literal[
     "missing_in_target",
@@ -35,6 +35,11 @@ Category = Literal[
     "mapping_error",
     "other",
 ]
+
+# Who agreed to something. Only the server sets these, never the model.
+CONFIRMED = "confirmed by you"
+RELAYED = "relayed by the assistant"
+APPLIED_FROM_CLI = "applied from the command line, not confirmed"
 
 Cell = str | int | float | bool | None
 
@@ -92,6 +97,108 @@ class Mapping(BaseModel):
     compare: list[ColumnPair]
     amounts: list[AmountPair] = Field(default_factory=list)
     totals_by: ColumnPair | None = None
+
+
+class _FromFile(BaseModel):
+    """Part of a profile file: exact types, and nothing we do not know."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class ProfilePair(_FromFile):
+    source: str = Field(min_length=1, max_length=200)
+    target: str = Field(min_length=1, max_length=200)
+
+
+class ProfileAmount(ProfilePair):
+    currency: ProfilePair | None = None
+
+
+class _Rule(_FromFile):
+    # Rule ids appear in titles and warnings, so they are kept to plain characters.
+    id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
+    column: str = Field(min_length=1, max_length=200)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class SameDateRule(_Rule):
+    type: Literal["same_date"]
+    source_format: str
+    target_format: str
+
+
+class ValueMapRule(_Rule):
+    type: Literal["value_map"]
+    map: dict[str, str] = Field(min_length=1)
+
+
+class NumericToleranceRule(_Rule):
+    type: Literal["numeric_tolerance"]
+    max_difference: str
+
+
+class ExcludedRowsRule(_Rule):
+    type: Literal["excluded_rows"]
+    side: Literal["source", "target"]
+    values: list[str] = Field(min_length=1)
+
+
+class IgnoreOuterSpacesRule(_Rule):
+    type: Literal["ignore_outer_spaces"]
+
+
+class IgnoreCaseRule(_Rule):
+    type: Literal["ignore_case"]
+
+
+AgreedRule = Annotated[
+    SameDateRule
+    | ValueMapRule
+    | NumericToleranceRule
+    | ExcludedRowsRule
+    | IgnoreOuterSpacesRule
+    | IgnoreCaseRule,
+    Field(discriminator="type"),
+]
+
+
+class CustomerProfile(_FromFile):
+    version: Literal[1]
+    name: str = Field(min_length=1, max_length=140)
+    keys: list[ProfilePair] = Field(min_length=1)
+    compare: list[ProfilePair]
+    amounts: list[ProfileAmount] = Field(default_factory=list)
+    totals_by: ProfilePair | None = None
+    agreed: list[AgreedRule] = Field(default_factory=list)
+
+
+class AppliedProfile(BaseModel):
+    """The profile a job uses, and who agreed to it."""
+
+    profile: CustomerProfile
+    sha256: str
+    label: str
+
+
+class ProfileApplied(BaseModel):
+    job_id: str
+    label: str
+    sha256: str
+    text: str = Field(description="What was applied, exactly as the user was shown it")
+    next_step: str
+
+
+class RuleResult(BaseModel):
+    """What one agreed rule did in this diff."""
+
+    rule_id: str
+    type: str
+    matched: int
+    finding_id: str | None = Field(description="None when the rule matched nothing")
+    not_followed: int = Field(
+        default=0, description="Records where the agreed change did not happen"
+    )
+    warning: str = ""
 
 
 class JobSummary(BaseModel):
@@ -179,6 +286,9 @@ class DiffSummary(BaseModel):
         "and dropping leading zeros"
     )
     tables: str
+    agreed_rules: list[RuleResult] = Field(
+        default_factory=list, description="What each rule of the customer profile covered"
+    )
 
 
 class FindingInput(BaseModel):
@@ -231,6 +341,9 @@ class DecisionEvent(BaseModel):
 
 class Finding(FindingInput):
     finding_id: str
+    # Set by the server only. It is not on FindingInput, so the model cannot claim it.
+    origin: Literal["investigated", "agreed"] = "investigated"
+    agreed_rule: str = Field(default="", description="Id of the profile rule, when agreed")
     verified_count: int
     evidence_fingerprint: str = Field(
         default="", description="count:hash of the verified ids, frozen in the job database"
@@ -260,6 +373,7 @@ class Finding(FindingInput):
                 "evidence_sql",
                 "verified_count",
                 "explanation",
+                "origin",
             }
         )
         return hashlib.sha256(repr(sorted(shown.items())).encode("utf-8")).hexdigest()
@@ -271,6 +385,9 @@ class Coverage(BaseModel):
     unexplained: int
     real_issue_mismatches: int
     cosmetic_mismatches: int
+    agreed_mismatches: int = Field(
+        default=0, description="Covered only by rules of the customer profile"
+    )
     unexplained_by_kind: dict[str, int]
     unexplained_by_column: dict[str, int]
 
@@ -307,6 +424,7 @@ class BridgeLine(BaseModel):
     difference: Decimal = Field(description="Target minus source")
     real: BridgePart
     cosmetic: BridgePart
+    agreed: BridgePart
     unexplained: BridgePart
 
 
@@ -359,6 +477,10 @@ class FindingsView(BaseModel):
     bridge: Bridge | None = Field(
         default=None, description="Money bridge, when the mapping names amount columns"
     )
+    agreement: str = Field(
+        default="", description="Who agreed to the customer profile this job uses, if any"
+    )
+    agreed_rules: list[RuleResult] = Field(default_factory=list)
 
 
 class QueryResult(BaseModel):
@@ -397,5 +519,6 @@ class JobMeta(BaseModel):
     target: SideInfo
     suggestion: MappingSuggestion
     mapping: Mapping | None = None
+    profile: AppliedProfile | None = None
     diff: DiffSummary | None = None
     findings: list[Finding] = Field(default_factory=list)

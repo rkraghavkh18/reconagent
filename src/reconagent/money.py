@@ -233,6 +233,8 @@ def _does_not_add_up(amount: AmountPair, currency: str | None) -> BridgeError:
 
 
 def finding_class(finding: Finding) -> str:
+    if finding.origin == "agreed":
+        return "agreed"
     return "real" if finding.real_issue else "cosmetic"
 
 
@@ -383,6 +385,7 @@ def bridge(
                     difference=tidy(difference),
                     real=split.get(CLASS_RANK["real"], zero),
                     cosmetic=split.get(CLASS_RANK["cosmetic"], zero),
+                    agreed=split.get(CLASS_RANK["agreed"], zero),
                     unexplained=split.get(UNEXPLAINED_RANK, zero),
                 )
             )
@@ -426,7 +429,9 @@ Table = tuple[list[str], list[list[str]]]
 
 
 def bridge_table(b: Bridge) -> Table:
-    """Header and rows as plain text. The caller escapes them for its format."""
+    """Header and rows as plain text. The caller escapes them for its format. The agreed
+    column only appears when there is something in it."""
+    agreed = any(x.agreed.gross for x in b.lines)
     header = [
         "Amount",
         "Currency",
@@ -435,6 +440,7 @@ def bridge_table(b: Bridge) -> Table:
         "Difference",
         "Real problems",
         "Cosmetic",
+        *(["Agreed"] if agreed else []),
         "Not explained",
     ]
     rows = [
@@ -446,6 +452,7 @@ def bridge_table(b: Bridge) -> Table:
             money_text(x.difference),
             part_text(x.real),
             part_text(x.cosmetic),
+            *([part_text(x.agreed)] if agreed else []),
             part_text(x.unexplained),
         ]
         for x in b.lines

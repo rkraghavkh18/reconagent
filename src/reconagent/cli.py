@@ -7,16 +7,23 @@ import json
 from pathlib import Path
 
 from . import engine
+from .customer_profile import results_text
 from .jobs import Job
-from .models import AmountPair, Bridge, ColumnPair, MappingSuggestion
+from .models import APPLIED_FROM_CLI, AmountPair, Bridge, ColumnPair, MappingSuggestion
 from .money import Table, bridge_table, control_table, left_out_text, unparsed_text
-from .report import one_line
 from .score import score
-from .synth import Truth, write_dataset
+from .sql import one_line
+from .synth import OPEN_ITEM_ROWS, Truth, write_dataset, write_open_items
 
 
 def _demo(args: argparse.Namespace) -> None:
-    source, target, truth = write_dataset(Path(args.out), args.rows, args.seed, args.family)
+    if args.family == "open_items":
+        out = Path(args.out or "examples/open_items")
+        paths = write_open_items(out, args.rows or OPEN_ITEM_ROWS, args.seed)
+        print(f"Wrote {', '.join(str(p) for p in paths)}")
+        return
+    out = Path(args.out or "examples/customers")
+    source, target, truth = write_dataset(out, args.rows or 2000, args.seed, args.family)
     print(f"Wrote {source}, {target} and {truth}")
 
 
@@ -68,19 +75,28 @@ def print_bridge(b: Bridge) -> None:
 
 
 def _run(args: argparse.Namespace) -> None:
+    if args.profile and (args.key or args.amount):
+        raise SystemExit("--profile already sets the key and the amounts. Leave out the others.")
+    loaded = engine.load_profile(args.profile) if args.profile else None
     summary = engine.start(args.source, args.target, args.name)
-    if args.key:
+    if loaded:
+        applied = engine.apply_profile(summary.job_id, loaded, APPLIED_FROM_CLI)
+        print(applied.text)
+        print(f"Agreement: {applied.label}")
+        keys = [ColumnPair(source=k.source, target=k.target) for k in loaded.profile.keys]
+    elif args.key:
         keys = [_pair(k) for k in args.key]
     elif summary.suggestion.key_candidates:
         keys = summary.suggestion.key_candidates[0].columns
     else:
         raise SystemExit("No key found. Pass one with --key SOURCE_COL=TARGET_COL.")
-    amounts = [_amount(a) for a in args.amount or []]
-    compare = _compare_with(summary.suggestion, keys, amounts) if amounts else None
-    engine.set_mapping(summary.job_id, keys, compare, amounts=amounts)
+    if not loaded:
+        amounts = [_amount(a) for a in args.amount or []]
+        compare = _compare_with(summary.suggestion, keys, amounts) if amounts else None
+        engine.set_mapping(summary.job_id, keys, compare, amounts=amounts)
     diff = engine.diff(summary.job_id)
     # Before anything is printed: if the bridge does not add up, no partial result is shown.
-    money = engine.money_bridge(summary.job_id) if amounts else None
+    view = engine.findings(summary.job_id)
     print(f"Job: {summary.job_id}")
     print(f"Key: {', '.join(f'{k.source}={k.target}' for k in keys)}")
     print(f"Unmatched source columns: {summary.suggestion.unmatched_source}")
@@ -91,8 +107,25 @@ def _run(args: argparse.Namespace) -> None:
             print(f"  {kind}: {n:,}")
     for col in diff.columns:
         print(f"  {col.source_column} -> {col.target_column}: {col.mismatches:,} {col.hints}")
-    if money:
-        print_bridge(money)
+    if loaded:
+        cov = view.coverage
+        print(
+            f"Agreed ({view.agreement}): {cov.agreed_mismatches:,} mismatches. "
+            f"Not explained yet: {cov.unexplained:,}"
+        )
+        for line in results_text(view.agreed_rules):
+            print(f"  {line}")
+    if view.bridge:
+        print_bridge(view.bridge)
+
+
+def _export(args: argparse.Namespace) -> None:
+    out = Path(args.out)
+    try:
+        engine.export_profile(args.job_id, out)
+    except FileExistsError as exc:
+        raise SystemExit(f"{out} already exists. Choose another name.") from exc
+    print(f"Wrote {out}")
 
 
 def _score(args: argparse.Namespace) -> None:
@@ -106,10 +139,14 @@ def main() -> None:
     sub = parser.add_subparsers(required=True)
 
     demo = sub.add_parser("demo", help="Write a demo source/target pair with planted problems")
-    demo.add_argument("--out", default="examples/customers")
-    demo.add_argument("--rows", type=int, default=2000)
+    demo.add_argument(
+        "--out", help="Default: examples/customers, or examples/open_items for that family"
+    )
+    demo.add_argument("--rows", type=int, help="Default: 2000, or 300 per load for open_items")
     demo.add_argument("--seed", type=int, default=7)
-    demo.add_argument("--family", default="customers", choices=["customers", "orders"])
+    demo.add_argument(
+        "--family", default="customers", choices=["customers", "orders", "open_items"]
+    )
     demo.set_defaults(func=_demo)
 
     run = sub.add_parser("run", help="Load two files and run the diff, no AI involved")
@@ -122,8 +159,16 @@ def main() -> None:
         metavar="SRC=TGT[:CURSRC=CURTGT]",
         help="Amount columns to total, with their currency columns if any, repeatable",
     )
+    run.add_argument("--profile", metavar="FILE", help="Customer profile (YAML) to apply")
     run.add_argument("--name", default="recon")
     run.set_defaults(func=_run)
+
+    profile = sub.add_parser("profile", help="Customer profiles")
+    actions = profile.add_subparsers(required=True)
+    ex = actions.add_parser("export", help="Write a job's mapping and agreed rules as a profile")
+    ex.add_argument("job_id")
+    ex.add_argument("--out", required=True, metavar="FILE")
+    ex.set_defaults(func=_export)
 
     sc = sub.add_parser("score", help="Score a job's findings against a truth.json")
     sc.add_argument("job_id")

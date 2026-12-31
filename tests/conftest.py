@@ -127,7 +127,47 @@ ORACLE_ORDERS: dict[str, tuple[str, bool, str]] = {
         "WHERE m.kind = 'extra_in_target' AND t.line_no = '000000'",
     ),
 }
-ORACLES = {"customers": ORACLE, "orders": ORACLE_ORDERS}
+# Real causes only: the agreed differences come from the profile.
+ORACLE_OPEN_ITEMS: dict[str, tuple[str, bool, str]] = {
+    "yen_divided_by_100": (
+        "unit_or_scale",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m JOIN src_keyed s ON s._key = m.record_key "
+        "WHERE m.kind = 'value_mismatch' AND m.source_column = 'WRBTR' AND s.WAERS = 'JPY' "
+        "AND TRY_CAST(m.source_value AS DECIMAL(18,2)) = 100 * TRY_CAST(m.target_value AS DECIMAL(18,2))",
+    ),
+    "loaded_twice": (
+        "duplicate_keys",
+        True,
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'duplicate_key_target'",
+    ),
+    "credit_memo_sign": (
+        "value_change",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m JOIN src_keyed s ON s._key = m.record_key "
+        "WHERE m.kind = 'value_mismatch' AND m.source_column = 'WRBTR' AND s.BLART = 'DG' "
+        "AND m.source_value = '-' || m.target_value",
+    ),
+    "company_1200_not_loaded": (
+        "missing_rows",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m JOIN src_keyed s ON s._key = m.record_key "
+        "WHERE m.kind = 'missing_in_target' AND s.BUKRS = '1200'",
+    ),
+    "test_documents": (
+        "extra_rows",
+        True,
+        "SELECT m.mismatch_id FROM mismatches m JOIN tgt_keyed t ON t._key = m.record_key "
+        "WHERE m.kind = 'extra_in_target' AND t.document_no LIKE 'TEST%'",
+    ),
+    "usd_loaded_as_eur": (
+        "value_change",
+        True,
+        "SELECT mismatch_id FROM mismatches WHERE kind = 'value_mismatch' "
+        "AND source_column = 'WAERS' AND source_value = 'USD' AND target_value = 'EUR'",
+    ),
+}
+ORACLES = {"customers": ORACLE, "orders": ORACLE_ORDERS, "open_items": ORACLE_OPEN_ITEMS}
 
 
 def oracle_finding(defect: str, count: int, family: str = "customers") -> FindingInput:

@@ -16,6 +16,7 @@ EXPECTED_TOOLS = {
     "start_recon",
     "profile_column",
     "set_mapping",
+    "apply_profile",
     "run_diff",
     "sample_mismatches",
     "run_sql",

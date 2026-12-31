@@ -1,0 +1,39 @@
+version: 1
+name: Acme S/4 cutover
+keys:
+  - {source: BELNR, target: document_no}
+  - {source: BUZEI, target: line_no}
+compare:
+  - {source: BUKRS, target: company_code}
+  - {source: KUNNR, target: customer_id}
+  - {source: BLART, target: document_type}
+  - {source: WAERS, target: currency}
+  - {source: WRBTR, target: amount}
+  - {source: BUDAT, target: posting_date}
+  - {source: AUGST, target: clearing_status}
+amounts:
+  - {source: WRBTR, target: amount, currency: {source: WAERS, target: currency}}
+totals_by: {source: BUKRS, target: company_code}
+agreed:
+  - id: dates
+    type: same_date
+    column: BUDAT
+    source_format: "%d.%m.%Y"
+    target_format: "%Y-%m-%d"
+    reason: "ISO dates in S/4"
+  - id: company_codes
+    type: value_map
+    column: BUKRS
+    map: {"1000": "DE01", "1100": "FR01", "1200": "US01"}
+    reason: "New company codes"
+  - id: rounding
+    type: numeric_tolerance
+    column: WRBTR
+    max_difference: "0.01"
+    reason: "Two decimals"
+  - id: cleared_items
+    type: excluded_rows
+    side: source
+    column: AUGST
+    values: ["C"]
+    reason: "Only open items migrate"

@@ -500,6 +500,11 @@ def clip(text: str, limit: int = MAX_CELL_CHARS) -> str:
     return text if len(text) <= limit else text[:limit] + f"... [{len(text) - limit} more chars]"
 
 
+def one_line(text: object) -> str:
+    """Collapse all whitespace, including line breaks and control characters."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in str(text)).split())
+
+
 def to_cell(value: Any) -> Cell:
     if value is None or isinstance(value, bool | int | float):
         return value

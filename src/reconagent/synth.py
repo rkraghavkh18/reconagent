@@ -19,7 +19,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from .models import Category, ColumnPair, Mapping, MismatchKind
+from .models import AmountPair, Category, ColumnPair, Mapping, MismatchKind
 
 COLUMN_MAP = {
     "KUNNR": "customer_id",
@@ -514,6 +514,274 @@ def generate_orders(
     return source, target, truth
 
 
+OPEN_ITEM_COLUMNS = {
+    "BELNR": "document_no",
+    "BUZEI": "line_no",
+    "BUKRS": "company_code",
+    "KUNNR": "customer_id",
+    "BLART": "document_type",
+    "WAERS": "currency",
+    "WRBTR": "amount",
+    "BUDAT": "posting_date",
+    "AUGST": "clearing_status",
+}
+COMPANY_CODES = {"1000": "DE01", "1100": "FR01", "1200": "US01"}
+OPEN_ITEM_LOADS = 3
+OPEN_ITEM_ROWS = 300
+
+# The setup and the accepted differences for this family, as a customer would confirm them.
+OPEN_ITEMS_PROFILE = """\
+version: 1
+name: Acme S/4 cutover
+keys:
+  - {source: BELNR, target: document_no}
+  - {source: BUZEI, target: line_no}
+compare:
+  - {source: BUKRS, target: company_code}
+  - {source: KUNNR, target: customer_id}
+  - {source: BLART, target: document_type}
+  - {source: WAERS, target: currency}
+  - {source: WRBTR, target: amount}
+  - {source: BUDAT, target: posting_date}
+  - {source: AUGST, target: clearing_status}
+amounts:
+  - {source: WRBTR, target: amount, currency: {source: WAERS, target: currency}}
+totals_by: {source: BUKRS, target: company_code}
+agreed:
+  - id: dates
+    type: same_date
+    column: BUDAT
+    source_format: "%d.%m.%Y"
+    target_format: "%Y-%m-%d"
+    reason: "ISO dates in S/4"
+  - id: company_codes
+    type: value_map
+    column: BUKRS
+    map: {"1000": "DE01", "1100": "FR01", "1200": "US01"}
+    reason: "New company codes"
+  - id: rounding
+    type: numeric_tolerance
+    column: WRBTR
+    max_difference: "0.01"
+    reason: "Two decimals"
+  - id: cleared_items
+    type: excluded_rows
+    side: source
+    column: AUGST
+    values: ["C"]
+    reason: "Only open items migrate"
+"""
+
+
+def generate_open_items(
+    rows: int = OPEN_ITEM_ROWS, seed: int = 7, load: int = 1
+) -> tuple[list[dict[str, str]], list[dict[str, str]], Truth]:
+    """Open customer items in three mock loads of one migration. Most documents are in every
+    extract. What goes wrong changes from load to load: some problems are fixed, one stays, one
+    comes back, one is new, and one leaves the extract so nobody can tell."""
+    if not 1 <= load <= OPEN_ITEM_LOADS:
+        raise ValueError(f"Load must be 1 to {OPEN_ITEM_LOADS}.")
+    if rows < 50:
+        raise ValueError("open_items needs at least 50 rows.")
+    rng = random.Random(seed)
+    few = max(3, rows // 60)
+    # What a document is for is fixed by its position, so no document has two problems.
+    roles = (
+        ["cleared"] * (rows // 10)
+        + ["yen"] * (rows // 12)
+        + ["credit_memo"] * (rows // 15)
+        + ["company_1200"] * (rows // 12)
+        + ["twice"] * few
+        + ["usd_as_eur"] * few
+    )
+    roles += ["plain"] * (rows - len(roles))
+    rng.shuffle(roles)
+
+    def document(number: int, role: str) -> dict[str, str]:
+        cents = rng.randint(1_000, 900_000)
+        currency = {"yen": "JPY", "usd_as_eur": "USD"}.get(role) or rng.choice(["EUR", "USD"])
+        amount = str(cents) if currency == "JPY" else f"{Decimal(cents) / 100:.2f}"
+        posted = date(2026, 1, 1) + timedelta(days=rng.randint(0, 270))
+        return {
+            "BELNR": f"{1800000000 + number:010d}",
+            "BUZEI": "001",
+            "BUKRS": "1200" if role == "company_1200" else rng.choice(["1000", "1100"]),
+            "KUNNR": f"{200000 + rng.randint(0, 59):010d}",
+            "BLART": "DG" if role == "credit_memo" else "DR",
+            "WAERS": currency,
+            "WRBTR": f"-{amount}" if role == "credit_memo" else amount,
+            "BUDAT": posted.strftime("%d.%m.%Y"),
+            "AUGST": "C" if role == "cleared" else "O",
+        }
+
+    items = [(role, document(i, role)) for i, role in enumerate(roles, start=1)]
+    # Company code 1200 leaves the extract after load 1; new documents keep the file size.
+    replacements = [document(rows + i, "plain") for i in range(1, rows // 12 + 1)]
+    if load > 1:
+        items = [x for x in items if x[0] != "company_1200"]
+        items += [("plain", r) for r in replacements]
+    source = [r for _, r in items]
+
+    def key(r: dict[str, str]) -> str:
+        return f"{r['BELNR']}|{r['BUZEI']}"
+
+    yen_wrong, sign_wrong, currency_wrong = load == 1, load in (1, 3), load == 3
+    ids: dict[str, list[str]] = {}
+
+    def plant(defect: str, mismatch_id: str) -> None:
+        ids.setdefault(defect, []).append(mismatch_id)
+
+    target: list[dict[str, str]] = []
+    for role, r in items:
+        k = key(r)
+        if role == "cleared":
+            plant("cleared_items", f"missing:{k}")
+            continue
+        if role == "company_1200":
+            plant("company_1200_not_loaded", f"missing:{k}")
+            continue
+        row = {t: r[s] for s, t in OPEN_ITEM_COLUMNS.items()}
+        row["company_code"] = COMPANY_CODES[r["BUKRS"]]
+        row["posting_date"] = datetime.strptime(r["BUDAT"], "%d.%m.%Y").date().isoformat()
+        if role == "yen" and yen_wrong:
+            row["amount"] = f"{Decimal(r['WRBTR']) / 100:.2f}"
+            plant("yen_divided_by_100", f"value:{k}:WRBTR")
+        if role == "credit_memo" and sign_wrong:
+            row["amount"] = r["WRBTR"].lstrip("-")
+            plant("credit_memo_sign", f"value:{k}:WRBTR")
+        if role == "usd_as_eur" and currency_wrong:
+            row["currency"] = "EUR"
+            plant("usd_loaded_as_eur", f"value:{k}:WAERS")
+        target.append(row)
+        if role == "twice":
+            target.append(dict(row))
+            plant("loaded_twice", f"dup_tgt:{k}")
+        else:  # values are not compared under a duplicated key
+            plant("date_format", f"value:{k}:BUDAT")
+            plant("company_code_recode", f"value:{k}:BUKRS")
+    if load == 1:
+        for j in range(1, few + 1):
+            test = {
+                "document_no": f"TEST{j:06d}",
+                "line_no": "001",
+                "company_code": "DE01",
+                "customer_id": "0000999999",
+                "document_type": "DR",
+                "currency": "EUR",
+                "amount": f"{j * 100}.00",
+                "posting_date": "2026-10-01",
+                "clearing_status": "O",
+            }
+            target.append(test)
+            plant("test_documents", f"extra:{test['document_no']}|001")
+    rng.shuffle(target)
+
+    about: dict[str, tuple[str, list[Category], bool, MismatchKind, str | None]] = {
+        "date_format": (
+            "BUDAT exported as DD.MM.YYYY, posting_date stored as ISO",
+            ["format_difference"],
+            False,
+            "value_mismatch",
+            "BUDAT",
+        ),
+        "company_code_recode": (
+            "Company codes changed to the new codes (1000 -> DE01)",
+            ["format_difference", "value_change"],
+            False,
+            "value_mismatch",
+            "BUKRS",
+        ),
+        "cleared_items": (
+            "Cleared items (AUGST = C) were not loaded, as agreed",
+            ["missing_rows"],
+            False,
+            "missing_in_target",
+            None,
+        ),
+        "yen_divided_by_100": (
+            "JPY amounts divided by 100 (yen has no minor unit)",
+            ["unit_or_scale"],
+            True,
+            "value_mismatch",
+            "WRBTR",
+        ),
+        "loaded_twice": (
+            "Some documents were loaded twice",
+            ["duplicate_keys"],
+            True,
+            "duplicate_key_target",
+            None,
+        ),
+        "credit_memo_sign": (
+            "Credit memos (document type DG) lost their minus sign",
+            ["value_change"],
+            True,
+            "value_mismatch",
+            "WRBTR",
+        ),
+        "company_1200_not_loaded": (
+            "Documents of company code 1200 were not loaded",
+            ["missing_rows"],
+            True,
+            "missing_in_target",
+            None,
+        ),
+        "test_documents": (
+            "Test documents exist only in the target",
+            ["extra_rows"],
+            True,
+            "extra_in_target",
+            None,
+        ),
+        "usd_loaded_as_eur": (
+            "Some USD items were loaded with currency EUR",
+            ["value_change"],
+            True,
+            "value_mismatch",
+            "WAERS",
+        ),
+    }
+    defects = [
+        PlantedDefect(
+            name=name,
+            description=text,
+            categories=categories,
+            real_issue=real,
+            kind=kind,
+            source_column=column,
+            mismatch_ids=sorted(ids[name]),
+        )
+        for name, (text, categories, real, kind, column) in about.items()
+        if name in ids
+    ]
+    pairs = [ColumnPair(source=s, target=t) for s, t in OPEN_ITEM_COLUMNS.items()]
+    mapping = Mapping(
+        keys=pairs[:2],
+        compare=pairs[2:],
+        amounts=[
+            AmountPair(
+                source="WRBTR",
+                target="amount",
+                currency=ColumnPair(source="WAERS", target="currency"),
+            )
+        ],
+        totals_by=ColumnPair(source="BUKRS", target="company_code"),
+    )
+    return source, target, Truth(seed=seed, rows=rows, mapping=mapping, defects=defects)
+
+
+def write_open_items(out_dir: Path, rows: int = OPEN_ITEM_ROWS, seed: int = 7) -> list[Path]:
+    """load1/ to load3/, each with source, target and truth files, and the profile."""
+    loads = []
+    for load in range(1, OPEN_ITEM_LOADS + 1):
+        folder = out_dir / f"load{load}"
+        _write_files(folder, *generate_open_items(rows, seed, load))
+        loads.append(folder)
+    profile = out_dir / "profile.yaml"
+    profile.write_text(OPEN_ITEMS_PROFILE, "utf-8", newline="\n")
+    return [*loads, profile]
+
+
 FAMILIES = {"customers": generate, "orders": generate_orders}
 
 
@@ -522,7 +790,12 @@ def write_dataset(
 ) -> tuple[Path, Path, Path]:
     if family not in FAMILIES:
         raise ValueError(f"Unknown family {family!r}. Choose from {sorted(FAMILIES)}.")
-    source, target, truth = FAMILIES[family](rows, seed)
+    return _write_files(out_dir, *FAMILIES[family](rows, seed))
+
+
+def _write_files(
+    out_dir: Path, source: list[dict[str, str]], target: list[dict[str, str]], truth: Truth
+) -> tuple[Path, Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = (out_dir / "source.csv", out_dir / "target.csv", out_dir / "truth.json")
     for path, data in ((paths[0], source), (paths[1], target)):

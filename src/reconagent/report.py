@@ -12,26 +12,30 @@ import re
 
 import duckdb
 
+from .customer_profile import (
+    agreement_text,
+    is_confirmed,
+    quoted,
+    recode_for_totals,
+    results_text,
+    rule_result,
+)
 from .jobs import Job
-from .models import Bridge, Coverage, Finding, JobMeta, ReportPaths
+from .models import Bridge, Coverage, Finding, JobMeta, ReportPaths, RuleResult
 from .money import (
     Table,
     bridge,
     bridge_table,
     control_table,
     effect_text,
+    finding_class,
     left_out_text,
     unparsed_text,
 )
-from .sql import SQLRejected, canonical, check_select, one, sandbox
+from .sql import SQLRejected, canonical, check_select, one, one_line, sandbox
 from .verify import active, coverage, fingerprint, frozen_fingerprint, valid_body
 
 _MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~])")
-
-
-def one_line(text: object) -> str:
-    """Collapse all whitespace, including line breaks and control characters."""
-    return " ".join("".join(ch if ch.isprintable() else " " for ch in str(text)).split())
 
 
 def md(text: object) -> str:
@@ -46,12 +50,19 @@ def fence(code: str, lang: str = "sql") -> list[str]:
     return [f"{ticks}{lang}", code, ticks]
 
 
-def _status(f: Finding) -> str:
+CLASS_NAMES = {"real": "Real issue", "cosmetic": "Cosmetic", "agreed": "Agreed"}
+
+
+def _status(f: Finding, agreement: str = "") -> str:
+    if f.origin == "agreed" and f.decision == "pending":
+        return f"Agreed in the customer profile ({agreement})"
     if f.decision == "pending":
         decision = "Waiting for your decision"
     else:
         decision = "Accepted" if f.decision == "accepted" else "Rejected"
         decision += " (relayed by the assistant)" if "assistant" in f.decision_source else " by you"
+    if f.origin == "agreed":
+        return f"{decision} · Agreed in the customer profile ({agreement})"
     review = f"AI reviewer: {f.review.verdict}" if f.review else "Not reviewed"
     return f"{decision} · {review}"
 
@@ -61,11 +72,16 @@ def headline(
     not_compared: list[str] | None = None,
     awaiting_review: int = 0,
     rows_not_compared: int = 0,
+    agreement: str = "",
 ) -> str:
+    """agreement is who agreed to the profile, unless the user confirmed it directly."""
+    agreed = f", {cov.agreed_mismatches:,} are agreed" if cov.agreed_mismatches else ""
+    if agreed and agreement:
+        agreed += f" ({agreement})"
     text = (
         f"{cov.total_mismatches:,} mismatches. {cov.real_issue_mismatches:,} come from real data "
-        f"problems, {cov.cosmetic_mismatches:,} are cosmetic and {cov.unexplained:,} are not "
-        "explained yet."
+        f"problems, {cov.cosmetic_mismatches:,} are cosmetic{agreed} and {cov.unexplained:,} are "
+        "not explained yet."
     )
     if awaiting_review:
         text += f" {awaiting_review} finding(s) have not passed the AI review yet."
@@ -118,6 +134,23 @@ def _not_compared(meta: JobMeta) -> tuple[list[str], list[str]]:
     src = [c for c in meta.source.columns if c not in {p.source for p in used}]
     tgt = [c for c in meta.target.columns if c not in {p.target for p in used}]
     return src, tgt
+
+
+def _unconfirmed(meta: JobMeta) -> str:
+    """Who agreed, when that has to be said next to every agreed number."""
+    return "" if is_confirmed(meta.profile) else agreement_text(meta.profile)
+
+
+def _profile_lines(meta: JobMeta) -> list[str]:
+    """Plain text about the applied profile. The caller escapes it."""
+    if meta.profile is None or meta.diff is None:
+        return []
+    return [
+        f"Name, from the file: {quoted(meta.profile.profile.name)}",
+        f"Agreement: {agreement_text(meta.profile)}",
+        f"SHA-256 of the file: {meta.profile.sha256}",
+        *results_text(meta.diff.agreed_rules),
+    ]
 
 
 BRIDGE_NOTE = (
@@ -191,7 +224,7 @@ def _markdown(
     lines = [
         f"# Reconciliation report: {md(meta.name)}",
         "",
-        f"**{headline(cov)}**",
+        f"**{headline(cov, agreement=md(_unconfirmed(meta)))}**",
         "",
         f"- Source: {md(meta.source.path)} ({d.source_rows:,} rows)",
         f"- Target: {md(meta.target.path)} ({d.target_rows:,} rows)",
@@ -220,6 +253,11 @@ def _markdown(
         *[f"| {md(k)} | {n:,} |" for k, n in d.by_kind.items() if n],
         "",
         *(_bridge_md(money) if money else []),
+        *(
+            ["## Customer profile", "", *[f"- {md(t)}" for t in _profile_lines(meta)], ""]
+            if meta.profile
+            else []
+        ),
         "## Findings",
         "",
     ]
@@ -229,9 +267,9 @@ def _markdown(
         lines += [
             f"### {md(f.finding_id)}. {md(f.title)}",
             "",
-            f"- **{'Real issue' if f.real_issue else 'Cosmetic'}** · {md(f.category)} · "
+            f"- **{CLASS_NAMES[finding_class(f)]}** · {md(f.category)} · "
             f"{f.verified_count:,} mismatches (verified)",
-            f"- {md(_status(f))}",
+            f"- {md(_status(f, agreement_text(meta.profile)))}",
             *[f"- Effect on {md(t)}" for t in _effects(money, f.finding_id)],
             "",
             md(f.explanation),
@@ -308,6 +346,7 @@ def _html(
         ("Mismatches", cov.total_mismatches),
         ("Real problems", cov.real_issue_mismatches),
         ("Cosmetic", cov.cosmetic_mismatches),
+        *([("Agreed", cov.agreed_mismatches)] if cov.agreed_mismatches else []),
         ("Not explained", cov.unexplained),
     ]
     cards = []
@@ -329,11 +368,11 @@ def _html(
             f"""
             <div class="card">
               <span class="tag {"real" if f.real_issue else ""}">
-                {"Real issue" if f.real_issue else "Cosmetic"}</span>
+                {CLASS_NAMES[finding_class(f)]}</span>
               <span class="tag">{e(f.category)}</span>
               <span class="tag">{f.verified_count:,} mismatches, verified</span>
               <h3>{e(f.finding_id)}. {e(f.title)}</h3>
-              <p class="muted">{e(_status(f))}{effects}</p>
+              <p class="muted">{e(_status(f, agreement_text(meta.profile)))}{effects}</p>
               <p>{e(f.explanation)}</p>
               <p><b>Business impact.</b> {e(f.business_impact)}</p>
               <p><b>Fix.</b> {e(f.suggested_fix)}</p>
@@ -365,6 +404,13 @@ def _html(
         f"<tr><td>{e(k)}</td><td>{n:,}</td></tr>" for k, n in cov.unexplained_by_kind.items()
     )
     kinds = "".join(f"<tr><td>{e(k)}</td><td>{n:,}</td></tr>" for k, n in d.by_kind.items() if n)
+    profile_html = (
+        "<h2>Customer profile</h2><ul>"
+        + "".join(f"<li>{e(t)}</li>" for t in _profile_lines(meta))
+        + "</ul>"
+        if meta.profile
+        else ""
+    )
     stat_html = "".join(f'<div class="stat"><b>{n:,}</b>{e(label)}</div>' for label, n in stats)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -374,7 +420,7 @@ def _html(
 <h1>Reconciliation report: {e(meta.name)}</h1>
 <p class="muted">Source {e(meta.source.path)} ({d.source_rows:,} rows) ·
 Target {e(meta.target.path)} ({d.target_rows:,} rows)</p>
-<p class="headline">{e(headline(cov))}</p>
+<p class="headline">{e(headline(cov, agreement=_unconfirmed(meta)))}</p>
 <div class="grid">{stat_html}</div>
 <h2>What was compared</h2>
 <p>Key: {keys}</p>
@@ -382,6 +428,7 @@ Target {e(meta.target.path)} ({d.target_rows:,} rows)</p>
 {not_compared}
 <h2>Mismatches by kind</h2><table>{kinds}</table>
 {_bridge_html(money) if money else ""}
+{profile_html}
 <h2>Findings</h2>{"".join(cards) or "<p>No findings yet.</p>"}
 {broken_html}
 <h2>Not explained yet</h2>
@@ -430,6 +477,17 @@ def _checks(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> str:
     return "\n".join(out)
 
 
+def _rule_results(con: duckdb.DuckDBPyConnection, meta: JobMeta) -> list[RuleResult]:
+    """Counted again from the job database, like every other number in the report."""
+    if meta.profile is None or meta.mapping is None:
+        return []
+    ids = {f.agreed_rule: f.finding_id for f in meta.findings if f.origin == "agreed"}
+    return [
+        rule_result(con, rule, meta.mapping, ids.get(rule.id))
+        for rule in meta.profile.profile.agreed
+    ]
+
+
 def write_report(job: Job, meta: JobMeta) -> ReportPaths:
     if meta.diff is None or meta.mapping is None:
         raise ValueError("Run run_diff before writing a report.")
@@ -440,7 +498,8 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
         cov = coverage(con, trusted)
         findings = [f for f in live if f.finding_id not in broken]
         checks = _checks(con, findings)
-        money = bridge(con, meta.mapping, findings)
+        money = bridge(con, meta.mapping, findings, recode_for_totals(meta))
+        rules = _rule_results(con, meta)
         # Numbers printed in the report come from the job database, not from job.json.
         by_kind = dict.fromkeys(meta.diff.by_kind, 0)
         for kind, n in con.execute("SELECT kind, count(*) FROM mismatches GROUP BY 1").fetchall():
@@ -449,7 +508,12 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
     meta = meta.model_copy(
         update={
             "diff": meta.diff.model_copy(
-                update={"by_kind": by_kind, "source_rows": rows["src"], "target_rows": rows["tgt"]}
+                update={
+                    "by_kind": by_kind,
+                    "source_rows": rows["src"],
+                    "target_rows": rows["tgt"],
+                    "agreed_rules": rules,
+                }
             )
         }
     )
@@ -469,7 +533,8 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
             broken[f.finding_id] = f"rejected by {who}: {one_line(f.title)}"
     src_left, tgt_left = _not_compared(meta)
     not_compared = [f"source {c}" for c in src_left] + [f"target {c}" for c in tgt_left]
-    awaiting = sum(1 for f in findings if not (f.review and f.review.verdict == "accept"))
+    to_review = [f for f in findings if f.origin != "agreed"]
+    awaiting = sum(1 for f in to_review if not (f.review and f.review.verdict == "accept"))
     paths = {
         "html": job.dir / "report.html",
         "markdown": job.dir / "report.md",
@@ -484,6 +549,7 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
             not_compared,
             awaiting,
             meta.diff.rows_under_duplicate_keys_source + meta.diff.rows_under_duplicate_keys_target,
+            _unconfirmed(meta),
         ),
         not_compared=not_compared,
         awaiting_review=awaiting,

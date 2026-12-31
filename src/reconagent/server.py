@@ -19,6 +19,8 @@ from pydantic import BaseModel, Field
 
 from . import engine
 from .models import (
+    CONFIRMED,
+    RELAYED,
     AmountPair,
     ColumnPair,
     ColumnProfile,
@@ -29,19 +31,22 @@ from .models import (
     JobSummary,
     Mapping,
     MismatchKind,
+    ProfileApplied,
     QueryResult,
     ReportPaths,
     Review,
     Rubric,
     Verification,
 )
+from .money import finding_class
 from .review import load_rubric
 
 INSTRUCTIONS = """\
 ReconAgent compares two versions of a dataset (for example a source system and the system
 it was migrated to) and helps explain every difference with proof.
 
-Workflow: start_recon -> confirm the mapping with the user -> set_mapping -> run_diff ->
+Workflow: start_recon -> confirm the mapping with the user -> set_mapping (or apply_profile,
+if the user has a customer profile) -> run_diff ->
 investigate (sample_mismatches, profile_column, run_sql) -> submit_finding for each cause
 -> independent review against get_review_rubric -> record_review -> ask the user to accept
 or reject each finding -> record_decision -> write_report.
@@ -131,12 +136,13 @@ async def _confirm_discard(ctx: Context, job_id: str, discard_findings: bool) ->
     if not discard_findings or not _can_ask_user(ctx):
         return
     before = engine.findings_snapshot(job_id)
-    if not before:
+    at_risk = engine.findings_at_risk(job_id)
+    if not at_risk:
         return
     decided = sum(1 for _, decision, _ in before if decision != "pending")
     answer = await ctx.elicit(
         message=(
-            f"ReconAgent: this discards {len(before)} findings, their reviews and {decided} "
+            f"ReconAgent: this discards {at_risk} findings, their reviews and {decided} "
             "decisions (a backup copy is kept). Continue?"
         ),
         schema=DiscardPrompt,
@@ -180,6 +186,41 @@ async def set_mapping(
         return engine.set_mapping(
             job_id, keys, compare, discard_findings, amounts=amounts, totals_by=totals_by
         )
+    except (ValueError, FileNotFoundError) as exc:
+        raise ToolError(str(exc)) from exc
+
+
+class ProfilePrompt(BaseModel):
+    apply: bool = Field(description="Use this setup and accept the listed differences?")
+
+
+@server.tool(annotations=DESTRUCTIVE)
+async def apply_profile(
+    job_id: JobId,
+    profile_path: Annotated[str, Field(description="The customer's profile, a YAML file")],
+    ctx: Context,
+    discard_findings: DiscardFindings = False,
+) -> ProfileApplied:
+    """Use a customer's saved setup instead of set_mapping: keys, compared columns, amounts and
+    the differences the customer agreed to accept.
+
+    The server shows the user the full content and asks them to confirm when the client
+    supports it; otherwise the agreement is labelled 'relayed by the assistant' everywhere, so
+    show the returned text to the user. Then call run_diff, which applies the rules. Only use a
+    profile the user named; never write one yourself."""
+    try:
+        # Read once. The same parsed object is shown to the user and then applied, so changing
+        # the file while the prompt is open has no effect.
+        loaded = engine.load_profile(profile_path)
+        text = engine.profile_text(job_id, loaded, discard_findings)
+        label = RELAYED
+        if _can_ask_user(ctx):
+            answer = await ctx.elicit(message=f"ReconAgent: {text}", schema=ProfilePrompt)
+            if answer.action != "accept" or answer.data is None or not answer.data.apply:
+                raise ValueError("The user did not agree to the profile. Nothing changed.")
+            label = CONFIRMED
+        await _confirm_discard(ctx, job_id, discard_findings)
+        return engine.apply_profile(job_id, loaded, label, discard_findings)
     except (ValueError, FileNotFoundError) as exc:
         raise ToolError(str(exc)) from exc
 
@@ -273,6 +314,13 @@ def record_review(job_id: JobId, finding_id: str, review: Review) -> Finding:
     return engine.review(job_id, finding_id, review)
 
 
+def _marked_as(job_id: str, finding: Finding) -> str:
+    kind = finding_class(finding)
+    if kind == "agreed":
+        return f"agreed in the customer profile ({engine.agreement(job_id)})"
+    return "real problem" if kind == "real" else "cosmetic"
+
+
 class DecisionPrompt(BaseModel):
     decision: Literal["accepted", "rejected"] = Field(description="Your decision")
     note: str = Field(default="", description="Optional note")
@@ -294,7 +342,7 @@ async def record_decision(
     try:
         # A plain lookup, never coverage, so slow evidence cannot block the user's decision.
         finding = engine.get_finding(job_id, finding_id)
-        source = "relayed by the assistant"
+        source = RELAYED
         expected: str | None = None
         if _can_ask_user(ctx):
             expected = finding.content_hash()
@@ -306,7 +354,7 @@ async def record_decision(
                     f"ReconAgent decision for {finding.finding_id}.\n"
                     f"Verified mismatches: {finding.verified_count:,} "
                     f"(kinds: {', '.join(finding.kinds)}).\n"
-                    f"Marked as: {'real problem' if finding.real_issue else 'cosmetic'}. "
+                    f"Marked as: {_marked_as(job_id, finding)}. "
                     f"AI reviewer: {review}.\n"
                     f"The assistant proposes: {decision}.\n"
                     f'Title written by the assistant: "{finding.title}"'
@@ -318,7 +366,7 @@ async def record_decision(
             decision, note, source = (
                 answer.data.decision,
                 answer.data.note or note,
-                "confirmed by you",
+                CONFIRMED,
             )
         # Saved only if the finding is exactly what the user was shown.
         return engine.decide(job_id, finding_id, decision, note, source, expected)

@@ -14,7 +14,7 @@ from typing import Literal
 import yaml
 
 from .jobs import now_iso
-from .models import DecisionEvent, Finding, JobMeta, Review, Rubric
+from .models import CONFIRMED, DecisionEvent, Finding, JobMeta, Review, Rubric
 
 
 @cache
@@ -34,6 +34,11 @@ def _find(meta: JobMeta, finding_id: str) -> Finding:
 
 def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
     finding = _find(meta, finding_id)
+    if finding.origin == "agreed":
+        raise ValueError(
+            f"{finding_id} comes from the customer profile, so there is nothing to review. The "
+            "user can still reject it with record_decision."
+        )
     if finding.decision != "pending":
         raise ValueError(
             f"{finding_id} already has the user's decision ({finding.decision}); a review can "
@@ -60,9 +65,6 @@ def record_review(meta: JobMeta, finding_id: str, review: Review) -> Finding:
         )
     finding.review = review
     return finding
-
-
-CONFIRMED = "confirmed by you"
 
 
 def record_decision(
