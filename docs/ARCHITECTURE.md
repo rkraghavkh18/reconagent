@@ -221,7 +221,8 @@ appeared to explain, and let slow evidence block the user's decision prompt. Now
 | Report re-verifies every finding | a hand-edited `job.json` putting an unverified finding in front of the user |
 | User decision wins over reviewer verdicts; decided findings cannot be re-reviewed or replaced | a later model action quietly undoing what the user decided |
 | `record_decision` asks the user through MCP elicitation, or labels the decision "relayed by the assistant" | decisions that came from the model alone looking like the user's |
-| `discard_findings=true` required to re-map or re-diff | silently wiping findings and decisions |
+| Every question names the version of what it is about, and an answer counts only for that exact question | a finding, a profile or a set of findings changing between the question and the answer |
+| `discard_findings=true` required to re-map or re-diff, and the findings are compared with what the user was asked about under the same lock as the discard | silently wiping findings and decisions, or one that another agent saved a moment ago |
 | Repeating a confirmed decision as a relayed one changes nothing; the assistant's own note is never saved with a confirmed decision | the user's confirmation being downgraded first and overturned next; words put in the user's mouth |
 | Per-job lock across threads and processes | lost findings from parallel subagents or two sessions |
 | Output files are written as new files and moved into place | a link planted in a job folder sending a report over another file |
@@ -231,7 +232,7 @@ appeared to explain, and let slow evidence block the user's decision prompt. Now
 | Layer | What it stops |
 |---|---|
 | Effects are written by `run_diff` into a table agent SQL cannot read, and checked against the raw rows whenever they are shown | an amount that came from the model, or a bridge that quietly leaves something out |
-| `apply_profile` shows text written by the server and applies the object it was made from, never the file again | a profile swapped while the prompt is open, or one that describes itself as something else |
+| `apply_profile` shows text written by the server, with the file's SHA-256, and applies only what that text describes; if the file changed since, the user is asked again (older clients: the version that was shown is used) | a profile swapped while the prompt is open, or one that describes itself as something else |
 | Hidden characters, unusual spaces and outer or repeated spaces are written as escapes in the confirmation | a rule or column that looks like another one |
 | Rejected rules are stored with the profile, and only the user confirming the profile again, or `discard_findings=true`, drops them | a rejected rule coming back as agreed after the next diff, or after a new mapping |
 | The agreement is labelled "confirmed by you", "relayed by the assistant" or "applied from the command line, not confirmed", and anything but the first is printed next to the agreed count | a profile the model wrote looking like the customer's agreement |
@@ -275,7 +276,7 @@ is untrusted, keep Claude Code's default permission prompts for Bash and PowerSh
 than allowing them freely.
 
 **Known limits:**
-- An agreed rule is only as narrow as the customer made it. The server shows every rule in full
+- An agreed rule is only as narrow as the customer made it. The server describes every rule in full
   and counts what it covered, but cannot know whether the customer really agreed.
 - Letters that look alike in different alphabets (a Latin and a Cyrillic "a") are not marked in
   the confirmation text. The list of columns that are not compared can give such a pair away.
@@ -289,6 +290,11 @@ than allowing them freely.
 - When the client cannot ask the user directly, a decision is only as trustworthy as the
   assistant relaying it. The report labels such decisions, a relayed decision cannot
   overturn one the user confirmed, and every decision is kept in a history.
+- Claude Code shows only the first three lines of a question. For a profile they give the number of
+  rules, their names and types, how many columns are not compared, and the file. Read that file
+  before you agree.
+- Headless Claude Code (`claude -p`) cancels every question, so a decision or a profile cannot be
+  saved there unless you set up an `Elicitation` hook that answers. Its answers count as yours.
 - The guard hook fails open if `uv` is missing or the hook cannot run. The report's
   re-verification is the backstop for findings; it cannot protect review or decision labels.
 - uv versions outside 0.13.x download the `uv_build` backend once from PyPI.

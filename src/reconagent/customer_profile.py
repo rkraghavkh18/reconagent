@@ -294,12 +294,32 @@ def rule_text(rule: AgreedRule) -> str:
     return f"{column}: accept differences in upper and lower case"
 
 
+def _not_compared(p: CustomerProfile, source: list[str], target: list[str]) -> list[str]:
+    used = [*p.keys, *p.compare]
+    left = [f"source {quoted(c)}" for c in source if c not in {x.source for x in used}]
+    return left + [f"target {quoted(c)}" for c in target if c not in {x.target for x in used}]
+
+
+def summary(
+    loaded: LoadedProfile, source: list[str], target: list[str], rejected: set[str], path: Path
+) -> str:
+    """Three lines to put first: Claude Code shows no more of a question, and cuts each one at
+    the window's edge. The file's name comes before its folder, which can be long."""
+    rules = loaded.profile.agreed
+    again = sorted(rejected & {r.id for r in rules})
+    return (
+        f"Customer profile. Rules that accept differences: {len(rules)}. "
+        + (f"You rejected before: {', '.join(again)}. " if again else "")
+        + f"Columns not compared: {len(_not_compared(loaded.profile, source, target))}.\n"
+        f"Rules: {', '.join(f'{r.id} ({r.type})' for r in rules) or 'none'}\n"
+        f"If this text is cut off, read {quoted(path.name)} first. Folder: {quoted(path.parent)}"
+    )
+
+
 def describe(loaded: LoadedProfile, source_columns: list[str], target_columns: list[str]) -> str:
     """The text the user confirms. Written by the server from the parsed profile."""
     p = loaded.profile
-    used = [*p.keys, *p.compare]
-    left = [f"source {quoted(c)}" for c in source_columns if c not in {x.source for x in used}]
-    left += [f"target {quoted(c)}" for c in target_columns if c not in {x.target for x in used}]
+    left = _not_compared(p, source_columns, target_columns)
     amounts = [
         _pair_text(a) + (f", currency {_pair_text(a.currency)}" if a.currency else ", no currency")
         for a in p.amounts

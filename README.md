@@ -4,10 +4,11 @@ Find out why two versions of a dataset don't match, with SQL proof for every ans
 
 Project site: [rkraghavkh18.github.io/reconagent](https://rkraghavkh18.github.io/reconagent/)
 
-[![Watch the two-minute demo: one real run, start to finish](assets/demo-thumbnail.jpg)](https://rkraghavkh18.github.io/reconagent/#video)
+[![Watch the three-minute demo: real runs, start to finish](assets/demo-thumbnail.jpg)](https://rkraghavkh18.github.io/reconagent/#video)
 
-Two-minute demo: [watch on the project site](https://rkraghavkh18.github.io/reconagent/#video)
-or [download the MP4](site/demo.mp4). It replays a real run on the demo data, with no sound.
+Three-minute demo: [watch on the project site](https://rkraghavkh18.github.io/reconagent/#video)
+or [download the MP4](site/demo.mp4). It replays real runs on the demo data, with
+no sound. The refused count and the decision were tried on a copy of one of them.
 
 When data moves from one system to another (an SAP migration, a warehouse move, a pipeline
 rewrite), someone has to prove it arrived intact. Comparing the two sides is easy. Working
@@ -36,7 +37,7 @@ On the bundled demo data (2,000 customers with problems planted on purpose):
 | Test customers that exist only in the target | 3 | Yes |
 
 These figures come from the test suite's reference findings. Agent results are measured
-separately (see Status).
+separately (see [Evaluation](#evaluation)).
 
 ## How it works
 
@@ -52,8 +53,8 @@ separately (see Status).
 5. **You decide.** You accept or reject each finding. The report and the SQL checks for the
    next load only include what survived.
 
-The model never produces a number on its own. Every count and amount in the report comes from a
-query.
+The headline, every finding's count and every amount come from a query, never from the model.
+Numbers inside a finding's explanation are written by the model and checked by the AI reviewer.
 
 ## Mock loads and cutover
 
@@ -98,20 +99,33 @@ planted problems were found, by which finding, with what recall and precision. N
 is involved in these numbers. `evals/live_eval.py` runs the real plugin in headless Claude
 Code with the instruction a user would give, then scores the job it produced.
 
-Measured on v0.3.0, after three rounds of security fixes. The agent has not been measured on
-v0.4.0 yet; its new parts are covered by the test suite, which uses hand-written evidence.
+Each row is one run, with Claude Opus 5.6:
 
 | Data | Problems found | Precision | Mismatches explained | Real vs cosmetic | Mapping | Cost |
 |---|---|---|---|---|---|---|
-| Customers, 2,000 rows | 9 / 9 | 100% | 100% | 8 / 8 | 8 / 8 pairs | $5.51 |
-| Sales orders, 2,000 rows (unseen family) | 8 / 8 | 100% | 100% | 7 / 7 | 9 / 9 pairs, composite key | $3.80 |
+| Customers, 2,000 rows (v0.4.0) | 9 / 9 | 100% | 100% | 8 / 8 | 8 / 8 pairs | $2.81 |
+| Sales orders, 2,000 rows, unseen family (v0.4.0) | 8 / 8 | 100% | 100% | 7 / 7 | 9 / 9 pairs, composite key | $2.32 |
+| Open items, 300 rows, first mock load with its customer profile (v0.4.1) | 8 / 8 | 100% | 100% | 8 / 8 | from the profile | $1.60 |
 
-Earlier versions scored the same on these datasets and on a second customers seed (9 of 9).
+In the open items run the profile's rules explained 3 of the 8 (510 of 590 mismatches) and the
+agent found the other 5. Its money bridge has nothing left unexplained in any of the three
+currencies. Nobody sits at these runs, so a script, `evals/agree_to_profile.py`, confirmed the
+profile in the user's place.
+
+A first open items run, on v0.4.0, showed that the server could not ask the user anything in
+current Claude Code. Applying the profile failed, and a separate test showed that accepting a
+finding failed the same way. v0.4.1 fixes that. The load comparison is covered by the test suite,
+not by a live run.
+
+v0.4.1 changes only how the server asks the user and what it checks before it discards findings
+or saves a decision, so the customers and orders runs were not repeated on it. The open items run
+is from commit f841c8e, before the last changes to those questions. Earlier versions also found 9
+of 9 in customers, on two seeds.
 The orders family was written after the prompts, to check they were not tuned to one
 dataset. Its first run found 7 of 8: a two-column swap was explained correctly but split into
 two findings, one per column. That led to a deterministic cross-column hint and a new review
 dimension (`whole_cause`); every run since has found 8 of 8. In every run the agent left the
-final accept/reject decisions to the user, as instructed. All nine runs, with per-problem
+final accept/reject decisions to the user, as instructed. All 13 runs, with per-problem
 recall and precision: [evals/live_results.json](evals/live_results.json).
 
 ### With and without the plugin
@@ -132,11 +146,11 @@ What this does and does not show:
   causes on its own. The plugin's edge there is consistency (one plain run fell to 0.13),
   proof, and cost and time: plugin runs took 5 to 7 minutes at $2.31 to $3.66, plain runs up to
   18 minutes and $6.82.
-- At 50,000 rows plain Claude Code still described several causes but stated none of the exact
-  counts; the plugin stated all eight in both runs.
+- At 50,000 rows plain Claude Code still described several causes but stated only 2 and 3 of the
+  eight exact counts; the plugin stated all eight in both runs.
 - The one with-plugin miss (0.97) was a grader mistake: the reply classified every cause
   correctly, but a footnote marker confused the judge. The grader has since been fixed.
-- These were measured on commit 0e264ca. Raw results: [evals/plugin_eval_results.json](evals/plugin_eval_results.json).
+- These were measured on v0.2.0 (commit 0e264ca) and not repeated since. Raw results: [evals/plugin_eval_results.json](evals/plugin_eval_results.json).
 
 ## Security
 

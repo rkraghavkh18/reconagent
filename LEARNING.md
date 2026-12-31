@@ -300,6 +300,21 @@ person who has to decide after each load whether the data is ready.
 - **Prove a regression test by running it on the old code.** A test that passes there checks
   nothing.
 
+**What the first live runs on v0.4.0 taught**
+- **Test through the client people use.** 313 tests passed, and applying a profile still failed in
+  current Claude Code. Accepting a finding would have failed the same way. The tests talked to the server in the older version of the protocol, where
+  a server can ask a question during a call. Claude Code had moved to the newer one, where it
+  returns the question and the client calls again with the answer. The prompt tests now run on both.
+- **Asking in two calls changes what an answer means.** The file or the finding can change in
+  between. So the question carries a version, and an answer to an older version is asked again.
+- **Look at the real screen too.** The question was complete, but Claude Code shows only its first
+  three lines. The rules a user was agreeing to were folded away until they moved to the top.
+- **Check and act in one step.** Moving the question out of the tool left a moment between "nothing
+  to discard" and the discard, in which another agent could save a finding. A reviewer hit it 68
+  times in 2,000 tries. The check now happens under the same lock as the discard.
+- **"Could not ask" and "said yes" must be different values.** Both reach the tool as "nothing went
+  wrong". Only one of them may be labelled as confirmed.
+
 **Exercise:** add a rule type `ignore_leading_zeros`. Write down first what it must never match,
 then the test, then the template.
 

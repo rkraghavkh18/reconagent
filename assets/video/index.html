@@ -1,0 +1,207 @@
+<!doctype html>
+<!-- Source of site/demo.mp4. render.py draws it frame by frame; open it in a browser to play it.
+     data-at="2.5" fades an element in 2.5 seconds into its scene. Scenes are in page order. -->
+<html lang="en"><head><meta charset="utf-8"><title>ReconAgent demo video</title>
+<style>
+  /* Inter and JetBrains Mono, both SIL Open Font License. */
+  @font-face { font-family: Inter; font-weight: 100 900; src: url(https://cdn.jsdelivr.net/fontsource/fonts/inter:vf@latest/latin-wght-normal.woff2) format("woff2"); }
+  @font-face { font-family: JetBrains; font-weight: 100 800; src: url(https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono:vf@latest/latin-wght-normal.woff2) format("woff2"); }
+  :root { --bg: #0a0a0c; --card: #15151a; --line: #2a2a31; --text: #f5f5f7; --soft: #c7c7cc; --muted: #8e8e93;
+    --faint: #6a6a70; --blue: #4da3ff; --green: #34d399; --red: #ff7b72; --amber: #f5c04a; --violet: #c4a7ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); overflow: hidden; }
+  body { width: 1920px; height: 1080px; position: relative; color: var(--text); font: 400 30px/1.45 Inter, sans-serif;
+    letter-spacing: -0.012em; -webkit-font-smoothing: antialiased; }
+  .scene { position: absolute; inset: 0; padding: 78px 120px 0; opacity: 0; visibility: hidden; }
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 120px 60px; text-align: center; }
+  .tag { position: absolute; top: 40px; right: 120px; font-size: 19px; color: var(--faint); letter-spacing: 0; }
+  .eyebrow { font-size: 21px; font-weight: 600; letter-spacing: 0.1em; color: var(--blue); text-transform: uppercase; margin: 0 0 14px; }
+  h1 { font-size: 58px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+  .sub { font-size: 30px; color: var(--muted); margin: 14px 0 0; }
+  .body { margin-top: 52px; }
+  .foot { position: absolute; left: 120px; right: 120px; bottom: 138px; font-size: 32px; color: var(--soft); margin: 0; }
+  b { font-weight: 650; color: var(--text); }
+  .mono, code { font-family: JetBrains, monospace; letter-spacing: -0.02em; font-size: 0.88em; }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 24px 30px; }
+  .label { font-size: 19px; color: var(--muted); letter-spacing: 0; }
+  .ok { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); } .dim { color: var(--muted); } .blue { color: var(--blue); }
+  .n { text-align: right; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  .pill { display: inline-block; font-size: 19px; line-height: 1; font-weight: 600; padding: 9px 15px; border-radius: 99px; background: #2c2c33; color: var(--soft); white-space: nowrap; }
+  .pill.red { background: #4a1f1f; color: #ffaaa3; } .pill.green { background: #0f3b2c; color: #7ff0c4; } .pill.amber { background: #45350d; color: #ffd978; }
+  .pill.blue { background: #12345a; color: #a9d2ff; } .pill.violet { background: #33264f; color: #d9c8ff; }
+  .steps { position: absolute; left: 120px; right: 120px; bottom: 42px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; font-size: 19px; color: var(--faint); letter-spacing: 0; visibility: hidden; opacity: 0; }
+  .steps span::before { content: ""; display: block; height: 6px; border-radius: 3px; background: #26262c; margin-bottom: 10px; }
+  .steps .done { color: var(--muted); } .steps .done::before { background: #55555c; }
+  .steps .now { color: var(--text); font-weight: 600; } .steps .now::before { background: var(--blue); }
+  .logo { width: 150px; height: 150px; border-radius: 34px; display: block; }
+  /* before and after */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .pair > div { padding: 0; } .pair > div + div { border-left: 1.5px solid var(--line); }
+  .pair .head { padding: 15px 28px; font-size: 23px; font-weight: 600; background: #1a1a20; }
+  .pair .row { display: grid; grid-template-columns: 232px 1fr; align-items: center; padding: 0 28px; height: 57px; border-top: 1.5px solid #1f1f25; position: relative; }
+  .pair .row i { position: absolute; inset: 0; background: rgba(245, 192, 74, .17); border-left: 6px solid var(--amber); }
+  .pair .row > * { position: relative; } .pair .row > i { position: absolute; }
+  .pair .k { font-size: 21px; color: var(--faint); } .pair .v { font-size: 25px; }
+  .big { font-size: 92px; font-weight: 700; color: var(--blue); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  /* terminal */
+  .term { border: 1.5px solid var(--line); border-radius: 18px; background: #101014; height: 620px; overflow: hidden; }
+  .term .bar { background: #1a1a20; padding: 11px 24px; font-size: 20px; color: var(--muted); }
+  .term .bar::before { content: "● ● ●"; color: #45454d; letter-spacing: 2px; margin-right: 18px; }
+  .term .in { padding: 26px 36px; font: 400 26px/1.62 JetBrains, monospace; letter-spacing: -0.02em; white-space: pre; }
+  /* bars */
+  .bars { display: grid; grid-template-columns: 460px 600px 120px 1fr; column-gap: 26px; align-items: center; }
+  .bars > * { height: 57px; display: flex; align-items: center; } .bars .n { justify-content: flex-end; font-weight: 650; }
+  .track { width: 100%; height: 23px !important; background: #1c1c22; border-radius: 6px; } .track u { display: block; height: 100%; min-width: 6px; border-radius: 6px; background: var(--blue); }
+  .split { display: grid; gap: 44px; }
+  .inv { padding: 17px 24px; margin-bottom: 15px; line-height: 1.4; }
+  .inv small { display: block; font-size: 17px; letter-spacing: .08em; color: var(--muted); } .inv strong { font-size: 25px; font-weight: 600; }
+  .find td { padding: 0 0 0 24px; height: 60px; border-bottom: 1.5px solid #1d1d23; font-size: 27px; } .find td:first-child { padding: 0; color: var(--faint); }
+  .code { font: 400 28px/1.72 JetBrains, monospace; letter-spacing: -0.02em; white-space: pre; margin: 8px 0 0; }
+  .kw { color: var(--blue); } .st { color: var(--amber); } .fn { color: var(--green); } .nu { color: var(--violet); }
+  .verdict { border-radius: 18px; padding: 24px 32px; font-size: 27px; border: 2px solid; } .verdict h3 { margin: 0 0 4px; font-size: 33px; }
+  .verdict.y { background: #0e211b; border-color: #24795a; } .verdict.y h3 { color: var(--green); }
+  .verdict.x { background: #241313; border-color: #8b3a35; } .verdict.x h3 { color: var(--red); }
+  .check { display: flex; gap: 18px; align-items: center; height: 55px; font-size: 27px; } .check em { width: 30px; height: 30px; border-radius: 7px; border: 2px solid #4a4a52; display: grid; place-items: center; font: 700 20px/1 Inter; position: relative; }
+  .check em span { position: absolute; inset: -2px; border-radius: 7px; display: grid; place-items: center; background: #14533c; color: #8df5cf; } .check em .no { background: #6b2622; color: #ffc4be; }
+  .prompt { width: 1330px; margin: 34px auto 0; font: 400 27px/1.55 JetBrains, monospace; letter-spacing: -0.02em; white-space: pre-wrap; }
+  .prompt .label { font: 600 21px Inter; color: var(--blue); margin-bottom: 10px; }
+  .btn { display: inline-block; font: 600 25px/1 Inter; padding: 15px 28px; border: 1.5px solid #45454d; border-radius: 10px; position: relative; } .btn.p { background: var(--blue); border-color: var(--blue); color: #06121f; }
+  .btn .hit { position: absolute; inset: -1.5px; border-radius: 10px; border: 2.5px solid var(--blue); background: rgba(77, 163, 255, .22); }
+  .page { background: #fff; border-radius: 16px; overflow: hidden; height: 660px; position: relative; }
+  .page .bar { background: #e8e8ed; color: #55555c; font-size: 19px; padding: 10px 22px; position: relative; z-index: 2; } .page iframe { position: absolute; top: 48px; left: 0; border: 0; width: 1080px; height: 7000px; transform-origin: 0 0; }
+  .stat { padding: 18px 28px; margin-bottom: 18px; } .stat .big { font-size: 58px; } .stat p { margin: 4px 0 0; font-size: 24px; color: var(--soft); }
+  .plain td { padding: 7px 0; border-top: 1.5px solid #232329; }
+  .grid th { text-align: left; font-size: 21px; font-weight: 600; color: var(--muted); padding: 0 0 14px; } .grid th.n { text-align: right; }
+  .grid td { height: 78px; border-top: 1.5px solid #232329; font-size: 28px; } .grid td + td, .grid th + th { padding-left: 26px; } .grid td.n { font-size: 28px; }
+</style></head><body>
+
+<div class="scene center" data-dur="6.5">
+  <svg class="logo" data-at="0" viewBox="0 0 512 512"><rect width="512" height="512" fill="#232327"/><g fill="#f5f5f7"><rect x="80" y="152" width="132" height="38" rx="19"/><rect x="80" y="237" width="132" height="38" rx="19"/><rect x="80" y="322" width="132" height="38" rx="19"/><rect x="244" y="152" width="132" height="38" rx="19"/><rect x="244" y="322" width="132" height="38" rx="19"/></g><circle cx="340" cy="256" r="72" fill="#232327" stroke="#f5f5f7" stroke-width="20"/><line x1="392" y1="308" x2="438" y2="354" stroke="#f5f5f7" stroke-width="26" stroke-linecap="round"/></svg>
+  <h1 style="font-size:118px;margin-top:44px" data-at="0">ReconAgent</h1>
+  <p style="font-size:42px;margin:18px 0 0" data-at=".5">Find out why two datasets don't match, with SQL proof for every answer.</p>
+  <p class="dim" style="font-size:28px;margin:26px 0 0" data-at="1">A Claude Code plugin · open source · no API key</p>
+  <p class="label" style="position:absolute;bottom:64px;font-size:23px" data-at=".5">Real v0.4 runs on demo data with problems planted on purpose, replayed and shortened.</p>
+</div>
+
+<div class="scene" data-dur="13">
+  <span class="tag">Real run · customers demo data · v0.4.0</span>
+  <p class="eyebrow">The problem</p><h1>2,000 customers moved from SAP to a new warehouse.</h1>
+  <p class="sub" data-at=".5">Did they arrive intact? Here is one of them, before and after.</p>
+  <div class="body pair" data-at="1.1" id="pair"></div>
+  <div style="position:absolute;left:120px;bottom:104px;display:flex;align-items:center;gap:38px" data-at="6">
+    <span class="big" data-count="3755" data-from="6.1" style="min-width:236px"></span>
+    <div style="font-size:31px;color:var(--soft)">differences across all 2,000 rows. A plain diff stops here.<br><b data-at="8">Which ones are real problems, and which are just formatting?</b></div>
+  </div>
+</div>
+
+<div class="scene" data-dur="12.5">
+  <span class="tag">Real run · customers demo data · v0.4.0</span>
+  <p class="eyebrow">You ask, in Claude Code</p><h1>Point Claude Code at the two files.</h1>
+  <div class="term body"><div class="bar">Claude Code</div><div class="in" id="term"></div></div>
+  <p class="label" style="margin:18px 0 0" data-at="3.4">Prompt shortened. This run was told not to ask questions, so Claude chose the mapping itself.</p>
+</div>
+
+<div class="scene" data-step="1" data-dur="11.5">
+  <span class="tag">Real run · customers demo data · v0.4.0</span>
+  <p class="eyebrow">Step 1 · The diff · No AI</p><h1>Every difference becomes a row, with simple hints.</h1>
+  <p class="sub"><span data-count="3755" data-from=".6"></span> mismatches, grouped by column and by kind of row problem.</p>
+  <div class="bars" style="margin-top:42px" id="bars"></div>
+  <p class="foot" data-at="7" style="bottom:128px">Hints are plain rules, not AI. They tell the investigators where to look.</p>
+</div>
+
+<div class="scene" data-step="2" data-dur="14">
+  <span class="tag">Real run · customers demo data · v0.4.0</span>
+  <p class="eyebrow">Step 2 · Investigate · AI</p><h1 id="inv-title"></h1>
+  <p class="sub">Each finding names a cause, says if it is a real problem or cosmetic, and carries a SQL query as proof.</p>
+  <div class="body split" style="grid-template-columns:600px 1fr;margin-top:40px"><div id="inv"></div><table class="find" id="find" style="align-self:start"></table></div>
+  <p class="foot" data-at="10" style="bottom:118px" id="inv-foot"></p>
+</div>
+
+<div class="scene" data-step="3" data-dur="13">
+  <span class="tag">Real run · customers demo data · v0.4.0</span>
+  <p class="eyebrow">Step 3 · Verify · No AI</p><h1>The server re-runs every proof before saving it.</h1>
+  <p class="sub">A finding is saved only if its query returns exactly the number of rows it claims.</p>
+  <div class="body split" style="grid-template-columns:1fr 760px">
+    <div class="card" data-at="1" style="align-self:start"><div class="label" id="sql-label"></div><div class="code" id="sql"></div></div>
+    <div><div class="verdict y" data-at="3.6" id="v-ok"></div><div class="verdict x" data-at="6.6" style="margin-top:26px" id="v-no"></div></div>
+  </div>
+  <p class="foot" data-at="9.4">The headline and every finding's count come from verified ids, <b>not from the model's say-so.</b></p>
+</div>
+
+<div class="scene" data-step="4" data-dur="15">
+  <span class="tag">Real run · customers demo data · v0.4.0</span>
+  <p class="eyebrow">Step 4 · Review · AI, independent</p><h1>Separate AI reviewers check every finding.</h1>
+  <p class="sub">They get only the finding ids, not the investigators' conversation, and run their own counter-checks.</p>
+  <div class="body split" style="grid-template-columns:680px 1fr"><div><div class="label" data-at=".8" id="rev-label" style="margin-bottom:10px"></div><div id="checks"></div></div><div id="review"></div></div>
+  <p class="foot" data-at="11" id="rev-foot"></p>
+</div>
+
+<div class="scene" data-step="5" data-dur="11.5">
+  <span class="tag">Real server prompt · copy of the same job · v0.4.1</span>
+  <p class="eyebrow">Step 5 · You decide</p><h1>Nothing is final until you decide.</h1>
+  <div class="card prompt" data-at=".8" id="decide"></div>
+  <p class="label" style="width:1330px;margin:14px auto 0" data-at="1.4">Real server prompt, run on a copy of this job and answered for the demo. Its look depends on your client.</p>
+  <p style="width:1330px;margin:18px auto 0;font-size:29px" data-at="6.4" id="decided"></p>
+</div>
+
+<div class="scene" data-step="6" data-dur="12.5">
+  <span class="tag">Real run · customers demo data · v0.4.0</span>
+  <p class="eyebrow">The result</p><h1>All 3,755 differences explained, each backed by a query.</h1>
+  <div class="split" style="grid-template-columns:1fr 520px;margin-top:44px">
+    <div class="page" data-at=".5"><div class="bar mono">report.html</div><iframe src="report.html" id="report" scrolling="no"></iframe></div>
+    <div id="stats"></div>
+  </div>
+</div>
+
+<div class="scene" data-dur="16">
+  <span class="tag">Real run · open items demo data, load 1 · v0.4.1</span>
+  <p class="eyebrow">New in v0.4 · Customer profile</p><h1>The customer already agreed to some differences.</h1>
+  <p class="sub" data-at=".5">New company codes, a new date format, cleared items left behind. Keep them in one file, for every mock load.</p>
+  <div class="body split" style="grid-template-columns:870px 1fr;margin-top:44px">
+    <div class="card" data-at="1.2" style="align-self:start"><div class="label mono">profile.yaml (excerpt)</div><div class="code" style="font-size:24px;line-height:1.66" id="yaml"></div></div>
+    <div id="agreed"></div>
+  </div>
+  <p class="foot" data-at="7.2" id="agreed-foot" style="bottom:74px"></p>
+</div>
+
+<div class="scene" data-dur="16">
+  <span class="tag">Real run · open items demo data, load 1 · v0.4.1</span>
+  <p class="eyebrow">New in v0.4 · Money bridge</p><h1>How much money does each cause move?</h1>
+  <p class="sub" data-at=".5">The gap between the two totals, split exactly. Currencies are never added together.</p>
+  <table class="grid" id="bridge" style="margin-top:56px"></table>
+  <div class="card" style="margin-top:46px;padding:28px 36px;font-size:31px;border-color:#6b5520;background:#1b1710" data-at="8.6" id="bridge-note"></div>
+  <p class="foot" data-at="12" style="bottom:74px">If the parts do not add up to the difference, you get an error, <b>not a number.</b></p>
+</div>
+
+<div class="scene" data-dur="17">
+  <span class="tag">Real output · three open items loads · v0.4.1</span>
+  <p class="eyebrow">New in v0.4 · Load comparison</p><h1>Three mock loads later: what is really fixed?</h1>
+  <p class="sub" data-at=".5">Every cause is run again on every load.</p>
+  <table class="grid" id="compare" style="margin-top:44px"></table>
+  <p class="foot" data-at="10.6" style="bottom:98px"><b>"Not testable" is not "fixed".</b> Those 25 records are missing from the newer extracts, so nobody can tell.</p>
+  <p class="label" style="position:absolute;left:120px;bottom:52px" data-at="1.4">Findings for these three loads are the test suite's reference findings. Whether to go live is your call.</p>
+</div>
+
+<div class="scene" data-dur="13">
+  <span class="tag">Measured on demo data</span>
+  <p class="eyebrow">Does it work?</p><h1>Scored against problems planted on purpose.</h1>
+  <p class="sub">The demo data hides known problems, so every run can be scored exactly. No AI judge.</p>
+  <div class="body split" style="grid-template-columns:1fr 1fr 1fr;gap:30px" id="scores"></div>
+  <p class="foot" data-at="8" style="bottom:84px" id="score-foot"></p>
+</div>
+
+<div class="scene center" data-dur="6.5">
+  <svg class="logo" style="width:120px;height:120px;border-radius:28px" data-at="0" viewBox="0 0 512 512"><rect width="512" height="512" fill="#232327"/><g fill="#f5f5f7"><rect x="80" y="152" width="132" height="38" rx="19"/><rect x="80" y="237" width="132" height="38" rx="19"/><rect x="80" y="322" width="132" height="38" rx="19"/><rect x="244" y="152" width="132" height="38" rx="19"/><rect x="244" y="322" width="132" height="38" rx="19"/></g><circle cx="340" cy="256" r="72" fill="#232327" stroke="#f5f5f7" stroke-width="20"/><line x1="392" y1="308" x2="438" y2="354" stroke="#f5f5f7" stroke-width="26" stroke-linecap="round"/></svg>
+  <h1 style="font-size:88px;margin-top:36px" data-at="0">ReconAgent</h1>
+  <p style="font-size:36px;margin:14px 0 40px" data-at=".4">Runs inside your own Claude Code. No API key, no ReconAgent cloud service.</p>
+  <div class="card mono" style="font-size:33px;padding:26px 40px" data-at="1"><span class="dim">$</span> claude plugin install reconagent --marketplace rkraghavkh18/reconagent</div>
+  <p class="blue" style="font-size:30px;margin:38px 0 0" data-at="1.6">github.com/rkraghavkh18/reconagent</p>
+  <p class="dim" style="font-size:25px;margin:8px 0 0" data-at="1.6">Open source · MIT License</p>
+</div>
+
+<div class="steps" id="steps"><span>1 Diff</span><span>2 Investigate</span><span>3 Verify</span><span>4 Review</span><span>5 You decide</span><span>Report</span></div>
+
+<script src="content.js"></script>
+<script src="player.js"></script>
+</body></html>
