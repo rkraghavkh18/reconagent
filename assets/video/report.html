@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconciliation report: cust7</title><style>
+:root { --ink:#1d1d1f; --body:#424245; --muted:#6e6e73; --line:#e5e5ea; --soft:#f5f5f7; }
+* { box-sizing: border-box; }
+body { margin:0; font:16px/1.55 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+       color:var(--body); background:#fff; }
+main { max-width: 920px; margin: 0 auto; padding: 40px 20px 80px; }
+h1, h2, h3 { color:var(--ink); line-height:1.25; }
+h1 { font-size: 30px; margin: 0 0 8px; }
+.headline { font-size: 20px; color: var(--ink); margin: 16px 0 28px; }
+.grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.stat { background: var(--soft); border-radius: 14px; padding: 14px 16px; }
+.stat b { display:block; font-size: 24px; color: var(--ink); }
+.card { border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 16px 0; }
+.tag { display:inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px;
+       background: var(--soft); margin-right: 6px; }
+.real { background: var(--ink); color: #fff; }
+.muted { color: var(--muted); font-size: 14px; }
+.warn { border-left: 4px solid var(--ink); padding: 8px 12px; background: var(--soft); }
+pre { background: var(--soft); padding: 12px; border-radius: 10px; overflow-x: auto; font-size: 13px;
+      white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; }
+.scroll { overflow-x: auto; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+</style></head>
+<body><main>
+<h1>Reconciliation report: cust7</h1>
+<p class="muted">Source source.csv (2,000 rows) ·
+Target target.csv (1,997 rows)</p>
+<p class="headline">3,755 mismatches. 1,402 come from real data problems, 2,353 are cosmetic and 0 are not explained yet.</p>
+<div class="grid"><div class="stat"><b>3,755</b>Mismatches</div><div class="stat"><b>1,402</b>Real problems</div><div class="stat"><b>2,353</b>Cosmetic</div><div class="stat"><b>0</b>Not explained</div></div>
+<h2>What was compared</h2>
+<p>Key: KUNNR = customer_id</p>
+<table><tr><th>Source column</th><th>Target column</th></tr><tr><td>NAME1</td><td>customer_name</td></tr><tr><td>LAND1</td><td>country_code</td></tr><tr><td>ORT01</td><td>city</td></tr><tr><td>PSTLZ</td><td>postal_code</td></tr><tr><td>STATUS</td><td>status</td></tr><tr><td>CREDIT_LIMIT</td><td>credit_limit</td></tr><tr><td>ERDAT</td><td>created_on</td></tr><tr><td>SMTP_ADDR</td><td>email</td></tr></table>
+
+<h2>Mismatches by kind</h2><table><tr><td>missing_in_target</td><td>14</td></tr><tr><td>extra_in_target</td><td>3</td></tr><tr><td>duplicate_key_target</td><td>8</td></tr><tr><td>value_mismatch</td><td>3,730</td></tr></table>
+<h2>Money bridge</h2><div class='scroll'><table><tr><th>Amount</th><th>Currency</th><th>Source total</th><th>Target total</th><th>Difference</th><th>Real problems</th><th>Cosmetic</th><th>Not explained</th></tr><tr><td>CREDIT_LIMIT -&gt; credit_limit</td><td>currency not given</td><td>50,037,344.851</td><td>49,863,216.44</td><td>-174,128.411</td><td>-174,128.554 (gross 609,006.054)</td><td>0.143 (gross 0.789)</td><td>0.00</td></tr></table></div><p class='muted'>Difference is target minus source. The parts add up to it exactly; each mismatch counts once. Gross is the sum of absolute effects, shown where errors partly cancel out.</p><ul class='muted'><li>&quot;CREDIT_LIMIT&quot;: no currency column named; source 0 blank, 0 unreadable; target 0 blank, 0 unreadable (each counted as 0)</li></ul><h3>Control totals</h3><div class='scroll'><table><tr><th>Amount</th><th>Currency</th><th>LAND1 -&gt; country_code</th><th>Source total</th><th>Target total</th><th>Difference</th></tr><tr><td>CREDIT_LIMIT</td><td>currency not given</td><td>DE</td><td>13,073,680.47</td><td>13,022,820.06</td><td>-50,860.41</td></tr><tr><td>CREDIT_LIMIT</td><td>currency not given</td><td>FR</td><td>10,546,305.767</td><td>10,473,033.48</td><td>-73,272.287</td></tr><tr><td>CREDIT_LIMIT</td><td>currency not given</td><td>GB</td><td>4,275,638.867</td><td>4,275,638.89</td><td>0.023</td></tr><tr><td>CREDIT_LIMIT</td><td>currency not given</td><td>IN</td><td>9,660,384.88</td><td>9,576,782.96</td><td>-83,601.92</td></tr><tr><td>CREDIT_LIMIT</td><td>currency not given</td><td>NL</td><td>3,404,583.41</td><td>3,435,185.30</td><td>30,601.89</td></tr><tr><td>CREDIT_LIMIT</td><td>currency not given</td><td>US</td><td>9,076,751.457</td><td>9,079,755.75</td><td>3,004.293</td></tr></table></div><p class='muted'>Totals per group. This table is not attributed to causes. </p>
+
+<h2>Findings</h2>
+            <div class="card">
+              <span class="tag ">
+                Cosmetic</span>
+              <span class="tag">format_difference</span>
+              <span class="tag">1,978 mismatches, verified</span>
+              <h3>F1. Creation dates written as YYYY-MM-DD instead of DD.MM.YYYY (same date)</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept</p>
+              <p>The source stores ERDAT as DD.MM.YYYY and the target stores created_on as YYYY-MM-DD. Read that way, both sides give the same calendar date in all 1978 mismatches, for example 08.11.2017 -&gt; 2017-11-08 and 06.10.2018 -&gt; 2018-10-06. Day and month were not swapped: 1230 of the source values have a first part above 12, so the source is day-first, and every value converts to the target date with that reading. Counter-check over the whole target: all 1994 target rows that have a source record hold exactly the converted source date, and 0 differ.</p>
+              <p><b>Business impact.</b> No date information was lost or changed in these 1978 records. The only exposure is a downstream report or interface that still expects DD.MM.YYYY text in created_on; whether one exists cannot be seen from this data.</p>
+              <p><b>Fix.</b> No data correction needed. Record the DD.MM.YYYY to YYYY-MM-DD conversion for ERDAT -&gt; created_on as an agreed rule in the mapping, compare the column as dates in later runs, and confirm that consumers of created_on read ISO dates.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT m.mismatch_id FROM mismatches AS m WHERE ((m.kind = &#x27;value_mismatch&#x27;) AND (m.source_column = &#x27;ERDAT&#x27;) AND regexp_full_match(m.source_value, &#x27;[0-9]{2}\.[0-9]{2}\.[0-9]{4}&#x27;) AND regexp_full_match(m.target_value, &#x27;[0-9]{4}-[0-9]{2}-[0-9]{2}&#x27;) AND (try_strptime(m.source_value, &#x27;%d.%m.%Y&#x27;) = try_strptime(m.target_value, &#x27;%Y-%m-%d&#x27;)))</pre></details>
+              
+              <p class='muted'>AI reviewer: Pure date format change. All 1978 ERDAT mismatches, and all 1994 target rows with a source record, hold the same calendar date.</p>
+            </div>
+            <div class="card">
+              <span class="tag real">
+                Real issue</span>
+              <span class="tag">missing_rows</span>
+              <span class="tag">14 mismatches, verified</span>
+              <h3>F2. All customers with STATUS = BLOCKED are missing from the target</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept<br>Effect on &quot;CREDIT_LIMIT&quot; (currency not given): net -391,567.304, gross 391,567.304</p>
+              <p>All 14 source customers with STATUS = BLOCKED are absent from the target, for example 0000100153 Lotus Logistics Ltd and 0000100342 Evergreen Pharma Inc. Counter-check: 0 BLOCKED customers reached the target, while all 1787 ACTIVE and all 199 INACTIVE source customers did, and the target contains no BLOCKED status value at all. The missing rows are spread over several countries, cities and creation dates, so status is the attribute that separates them. This pattern fits a status filter or an unhandled status value in the extract or load, but the data does not show which step dropped them or whether the exclusion was intended.</p>
+              <p><b>Business impact.</b> 14 customer records and their blocked flag are not in the new system. Any open items or history for these customers would have no master record to attach to, and someone could create them again as new, unblocked customers. The customer count and the credit limit total are also short by these 14 records.</p>
+              <p><b>Fix.</b> Check the extract selection and the load&#x27;s status mapping for a condition that drops BLOCKED. If the exclusion was not agreed, allow BLOCKED in the target status values and load only these 14 KUNNRs with the block kept, leaving existing records untouched. If it was intended, get the business owner to sign it off and record it as an agreed rule.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT m.mismatch_id FROM (mismatches AS m INNER JOIN src AS s ON ((s.KUNNR = m.record_key))) WHERE ((m.kind = &#x27;missing_in_target&#x27;) AND (s.STATUS = &#x27;BLOCKED&#x27;))</pre></details>
+              
+              <p class='muted'>AI reviewer: STATUS = BLOCKED separates the 14 missing customers exactly: 0 of 14 BLOCKED reached the target, and every ACTIVE and INACTIVE customer did.</p>
+            </div>
+            <div class="card">
+              <span class="tag real">
+                Real issue</span>
+              <span class="tag">value_change</span>
+              <span class="tag">654 mismatches, verified</span>
+              <h3>F3. Leading zero lost from postal codes that start with 0 (DE, FR, US)</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept</p>
+              <p>Five-digit postal codes that start with 0 arrived in postal_code with the zero removed, for example 01067 -&gt; 1067 and 07102 -&gt; 7102. Six distinct codes are affected (01067, 04109, 01000, 07102, 06000, 02108): 263 records in DE, 197 in FR and 194 in US. Counter-check: no value in the target postal_code column starts with 0, so no such code survived, and every matched source code that does not start with 0 is unchanged, including the GB and NL codes with letters (for example SW1A 1AA). The pattern fits all-digit codes being handled as numbers during the load, but the data does not show which step did it. One more key, 0000101853, has the same damage (01067 -&gt; 1067) but appears twice in the target, so the diff lists it as a duplicate key and it is not in this count.</p>
+              <p><b>Business impact.</b> 654 customer records (593 of them ACTIVE) have a four-digit postal code where the source has five digits. These are not the valid codes for the address, so address validation, shipping labels, tax or region lookups and any matching on postal code can fail or go wrong for them.</p>
+              <p><b>Fix.</b> Treat PSTLZ as text from extract to load (no numeric type or number inference, no leading-zero stripping) and keep postal_code as a character column. Then reload postal_code from the source by KUNNR = customer_id for records where the two differ, including both target rows of key 0000101853. Copying the source value leaves correct records, including GB and NL codes, unchanged. Do not pad all codes to five characters without checking the country.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT mismatch_id FROM mismatches WHERE ((kind = &#x27;value_mismatch&#x27;) AND (source_column = &#x27;PSTLZ&#x27;) AND (source_value ~~ &#x27;0%&#x27;) AND regexp_full_match(source_value, &#x27;[0-9]{5}&#x27;) AND (target_value = ltrim(source_value, &#x27;0&#x27;)))</pre></details>
+              
+              <p class='muted'>AI reviewer: Leading zero loss is proven for all 654 postal code mismatches. No code starting with 0 survived and no other code changed.</p>
+            </div>
+            <div class="card">
+              <span class="tag real">
+                Real issue</span>
+              <span class="tag">extra_rows</span>
+              <span class="tag">3 mismatches, verified</span>
+              <h3>F4. Three test customers exist in the target but not in the source</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept</p>
+              <p>The target holds 3 customers that are not in the source: 0009990001, 0009990002 and 0009990003, named TEST CUSTOMER 1 to 3. All three have the email test@example.com, credit limit 0.00 and creation date 2026-11-01. Their numbers lie outside the source key range (0000100000 to 0000101999), and the latest creation date in the source is 2024-12-27. Counter-check: no source customer has &#x27;test&#x27; in its name, and no other target row has a test name, a test or example email, a 000999 number or that creation date. The shared country, city and postal code (DE, Berlin, 10115) are not the cause, because 120 genuine source customers have the same address values. The data does not show who created the rows or when they were loaded.</p>
+              <p><b>Business impact.</b> 3 test records with status ACTIVE sit among the live customers. They overstate the customer count by 3 and could be picked up in customer lists, mailings or orders. Their credit limit is 0.00, so they do not change the credit limit total.</p>
+              <p><b>Fix.</b> After confirming that nothing references them, delete exactly customer_id 0009990001, 0009990002 and 0009990003 from the target. Do not filter on country, city or postal code, since genuine customers share those values. Add a pre-go-live check that rejects target customer_ids with no source KUNNR.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT m.mismatch_id FROM (mismatches AS m INNER JOIN tgt AS t ON ((t.customer_id = m.record_key))) WHERE ((m.kind = &#x27;extra_in_target&#x27;) AND (t.customer_name ~~ &#x27;TEST CUSTOMER %&#x27;) AND (t.email = &#x27;test@example.com&#x27;))</pre></details>
+              
+              <p class='muted'>AI reviewer: The three extra target rows are clearly test records, they are the only ones, and the fix deletes exactly those three keys.</p>
+            </div>
+            <div class="card">
+              <span class="tag real">
+                Real issue</span>
+              <span class="tag">truncation</span>
+              <span class="tag">717 mismatches, verified</span>
+              <h3>F5. Emails cut off at 30 characters</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept</p>
+              <p>Every email longer than 30 characters was cut to its first 30 characters, for example procurement.team@bluerivermotors.com -&gt; procurement.team@bluerivermoto. Source lengths of the affected values run from 31 to 41 characters. Counter-check: no matched email longer than 30 characters arrived whole, and every matched email of 30 characters or fewer is unchanged, including those that are exactly 30 long. This points to a 30-character limit on the email field somewhere in the load, but the data does not show whether it is the target column, a staging table or the transformation. One more key, 0000101138, has the same damage (procurement.team@orchidfoods.com -&gt; procurement.team@orchidfoods.c) but appears twice in the target, so the diff lists it as a duplicate key and it is not in this count.</p>
+              <p><b>Business impact.</b> 717 customer records (644 of them ACTIVE) have an incomplete email address, so any invoices, dunning letters or order messages sent to these addresses would not reach the customer. In 482 the domain has no dot left, 96 end in a dot and 85 end in .c. The other 54 end in .co instead of .com: they still look valid, so a format check may not catch them and mail could go to another domain.</p>
+              <p><b>Fix.</b> Find the 30-character limit on the email field (target column, staging table or mapping) and raise it to the full length the source field SMTP_ADDR allows. The longest email in this source file is 41 characters, but later loads may hold longer ones, so size it from the source field definition. Make the load fail on values that are too long instead of cutting them. Then reload email from the source by KUNNR = customer_id for records where the two differ, including both target rows of key 0000101138. Emails of 30 characters or fewer stay the same.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT mismatch_id FROM mismatches WHERE ((kind = &#x27;value_mismatch&#x27;) AND (source_column = &#x27;SMTP_ADDR&#x27;) AND (length(source_value) &gt; 30) AND (target_value = &quot;left&quot;(source_value, 30)))</pre></details>
+              
+              <p class='muted'>AI reviewer: Truncation at 30 characters is proven for all 717 email mismatches. No longer email survived and no email of 30 characters or fewer changed.</p>
+            </div>
+            <div class="card">
+              <span class="tag real">
+                Real issue</span>
+              <span class="tag">duplicate_keys</span>
+              <span class="tag">8 mismatches, verified</span>
+              <h3>F6. Eight customers appear twice in the target as identical copies</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept<br>Effect on &quot;CREDIT_LIMIT&quot; (currency not given): net 217,438.75, gross 217,438.75</p>
+              <p>8 customer_ids each occur twice in the target (16 rows, 8 of them surplus), while each KUNNR occurs once in the source. Example: 0000101877 Granite Retail SA. The two copies are identical in all 9 columns for all 8 customers. Compared with their source record, name, status, country, city and credit limit are equal for all 8, and the creation date is the same date in ISO format. Two customers also differ from the source in both copies: 0000101853 has postal code 1067 instead of 01067, and 0000101138 has its email cut from 32 to 30 characters (procurement.team@orchidfoods.c). The diff does not value-compare rows under duplicated keys, so those two differences are not in the value mismatch counts. Identical copies fit the same record being inserted twice, but the data does not show whether a repeated load, a retry or a join caused it. All 8 are ACTIVE, as are most other customers, so status does not explain it.</p>
+              <p><b>Business impact.</b> 8 customers are counted twice, which overstates the customer count by 8 rows and counts their credit limits twice in the credit limit total. Joins on customer_id return double rows for them, and a unique key on customer_id cannot be created until the surplus rows are gone.</p>
+              <p><b>Fix.</b> Remove one of the two identical rows for each of these 8 customer_ids and keep the other. Then add a unique constraint on customer_id and make the load an upsert by key so a repeat cannot insert again. Include 0000101853 (postal code) and 0000101138 (email) when those two columns are corrected, because the value mismatch lists do not contain them.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT m.mismatch_id FROM mismatches AS m WHERE ((m.kind = &#x27;duplicate_key_target&#x27;) AND (m.record_key = ANY(SELECT t.customer_id FROM tgt AS t GROUP BY t.customer_id, t.customer_name, t.email, t.status, t.country_code, t.city, t.postal_code, t.credit_limit, t.created_on HAVING (count_star() = 2))))</pre></details>
+              
+              <p class='muted'>AI reviewer: Exactly 8 keys occur twice in the target as fully identical rows, each once in the source. All text claims, including the postal code and email differences hidden under the duplicate keys, were reproduced.</p>
+            </div>
+            <div class="card">
+              <span class="tag ">
+                Cosmetic</span>
+              <span class="tag">whitespace_or_case</span>
+              <span class="tag">86 mismatches, verified</span>
+              <h3>F7. Two trailing spaces removed from customer names</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept</p>
+              <p>The source names end in two spaces and the target names do not, for example &quot;Lotus Textiles SA &quot; -&gt; &quot;Lotus Textiles SA&quot; and &quot;Orchid Traders Pvt Ltd &quot; -&gt; &quot;Orchid Traders Pvt Ltd&quot;. In all 86 the only difference is exactly two trailing spaces; none has leading spaces, and the visible text is identical. Counter-check: 88 source names have padding; 86 of those customers reached the target and all 86 were trimmed. No name in the target has leading or trailing spaces.</p>
+              <p><b>Business impact.</b> No visible change to the name on customer documents or reports. A process that joins or compares customer names exactly between the old and new system would fail to match these 86 customers unless it trims first.</p>
+              <p><b>Fix.</b> Keep the trim in the load and record it as an agreed rule for customer_name. Compare names after trimming trailing spaces on both sides; names without padding are not affected.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT mismatch_id FROM mismatches WHERE ((source_column = &#x27;NAME1&#x27;) AND (kind = &#x27;value_mismatch&#x27;) AND (source_value != target_value) AND (rtrim(source_value) = target_value))</pre></details>
+              
+              <p class='muted'>AI reviewer: All 86 name mismatches are exactly two trailing spaces removed, with no other name difference anywhere in the matched rows. Cosmetic is the right call.</p>
+            </div>
+            <div class="card">
+              <span class="tag ">
+                Cosmetic</span>
+              <span class="tag">rounding</span>
+              <span class="tag">289 mismatches, verified</span>
+              <h3>F8. Credit limits with 3 decimals rounded half-up to 2 decimals</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept<br>Effect on &quot;CREDIT_LIMIT&quot; (currency not given): net 0.143, gross 0.789</p>
+              <p>The source holds these credit limits with 3 decimals and the target holds them rounded to 2, for example 11687.747 -&gt; 11687.75 and 23478.771 -&gt; 23478.77. All 289 target values equal the source value rounded half-up; 160 went up and 129 went down, and no value moved by more than 0.005. The 28 values ending in exactly half a cent all went up (36057.385 -&gt; 36057.39), including the 12 where round-half-to-even would have gone down, so the rule is half-up. Counter-check: 291 source rows have 3 decimals; 289 of them reached the target and all 289 were rounded. No target value has anything other than 2 decimals. Assumption: the files have no currency column. The customers&#x27; countries are DE, FR, GB, IN, NL and US, whose national currencies have 2 minor units, so the third decimal is treated as below the smallest payable unit. If any limit is kept in a 3-decimal currency such as KWD or BHD, this would be a real loss.</p>
+              <p><b>Business impact.</b> Credit limit checks and credit exposure reports see a difference of at most 0.005 on each of 289 customers. An exact-match reconciliation of credit limit totals will show a small rounding difference.</p>
+              <p><b>Fix.</b> Confirm that all credit limits are in 2-decimal currencies, then record half-up rounding to 2 decimals as the agreed load rule for credit_limit and compare with a tolerance of 0.005. Values that already have 2 decimals are not affected. Separately, ask the source owner why 291 source limits carry a third decimal.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT m.mismatch_id FROM mismatches AS m WHERE ((m.source_column = &#x27;CREDIT_LIMIT&#x27;) AND (m.kind = &#x27;value_mismatch&#x27;) AND (length(split_part(m.source_value, &#x27;.&#x27;, 2)) = 3) AND (CAST(m.target_value AS DECIMAL(18, 2)) = round(CAST(m.source_value AS DECIMAL(18, 3)), 2)))</pre></details>
+              
+              <p class='muted'>AI reviewer: Every 3-decimal credit limit that reached the target equals the source rounded half-up to 2 decimals. Cosmetic holds under the stated assumption of 2-decimal currencies, which the user still needs to confirm.</p>
+            </div>
+            <div class="card">
+              <span class="tag real">
+                Real issue</span>
+              <span class="tag">value_change</span>
+              <span class="tag">6 mismatches, verified</span>
+              <h3>F9. City replaced by another city in the same country for 6 customers, no common cause found</h3>
+              <p class="muted">Waiting for your decision · AI reviewer: accept</p>
+              <p>Six customers have a different city in the target: 0000100669 Berlin -&gt; Munich, 0000100873 Portland -&gt; Boston, 0000101018 Berlin -&gt; Leipzig, 0000101823 Bristol -&gt; Leeds, 0000101847 Bourg-en-Bresse -&gt; Lyon, 0000101908 Boston -&gt; Chicago. The country is unchanged and the postal code is still that of the source city (leading zeros aside), so the target address contradicts itself: 0000100669 is Munich with postal code 10115, but in the source file 10115 is only ever Berlin and Munich is always 80331. The data does not show why the cities changed. It is not a general city recode: 117 of the 119 Berlin customers that reached the target kept Berlin, and each of the other four source cities changed for only one customer. The 6 records have no status, name or created date in common (created 2005 to 2020). A shift from a neighbouring source row does not explain them either: only 0000101908 has a new city that matches an adjacent row. The files hold no change date or user, so an edit in the target after the load is possible but not proven.</p>
+              <p><b>Business impact.</b> Six customers have a city and postal code that do not match in the new system. Letters, deliveries and any report by city for these 6 customers can go to or count under the wrong place.</p>
+              <p><b>Fix.</b> Check these 6 customers by hand: look at the target system&#x27;s change log for the city field and confirm the address with the customer owner. If the change was not intended, reload the city from ORT01 for these 6 keys only. If the customer did move, keep the new city and correct the postal code. Do not apply a bulk city mapping, because the city matches for all other compared customers.</p>
+              <details><summary>Evidence SQL</summary><pre>SELECT m.mismatch_id FROM ((mismatches AS m INNER JOIN src_keyed AS s ON ((s._key = m.record_key))) INNER JOIN tgt_keyed AS t ON ((t._key = m.record_key))) WHERE ((m.source_column = &#x27;ORT01&#x27;) AND (m.kind = &#x27;value_mismatch&#x27;) AND (s.LAND1 = t.country_code) AND (ltrim(s.PSTLZ, &#x27;0&#x27;) = ltrim(t.postal_code, &#x27;0&#x27;)) AND EXISTS(SELECT 1 FROM src AS x WHERE ((x.LAND1 = s.LAND1) AND (x.ORT01 = m.target_value))) AND (NOT EXISTS(SELECT 1 FROM src AS x WHERE ((x.ORT01 = m.target_value) AND (x.PSTLZ = s.PSTLZ)))))</pre></details>
+              
+              <p class='muted'>AI reviewer: The 6 city changes and the resulting city and postal code conflicts are proven. Why they changed is not in the data, and the finding says so; my own tests for a recode, a neighbouring-row shift and a lookup by name or email also found no common cause.</p>
+            </div>
+
+<h2>Not explained yet</h2>
+<p>Every mismatch in the compared columns is covered by a finding.</p>
+<p class="muted">Generated by ReconAgent. Every count above comes from a SQL query, not from the model.</p>
+</main></body></html>

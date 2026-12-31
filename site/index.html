@@ -30,7 +30,7 @@
     --muted: #6e6e73;
     --line: #d2d2d7;
     --hair: rgba(0, 0, 0, 0.08);
-    --nav: rgba(255, 255, 255, 0.8);
+    --nav: rgba(255, 255, 255, 0.94);
     --solid: #1d1d1f;
     --on-solid: #ffffff;
     --code: #f5f5f7;
@@ -211,6 +211,8 @@
   .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   td.yes { font-weight: 600; }
   .table-note { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+  h3.spaced { margin: 64px 0 0; font-size: clamp(21px, 2.4vw, 28px); line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; }
+  h3.spaced + .body { margin-top: 10px; }
   #video { padding-top: 0; }
   .video-card { margin-top: 32px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--hair); background: #0a0a0c; aspect-ratio: 16 / 9; }
   .video-card video { display: block; width: 100%; height: 100%; }
@@ -256,6 +258,7 @@
     border: 1px solid var(--line); background: var(--bg); color: var(--text);
     font: inherit; font-size: 14px; cursor: pointer;
   }
+  .alt .cmd { background: var(--card); }
   .copy[hidden] { display: none; }
   .copy:hover { border-color: var(--text); }
   .install-notes { margin-top: 28px; max-width: 720px; color: var(--muted); }
@@ -299,6 +302,7 @@
       <ul>
         <li class="opt"><a href="#how">How it works</a></li>
         <li class="opt"><a href="#demo">Demo</a></li>
+        <li class="opt"><a href="#loads">Mock loads</a></li>
         <li class="opt"><a href="#evaluation">Evaluation</a></li>
         <li class="opt"><a href="#security">Security</a></li>
         <li><a href="#install">Install</a></li>
@@ -342,17 +346,19 @@
   <section id="video" aria-labelledby="video-title">
     <div class="wrap">
       <p class="eyebrow">See it work</p>
-      <h2 id="video-title">One real run, start to finish, in two minutes.</h2>
-      <p class="intro">Claude Code reconciles 2,000 demo customers. Watch the diff, the investigators,
-      the verifier rejecting a wrong count, the reviewer sending a finding back, and your decision.</p>
+      <h2 id="video-title">From two files to a proven answer, in a three-minute video.</h2>
+      <p class="intro">Claude Code reconciles 2,000 demo customers: the diff, the investigators, the
+      server refusing a wrong count, the independent review and your decision. Then the new parts for
+      mock loads: customer profile, money bridge and load comparison.</p>
       <div class="video-card">
         <video controls preload="metadata" playsinline poster="demo-poster.jpg">
           <source src="demo.mp4" type="video/mp4">
           <a href="demo.mp4">Download the demo video (MP4)</a>
         </video>
       </div>
-      <p class="video-note">A replay of a real run on v0.3.0, shortened, with no sound. Every number on screen
-      comes from that run. <a href="demo.mp4">Open the MP4</a>.</p>
+      <p class="video-note">Replays of real runs on demo data, shortened, with no sound: customers on v0.4.0,
+      open items on v0.4.1. The refused count and the decision were tried on a copy of the customers run,
+      and the load comparison uses the test suite's reference findings. <a href="demo.mp4">Open the MP4</a>.</p>
     </div>
   </section>
 
@@ -411,9 +417,10 @@
       </ol>
 
       <div class="callout">
-        The model never produces a number on its own. Every count in the report comes from a query.
+        The headline, every finding's count and every amount come from a query, never from the model.
         <span>Each finding in the report carries its evidence SQL, and the report re-runs that SQL before
-        showing the finding.</span>
+        showing the finding. Numbers inside an explanation are written by the model and checked by the AI
+        reviewer.</span>
       </div>
     </div>
   </section>
@@ -422,7 +429,7 @@
     <div class="wrap">
       <p class="eyebrow">The demo</p>
       <h2 id="demo-title">2,000 customers, with problems planted on purpose.</h2>
-      <p class="intro">ReconAgent ships with demo data, so you can see a full result before you point it at your own files. The <a href="#video">video above</a> shows one agent run on exactly this data.</p>
+      <p class="intro">ReconAgent ships with demo data, so you can see a full result before you point it at your own files. The first part of the <a href="#video">video above</a> shows one agent run on exactly this data.</p>
 
       <div class="stats">
         <div class="stat"><b>3,755</b><span>mismatches</span></div>
@@ -455,7 +462,64 @@
     </div>
   </section>
 
-  <section id="evaluation" aria-labelledby="eval-title">
+  <section id="loads" aria-labelledby="loads-title">
+    <div class="wrap">
+      <p class="eyebrow">New in v0.4</p>
+      <h2 id="loads-title">Made for mock loads before a cutover.</h2>
+      <p class="intro">Three more questions a migration team has to answer: how much money does each cause
+      move, what has the customer already agreed to, and what changed since the last load?</p>
+
+      <h3 class="spaced">Money bridge</h3>
+      <p class="body">Name the amount columns, and the gap between the two totals is split into the exact
+      effect of every mismatch. Currencies are never added together. If the parts do not add up to the gap,
+      you get an error, not a number.</p>
+      <div class="table-card spaced">
+        <table class="stack">
+          <caption class="sr-only">Money bridge for load 1 of the demo</caption>
+          <thead>
+            <tr><th scope="col">Currency</th><th scope="col" class="n">Target minus source</th><th scope="col" class="n">Real problems</th><th scope="col" class="n">Agreed</th><th scope="col" class="n">Not explained</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>EUR</td><td data-label="Target minus source" class="n">&minus;14,284.93</td><td data-label="Real problems" class="n">55,237.28</td><td data-label="Agreed" class="n">&minus;69,522.21</td><td data-label="Not explained" class="n">0.00</td></tr>
+            <tr><td>JPY</td><td data-label="Target minus source" class="n">&minus;11,999,223.72</td><td data-label="Real problems" class="n">&minus;11,999,223.72</td><td data-label="Agreed" class="n">0.00</td><td data-label="Not explained" class="n">0.00</td></tr>
+            <tr><td>USD</td><td data-label="Target minus source" class="n">&minus;35,096.77</td><td data-label="Real problems" class="n">30,589.61</td><td data-label="Agreed" class="n">&minus;65,686.38</td><td data-label="Not explained" class="n">0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">EUR looks only 14,284.93 off. Ignoring the signs, its real problems add up to
+      135,720.22: errors in both directions cancel out, so the report shows both figures.</p>
+
+      <h3 class="spaced">Customer profile</h3>
+      <p class="body">One file holds the keys, the columns, the amounts and the differences the customer agreed
+      to accept, such as new company codes or cleared items that stay behind. The server names the
+      rules and asks you to confirm the profile. Agreed differences are verified like any others and counted
+      separately, so they never hide among the cosmetic ones.</p>
+
+      <h3 class="spaced">Load comparison</h3>
+      <p class="body">Every real cause is run again on every load. A problem whose records are no longer in the
+      extract is called <strong>not testable</strong>. It is never called fixed.</p>
+      <div class="table-card spaced">
+        <table class="stack">
+          <caption class="sr-only">Three mock loads of the demo compared</caption>
+          <thead>
+            <tr><th scope="col">Cause</th><th scope="col">Load 1</th><th scope="col">Load 2</th><th scope="col">Load 3</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Yen amounts divided by 100</td><td data-label="Load 1">open, 25</td><td data-label="Load 2">clear</td><td data-label="Load 3">clear</td><td data-label="Status" class="yes">fixed</td></tr>
+            <tr><td>Items loaded twice</td><td data-label="Load 1">open, 5</td><td data-label="Load 2">open, 5</td><td data-label="Load 3">open, 5</td><td data-label="Status" class="yes">still open</td></tr>
+            <tr><td>Credit memos lost their sign</td><td data-label="Load 1">open, 20</td><td data-label="Load 2">clear</td><td data-label="Load 3">open, 20</td><td data-label="Status" class="yes">back</td></tr>
+            <tr><td>Company 1200 not loaded</td><td data-label="Load 1">open, 25</td><td data-label="Load 2">unknown</td><td data-label="Load 3">unknown</td><td data-label="Status" class="yes">not testable</td></tr>
+            <tr><td>Test documents in the target</td><td data-label="Load 1">open, 5</td><td data-label="Load 2">clear</td><td data-label="Load 3">clear</td><td data-label="Status" class="yes">fixed</td></tr>
+            <tr><td>US dollar items loaded as euro</td><td data-label="Load 1">unknown</td><td data-label="Load 2">unknown</td><td data-label="Load 3">open, 5</td><td data-label="Status" class="yes">new</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Figures in this section come from the test suite's reference findings on the open
+      items demo data. The comparison lists facts. Whether to go live is your call.</p>
+    </div>
+  </section>
+
+  <section class="alt" id="evaluation" aria-labelledby="eval-title">
     <div class="wrap">
       <p class="eyebrow">Evaluation</p>
       <h2 id="eval-title">Scored against known answers, not an AI judge.</h2>
@@ -481,28 +545,41 @@
           </thead>
           <tbody>
             <tr>
-              <td>Customers, 2,000 rows (v0.3.0)</td>
+              <td>Customers, 2,000 rows (v0.4.0)</td>
               <td data-label="Problems found">9 / 9</td>
               <td data-label="Precision">100%</td>
               <td data-label="Mismatches explained">100%</td>
               <td data-label="Mapping">8 / 8 pairs</td>
-              <td data-label="Cost" class="n">$5.51</td>
+              <td data-label="Cost" class="n">$2.81</td>
             </tr>
             <tr>
-              <td>Sales orders, 2,000 rows, unseen family (v0.3.0)</td>
+              <td>Sales orders, 2,000 rows, unseen family (v0.4.0)</td>
               <td data-label="Problems found">8 / 8</td>
               <td data-label="Precision">100%</td>
               <td data-label="Mismatches explained">100%</td>
               <td data-label="Mapping">9 / 9 pairs, composite key</td>
-              <td data-label="Cost" class="n">$3.80</td>
+              <td data-label="Cost" class="n">$2.32</td>
+            </tr>
+            <tr>
+              <td>Open items, 300 rows, with a customer profile (v0.4.1)</td>
+              <td data-label="Problems found">8 / 8</td>
+              <td data-label="Precision">100%</td>
+              <td data-label="Mismatches explained">100%</td>
+              <td data-label="Mapping">from the profile</td>
+              <td data-label="Cost" class="n">$1.60</td>
             </tr>
           </tbody>
         </table>
       </div>
 
+      <p class="table-note">Each row is one run, with Claude Opus 5.6. In the open items run the profile's rules
+      explained 3 of the 8 and the agent found the other 5. Nobody sits at these runs, so a script confirmed
+      the profile in the user's place. A first open items run, on v0.4.0, could not apply the profile because
+      of a bug that v0.4.1 fixes.</p>
+
       <h3 class="spaced">With and without the plugin</h3>
       <p class="intro">The same task given to Claude Code with and without ReconAgent, scored by
-        <code>claude plugin eval</code>, two runs per case.</p>
+        <code>claude plugin eval</code>, two runs per case. Measured on v0.2.0 and not repeated since.</p>
       <div class="table-card spaced">
         <table class="stack">
           <caption class="sr-only">Claude Code with and without the plugin</caption>
@@ -545,17 +622,19 @@
         split into two findings, one per column. That led to a deterministic cross-column hint and a new
         review dimension, and every run since has found 8 of 8. In every run the agent left the final
         accept or reject decisions to the user, as instructed.</p>
-        <p>At 50,000 rows, plain Claude Code still described several causes but stated none of the exact
-        counts; with the plugin it stated all eight in both runs. On small files plain Claude Code can
-        read everything, so there the plugin's edge is consistency, proof, and roughly half the time and
-        cost per run.</p>
-        <p>Raw numbers for every run, including the 7 of 8:
-        <a href="https://github.com/rkraghavkh18/reconagent/blob/main/evals/live_results.json">evals/live_results.json</a>.</p>
+        <p>At 50,000 rows, plain Claude Code still described several causes but stated only 2 and 3 of the
+        eight exact counts; with the plugin it stated all eight in both runs. On small files plain Claude Code can
+        read everything, so there the plugin's edge is consistency, proof, and a little over half the time and
+        about two thirds of the cost per run.</p>
+        <p>Raw numbers for every live run, including the 7 of 8:
+        <a href="https://github.com/rkraghavkh18/reconagent/blob/main/evals/live_results.json">evals/live_results.json</a>.
+        With and without the plugin:
+        <a href="https://github.com/rkraghavkh18/reconagent/blob/main/evals/plugin_eval_results.json">evals/plugin_eval_results.json</a>.</p>
       </div>
     </div>
   </section>
 
-  <section class="alt" id="security" aria-labelledby="security-title">
+  <section id="security" aria-labelledby="security-title">
     <div class="wrap">
       <p class="eyebrow">Security</p>
       <h2 id="security-title">The server does not trust the model.</h2>
@@ -570,7 +649,7 @@
     </div>
   </section>
 
-  <section id="install" aria-labelledby="install-title">
+  <section class="alt" id="install" aria-labelledby="install-title">
     <div class="wrap">
       <p class="eyebrow">Install</p>
       <h2 id="install-title">Get started.</h2>

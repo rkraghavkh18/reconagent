@@ -1105,5 +1105,740 @@
         "real_issue_ok": true
       }
     ]
+  },
+  {
+    "run": "cust7-v0.4.0",
+    "version": "0.4.0",
+    "family": "customers",
+    "rows": 2000,
+    "seed": 7,
+    "model": "claude-opus-5-6",
+    "cost_usd": 2.81,
+    "wall_seconds": 266,
+    "defects_found": 9,
+    "defects_total": 9,
+    "category_accuracy": 1.0,
+    "real_issue_accuracy": 1.0,
+    "findings": 9,
+    "findings_matching_a_defect": 9,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 8,
+      "pairs_expected": 8,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 9
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 105,
+      "submit_finding": 12,
+      "profile_column": 9,
+      "list_findings": 9,
+      "sample_mismatches": 9,
+      "record_review": 9,
+      "ToolSearch": 6,
+      "Agent": 5,
+      "get_review_rubric": 2,
+      "Skill": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "date_format",
+        "mismatches": 1978,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "rounding",
+        "mismatches": 289,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": null
+      },
+      {
+        "defect": "trailing_spaces",
+        "mismatches": 86,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "email_truncated",
+        "mismatches": 717,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "postal_leading_zeros",
+        "mismatches": 654,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "wrong_city",
+        "mismatches": 6,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "blocked_not_loaded",
+        "mismatches": 14,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "test_rows",
+        "mismatches": 3,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "duplicate_load",
+        "mismatches": 8,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ],
+    "money_bridge": [
+      {
+        "amount_column": "CREDIT_LIMIT",
+        "target_column": "credit_limit",
+        "currency": null,
+        "source": "50037344.851",
+        "target": "49863216.44",
+        "difference": "-174128.411",
+        "real": {
+          "net": "-174128.554",
+          "gross": "609006.054"
+        },
+        "cosmetic": {
+          "net": "0.143",
+          "gross": "0.789"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      }
+    ]
+  },
+  {
+    "run": "orders5-v0.4.0",
+    "version": "0.4.0",
+    "family": "orders",
+    "rows": 2000,
+    "seed": 5,
+    "model": "claude-opus-5-6",
+    "cost_usd": 2.32,
+    "wall_seconds": 211,
+    "defects_found": 8,
+    "defects_total": 8,
+    "category_accuracy": 1.0,
+    "real_issue_accuracy": 1.0,
+    "findings": 8,
+    "findings_matching_a_defect": 8,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 9,
+      "pairs_expected": 9,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 8
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 76,
+      "profile_column": 8,
+      "submit_finding": 8,
+      "record_review": 8,
+      "sample_mismatches": 7,
+      "list_findings": 7,
+      "ToolSearch": 6,
+      "Agent": 5,
+      "get_review_rubric": 2,
+      "Skill": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "write_report": 1,
+      "Read": 1
+    },
+    "defects": [
+      {
+        "defect": "quantity_format",
+        "mismatches": 1938,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "date_format",
+        "mismatches": 1943,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "yen_divided_by_100",
+        "mismatches": 178,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "mojibake",
+        "mismatches": 546,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "material_lowercase",
+        "mismatches": 635,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": null
+      },
+      {
+        "defect": "quantity_value_swap",
+        "mismatches": 10,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "rejected_not_loaded",
+        "mismatches": 57,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "header_rows",
+        "mismatches": 4,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ],
+    "money_bridge": [
+      {
+        "amount_column": "NETWR",
+        "target_column": "net_value",
+        "currency": "EUR",
+        "source": "5366749.16",
+        "target": "5173994.35",
+        "difference": "-192754.81",
+        "real": {
+          "net": "-192754.81",
+          "gross": "192754.81"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      },
+      {
+        "amount_column": "NETWR",
+        "target_column": "net_value",
+        "currency": "JPY",
+        "source": "84851812.00",
+        "target": "818532.34",
+        "difference": "-84033279.66",
+        "real": {
+          "net": "-84033279.66",
+          "gross": "84033279.66"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      },
+      {
+        "amount_column": "NETWR",
+        "target_column": "net_value",
+        "currency": "USD",
+        "source": "2760651.44",
+        "target": "2686989.46",
+        "difference": "-73661.98",
+        "real": {
+          "net": "-73661.98",
+          "gross": "73661.98"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      }
+    ]
+  },
+  {
+    "run": "items7-v0.4.0",
+    "version": "0.4.0 (customer profile not applied: its prompt failed, fixed in 0.4.1)",
+    "family": "open_items",
+    "rows": 300,
+    "seed": 7,
+    "model": "claude-opus-5-6",
+    "cost_usd": 3.12,
+    "wall_seconds": 306,
+    "defects_found": 8,
+    "defects_total": 8,
+    "category_accuracy": 0.875,
+    "real_issue_accuracy": 0.875,
+    "findings": 8,
+    "findings_matching_a_defect": 8,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 7,
+      "pairs_expected": 7,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 8
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 83,
+      "list_findings": 11,
+      "submit_finding": 10,
+      "ToolSearch": 9,
+      "record_review": 9,
+      "Agent": 7,
+      "sample_mismatches": 7,
+      "get_review_rubric": 3,
+      "apply_profile": 2,
+      "Skill": 1,
+      "Read": 1,
+      "start_recon": 1,
+      "set_mapping": 1,
+      "run_diff": 1,
+      "SendMessage": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "date_format",
+        "mismatches": 240,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "company_code_recode",
+        "mismatches": 240,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": false,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "cleared_items",
+        "mismatches": 30,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": false
+      },
+      {
+        "defect": "yen_divided_by_100",
+        "mismatches": 25,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "loaded_twice",
+        "mismatches": 5,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "credit_memo_sign",
+        "mismatches": 20,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "company_1200_not_loaded",
+        "mismatches": 25,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "test_documents",
+        "mismatches": 5,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ],
+    "money_bridge": [
+      {
+        "amount_column": "WRBTR",
+        "target_column": "amount",
+        "currency": "EUR",
+        "source": "497746.02",
+        "target": "483461.09",
+        "difference": "-14284.93",
+        "real": {
+          "net": "-14284.93",
+          "gross": "205242.43"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      },
+      {
+        "amount_column": "WRBTR",
+        "target_column": "amount",
+        "currency": "JPY",
+        "source": "12120428.00",
+        "target": "121204.28",
+        "difference": "-11999223.72",
+        "real": {
+          "net": "-11999223.72",
+          "gross": "11999223.72"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      },
+      {
+        "amount_column": "WRBTR",
+        "target_column": "amount",
+        "currency": "USD",
+        "source": "527214.59",
+        "target": "492117.82",
+        "difference": "-35096.77",
+        "real": {
+          "net": "-35096.77",
+          "gross": "260024.39"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      }
+    ]
+  },
+  {
+    "run": "items7-v0.4.1",
+    "version": "0.4.1 (customer profile confirmed by evals/agree_to_profile.py)",
+    "family": "open_items",
+    "rows": 300,
+    "seed": 7,
+    "model": "claude-opus-5-6",
+    "cost_usd": 1.6,
+    "wall_seconds": 186,
+    "defects_found": 8,
+    "defects_total": 8,
+    "category_accuracy": 1.0,
+    "real_issue_accuracy": 1.0,
+    "findings": 8,
+    "findings_matching_a_defect": 8,
+    "coverage": 1.0,
+    "mapping": {
+      "key_correct": true,
+      "pairs_found": 7,
+      "pairs_expected": 7,
+      "wrong_pairs": []
+    },
+    "reviews": {
+      "accept": 5
+    },
+    "decisions_recorded_without_user": 0,
+    "verifier_rejections": 0,
+    "tool_calls": {
+      "run_sql": 35,
+      "list_findings": 7,
+      "submit_finding": 5,
+      "record_review": 5,
+      "ToolSearch": 4,
+      "sample_mismatches": 4,
+      "Agent": 3,
+      "Skill": 1,
+      "Read": 1,
+      "start_recon": 1,
+      "apply_profile": 1,
+      "run_diff": 1,
+      "get_review_rubric": 1,
+      "write_report": 1
+    },
+    "defects": [
+      {
+        "defect": "date_format",
+        "mismatches": 240,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "company_code_recode",
+        "mismatches": 240,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "cleared_items",
+        "mismatches": 30,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "yen_divided_by_100",
+        "mismatches": 25,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "loaded_twice",
+        "mismatches": 5,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "credit_memo_sign",
+        "mismatches": 20,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "company_1200_not_loaded",
+        "mismatches": 25,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      },
+      {
+        "defect": "test_documents",
+        "mismatches": 5,
+        "found": true,
+        "recall": 1.0,
+        "precision": 1.0,
+        "category_ok": true,
+        "real_issue_ok": true
+      }
+    ],
+    "money_bridge": [
+      {
+        "amount_column": "WRBTR",
+        "target_column": "amount",
+        "currency": "EUR",
+        "source": "497746.02",
+        "target": "483461.09",
+        "difference": "-14284.93",
+        "real": {
+          "net": "55237.28",
+          "gross": "135720.22"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "-69522.21",
+          "gross": "69522.21"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      },
+      {
+        "amount_column": "WRBTR",
+        "target_column": "amount",
+        "currency": "JPY",
+        "source": "12120428.00",
+        "target": "121204.28",
+        "difference": "-11999223.72",
+        "real": {
+          "net": "-11999223.72",
+          "gross": "11999223.72"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      },
+      {
+        "amount_column": "WRBTR",
+        "target_column": "amount",
+        "currency": "USD",
+        "source": "527214.59",
+        "target": "492117.82",
+        "difference": "-35096.77",
+        "real": {
+          "net": "30589.61",
+          "gross": "194338.01"
+        },
+        "cosmetic": {
+          "net": "0.00",
+          "gross": "0.00"
+        },
+        "agreed": {
+          "net": "-65686.38",
+          "gross": "65686.38"
+        },
+        "unexplained": {
+          "net": "0.00",
+          "gross": "0.00"
+        }
+      }
+    ],
+    "agreement": "confirmed by you",
+    "agreed_mismatches": 510,
+    "defects_found_by_profile": 3
   }
 ]
