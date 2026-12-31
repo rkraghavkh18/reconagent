@@ -30,7 +30,7 @@ import json
 import shutil
 from pathlib import Path
 
-from reconagent.synth import FAMILIES, Truth, write_dataset
+from reconagent.synth import FAMILIES, Truth, truth_json, write_dataset
 
 CASES: list[dict[str, object]] = [
     {"name": "customers-1000", "family": "customers", "rows": 1000, "seed": 7},
@@ -100,7 +100,7 @@ def build(case: dict[str, object]) -> None:
     rows, seed, family = int(str(case["rows"])), int(str(case["seed"])), str(case["family"])
     if case.get("generate"):
         _, _, truth = FAMILIES[family](rows, seed)  # same seed as setup.sh, so same truth
-        (folder / "truth.json").write_text(truth.model_dump_json(indent=2), "utf-8")
+        (folder / "truth.json").write_text(truth_json(truth), "utf-8")
         setup = SETUP_GENERATE.format(family=family, rows=rows, seed=seed)
     else:
         _, _, truth_path = write_dataset(folder / "data", rows, seed, family)

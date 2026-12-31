@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from . import engine
 from .models import (
+    AmountPair,
     ColumnPair,
     ColumnProfile,
     DiffSummary,
@@ -158,13 +159,27 @@ async def set_mapping(
         Field(description="Column pairs to compare. Omit to use every suggested pair."),
     ] = None,
     discard_findings: DiscardFindings = False,
+    amounts: Annotated[
+        list[AmountPair] | None,
+        Field(
+            description="Amount columns to total, each with its currency columns if there are "
+            "any. Every column named here must also be in compare (a currency may be in keys)."
+        ),
+    ] = None,
+    totals_by: Annotated[
+        ColumnPair | None,
+        Field(description="Column to split the control totals by, such as company code"),
+    ] = None,
 ) -> Mapping:
-    """Save the mapping the user confirmed. If the job already has findings, changing the
+    """Save the mapping the user confirmed. Name the amount columns to get a money bridge: how
+    much of the difference between the two totals each cause explains. If the job already has findings, changing the
     mapping discards them with their reviews and decisions, and needs discard_findings=true;
     the user is then asked to confirm when the client supports it."""
     try:
         await _confirm_discard(ctx, job_id, discard_findings)
-        return engine.set_mapping(job_id, keys, compare, discard_findings)
+        return engine.set_mapping(
+            job_id, keys, compare, discard_findings, amounts=amounts, totals_by=totals_by
+        )
     except (ValueError, FileNotFoundError) as exc:
         raise ToolError(str(exc)) from exc
 
@@ -229,14 +244,17 @@ def submit_finding(
     """Submit one explained cause. The server re-runs evidence_sql and saves the finding only
     if the query is valid, returns existing mismatch_ids without duplicates, and the count
     equals claimed_count. Returns the verdict, any overlap with other findings, and the
-    updated coverage (how many mismatches are still unexplained)."""
+    updated coverage (how many mismatches are still unexplained). When the mapping names
+    amounts, also the net and gross effect of this finding on each one."""
     return engine.submit(job_id, finding, replace_finding_id)
 
 
 @server.tool(annotations=READ_ONLY)
 @explain_errors
 def list_findings(job_id: JobId) -> FindingsView:
-    """All saved findings with their review and decision status, plus coverage."""
+    """All saved findings with their review and decision status, plus coverage and, when the
+    mapping names amounts, the money bridge: the difference between the totals split into real,
+    cosmetic and unexplained, and the net and gross effect of each finding."""
     return engine.findings(job_id)
 
 

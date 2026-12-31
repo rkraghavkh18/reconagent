@@ -7,6 +7,7 @@ Claude, so these classes are also the contract the agent has to follow.
 from __future__ import annotations
 
 import unicodedata
+from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -78,9 +79,19 @@ class MappingSuggestion(BaseModel):
     key_candidates: list[KeyCandidate]
 
 
+class AmountPair(ColumnPair):
+    """An amount column on each side, and the columns that hold its currency."""
+
+    currency: ColumnPair | None = Field(
+        default=None, description="Currency column on each side. Omit if there is none."
+    )
+
+
 class Mapping(BaseModel):
     keys: list[ColumnPair] = Field(min_length=1)
     compare: list[ColumnPair]
+    amounts: list[AmountPair] = Field(default_factory=list)
+    totals_by: ColumnPair | None = None
 
 
 class JobSummary(BaseModel):
@@ -264,6 +275,71 @@ class Coverage(BaseModel):
     unexplained_by_column: dict[str, int]
 
 
+class AmountEffect(BaseModel):
+    """What a set of mismatches does to one amount column in one currency."""
+
+    amount_column: str
+    currency: str | None = Field(
+        description="None when no currency column was given, '' when the currency is blank"
+    )
+    net: Decimal = Field(description="Sum of the effects (target minus source)")
+    gross: Decimal = Field(description="Sum of the absolute effects; net can hide errors")
+
+
+class FindingAmounts(BaseModel):
+    finding_id: str
+    effects: list[AmountEffect]
+
+
+class BridgePart(BaseModel):
+    net: Decimal
+    gross: Decimal
+
+
+class BridgeLine(BaseModel):
+    """One amount column in one currency. The nets of the parts add up to the difference."""
+
+    amount_column: str
+    target_column: str
+    currency: str | None
+    source: Decimal
+    target: Decimal
+    difference: Decimal = Field(description="Target minus source")
+    real: BridgePart
+    cosmetic: BridgePart
+    unexplained: BridgePart
+
+
+class UnparsedAmounts(BaseModel):
+    """Amounts that count as 0 in every total because they are blank or not plain numbers."""
+
+    amount_column: str
+    source_blank: int
+    source_unreadable: int
+    target_blank: int
+    target_unreadable: int
+
+
+class ControlTotal(BaseModel):
+    amount_column: str
+    currency: str | None
+    group: str = Field(description="Value of the totals_by column")
+    source: Decimal
+    target: Decimal
+    difference: Decimal
+
+
+class Bridge(BaseModel):
+    lines: list[BridgeLine]
+    findings: list[FindingAmounts]
+    unparsed: list[UnparsedAmounts]
+    totals_by: ColumnPair | None = None
+    control_totals: list[ControlTotal] = Field(
+        default_factory=list, description="Totals per group. Not attributed to causes."
+    )
+    control_totals_left_out: int = 0
+
+
 class Verification(BaseModel):
     verified: bool
     finding_id: str | None = Field(description="Set when the finding was verified and saved")
@@ -272,11 +348,17 @@ class Verification(BaseModel):
     notes: list[str]
     overlaps: dict[str, int] = Field(description="Shared mismatch_ids with other findings")
     coverage: Coverage
+    amounts: list[AmountEffect] = Field(
+        default_factory=list, description="Net and gross effect of this finding on each amount"
+    )
 
 
 class FindingsView(BaseModel):
     findings: list[Finding]
     coverage: Coverage
+    bridge: Bridge | None = Field(
+        default=None, description="Money bridge, when the mapping names amount columns"
+    )
 
 
 class QueryResult(BaseModel):

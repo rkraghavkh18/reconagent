@@ -17,6 +17,8 @@ from .jobs import Job, now_iso
 from .loader import load_table
 from .mapping import suggest_mapping
 from .models import (
+    AmountPair,
+    Bridge,
     ColumnPair,
     ColumnProfile,
     DiffSummary,
@@ -32,11 +34,12 @@ from .models import (
     Review,
     Verification,
 )
+from .money import bridge, check_amounts
 from .profile import profile_column
 from .report import write_report
 from .review import record_decision, record_review
 from .sql import ql, run_readonly, sandbox
-from .verify import coverage, verify_and_save
+from .verify import active, coverage, verify_and_save
 
 GLOB_CHARS = set("*?[]{}")
 DEFAULT_MAX_FILE_MB = 2048
@@ -181,6 +184,8 @@ def set_mapping(
     compare: list[ColumnPair] | None = None,
     discard_findings: bool = False,
     root: Path | None = None,
+    amounts: list[AmountPair] | None = None,
+    totals_by: ColumnPair | None = None,
 ) -> Mapping:
     job = Job(job_id, root)
     with job.lock:
@@ -193,8 +198,9 @@ def set_mapping(
                 for p in meta.suggestion.pairs
                 if (p.source, p.target) not in key_set
             ]
-        mapping = Mapping(keys=keys, compare=compare)
+        mapping = Mapping(keys=keys, compare=compare, amounts=amounts or [], totals_by=totals_by)
         check_columns(mapping, meta.source.columns, meta.target.columns)
+        check_amounts(mapping)
         meta.mapping = mapping
         meta.diff = None
         meta.findings = []  # findings belong to one mapping; a new mapping starts fresh
@@ -320,7 +326,13 @@ def findings(job_id: str, root: Path | None = None) -> FindingsView:
             raise ValueError("Run run_diff first.")
         with sandbox(job.db_path, deterministic=True) as con:
             cov = coverage(con, meta.findings)
-        return FindingsView(findings=meta.findings, coverage=cov)
+            money = bridge(con, meta.mapping, active(meta.findings))
+        return FindingsView(findings=meta.findings, coverage=cov, bridge=money)
+
+
+def money_bridge(job_id: str, root: Path | None = None) -> Bridge | None:
+    """The money bridge on its own, or None when the mapping has no amounts."""
+    return findings(job_id, root).bridge
 
 
 def review(job_id: str, finding_id: str, result: Review, root: Path | None = None) -> Finding:

@@ -26,6 +26,7 @@ from .models import (
     GroupHint,
     Mapping,
 )
+from .money import build_effects
 from .sql import clip, date_formats_sql, one, qi, ql
 
 EXAMPLE_CHARS = 200
@@ -214,6 +215,8 @@ def run_diff(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> DiffSummary:
             f"Two differences share the id {clash[0]!r}. Key values or column names that "
             "contain ':' can cause this. Rename the column or choose another key."
         )
+
+    build_effects(con, mapping)
 
     by_kind = dict.fromkeys(KINDS, 0)
     for kind, n in con.execute("SELECT kind, count(*) FROM mismatches GROUP BY kind").fetchall():

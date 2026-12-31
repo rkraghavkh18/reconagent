@@ -23,7 +23,8 @@ from pathlib import Path
 import duckdb
 
 from .jobs import Job
-from .models import Coverage, Finding, FindingInput, JobMeta, Verification
+from .models import AmountEffect, Coverage, Finding, FindingInput, JobMeta, Verification
+from .money import finding_effects
 from .sql import SQLRejected, canonical, check_select, execute, sandbox, wrap
 
 EVIDENCE_DDL = "CREATE TABLE IF NOT EXISTS evidence (finding_id VARCHAR NOT NULL, mismatch_id VARCHAR NOT NULL)"
@@ -281,6 +282,9 @@ def verify_and_save(
 
     with sandbox(job.db_path, deterministic=True) as con:
         cov = coverage(con, meta.findings)
+        amounts: list[AmountEffect] = (
+            finding_effects(con, meta.mapping, [saved_id])[saved_id] if saved_id else []
+        )
     return Verification(
         verified=verified,
         finding_id=saved_id,
@@ -289,4 +293,5 @@ def verify_and_save(
         notes=notes,
         overlaps=overlaps,
         coverage=cov,
+        amounts=amounts,
     )

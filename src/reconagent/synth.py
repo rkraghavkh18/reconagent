@@ -105,6 +105,11 @@ class Truth(BaseModel):
     defects: list[PlantedDefect]
 
 
+def truth_json(truth: Truth) -> str:
+    """Without default values, so a new optional field never changes the existing files."""
+    return truth.model_dump_json(indent=2, exclude_defaults=True)
+
+
 def generate(
     rows: int = 2000, seed: int = 7
 ) -> tuple[list[dict[str, str]], list[dict[str, str]], Truth]:
@@ -525,5 +530,5 @@ def write_dataset(
             writer = csv.DictWriter(fh, fieldnames=list(data[0]))
             writer.writeheader()
             writer.writerows(data)
-    paths[2].write_text(truth.model_dump_json(indent=2), "utf-8")
+    paths[2].write_text(truth_json(truth), "utf-8")
     return paths

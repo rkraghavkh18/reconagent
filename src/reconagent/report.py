@@ -13,7 +13,16 @@ import re
 import duckdb
 
 from .jobs import Job
-from .models import Coverage, Finding, JobMeta, ReportPaths
+from .models import Bridge, Coverage, Finding, JobMeta, ReportPaths
+from .money import (
+    Table,
+    bridge,
+    bridge_table,
+    control_table,
+    effect_text,
+    left_out_text,
+    unparsed_text,
+)
 from .sql import SQLRejected, canonical, check_select, one, sandbox
 from .verify import active, coverage, fingerprint, frozen_fingerprint, valid_body
 
@@ -111,7 +120,71 @@ def _not_compared(meta: JobMeta) -> tuple[list[str], list[str]]:
     return src, tgt
 
 
-def _markdown(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dict[str, str]) -> str:
+BRIDGE_NOTE = (
+    "Difference is target minus source. The parts add up to it exactly; each mismatch counts "
+    "once. Gross is the sum of absolute effects, shown where errors partly cancel out."
+)
+CONTROL_NOTE = "Totals per group. This table is not attributed to causes."
+
+
+def md_table(table: Table) -> list[str]:
+    header, rows = table
+    return [
+        "| " + " | ".join(md(h) for h in header) + " |",
+        "|" + "---|" * len(header),
+        *["| " + " | ".join(md(c) for c in row) + " |" for row in rows],
+        "",
+    ]
+
+
+def html_table(table: Table) -> str:
+    header, rows = table
+
+    def cells(tag: str, values: list[str]) -> str:
+        return "".join(f"<{tag}>{html.escape(one_line(v))}</{tag}>" for v in values)
+
+    body = "".join(f"<tr>{cells('td', row)}</tr>" for row in rows)
+    return f"<div class='scroll'><table><tr>{cells('th', header)}</tr>{body}</table></div>"
+
+
+def _bridge_md(b: Bridge) -> list[str]:
+    lines = ["## Money bridge", "", *md_table(bridge_table(b)), md(BRIDGE_NOTE), ""]
+    lines += [f"- {md(unparsed_text(u))}" for u in b.unparsed] + [""]
+    if b.totals_by:
+        lines += ["### Control totals", "", *md_table(control_table(b)), md(CONTROL_NOTE), ""]
+        if left_out_text(b):
+            lines += [md(left_out_text(b)), ""]
+    return lines
+
+
+def _bridge_html(b: Bridge) -> str:
+    unparsed = "".join(f"<li>{html.escape(one_line(unparsed_text(u)))}</li>" for u in b.unparsed)
+    out = (
+        f"<h2>Money bridge</h2>{html_table(bridge_table(b))}"
+        f"<p class='muted'>{html.escape(BRIDGE_NOTE)}</p><ul class='muted'>{unparsed}</ul>"
+    )
+    if b.totals_by:
+        out += (
+            f"<h3>Control totals</h3>{html_table(control_table(b))}"
+            f"<p class='muted'>{html.escape(CONTROL_NOTE)} {html.escape(left_out_text(b))}</p>"
+        )
+    return out
+
+
+def _effects(b: Bridge | None, finding_id: str) -> list[str]:
+    """The finding's net and gross effect on each amount, as plain text."""
+    if b is None:
+        return []
+    return [effect_text(e) for f in b.findings if f.finding_id == finding_id for e in f.effects]
+
+
+def _markdown(
+    meta: JobMeta,
+    cov: Coverage,
+    findings: list[Finding],
+    broken: dict[str, str],
+    money: Bridge | None = None,
+) -> str:
     assert meta.diff is not None and meta.mapping is not None
     d = meta.diff
     src_left, tgt_left = _not_compared(meta)
@@ -146,6 +219,7 @@ def _markdown(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dic
         "|---|---|",
         *[f"| {md(k)} | {n:,} |" for k, n in d.by_kind.items() if n],
         "",
+        *(_bridge_md(money) if money else []),
         "## Findings",
         "",
     ]
@@ -158,6 +232,7 @@ def _markdown(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dic
             f"- **{'Real issue' if f.real_issue else 'Cosmetic'}** · {md(f.category)} · "
             f"{f.verified_count:,} mismatches (verified)",
             f"- {md(_status(f))}",
+            *[f"- Effect on {md(t)}" for t in _effects(money, f.finding_id)],
             "",
             md(f.explanation),
             "",
@@ -211,11 +286,18 @@ h1 { font-size: 30px; margin: 0 0 8px; }
 pre { background: var(--soft); padding: 12px; border-radius: 10px; overflow-x: auto; font-size: 13px;
       white-space: pre-wrap; }
 table { border-collapse: collapse; width: 100%; }
+.scroll { overflow-x: auto; }
 td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 """
 
 
-def _html(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dict[str, str]) -> str:
+def _html(
+    meta: JobMeta,
+    cov: Coverage,
+    findings: list[Finding],
+    broken: dict[str, str],
+    money: Bridge | None = None,
+) -> str:
     assert meta.diff is not None and meta.mapping is not None
     d = meta.diff
 
@@ -242,6 +324,7 @@ def _html(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dict[st
             else ""
         )
         notes = "".join(f"<li>{e(n)}</li>" for n in f.verifier_notes)
+        effects = "".join(f"<br>Effect on {e(t)}" for t in _effects(money, f.finding_id))
         cards.append(
             f"""
             <div class="card">
@@ -250,7 +333,7 @@ def _html(meta: JobMeta, cov: Coverage, findings: list[Finding], broken: dict[st
               <span class="tag">{e(f.category)}</span>
               <span class="tag">{f.verified_count:,} mismatches, verified</span>
               <h3>{e(f.finding_id)}. {e(f.title)}</h3>
-              <p class="muted">{e(_status(f))}</p>
+              <p class="muted">{e(_status(f))}{effects}</p>
               <p>{e(f.explanation)}</p>
               <p><b>Business impact.</b> {e(f.business_impact)}</p>
               <p><b>Fix.</b> {e(f.suggested_fix)}</p>
@@ -298,6 +381,7 @@ Target {e(meta.target.path)} ({d.target_rows:,} rows)</p>
 <table><tr><th>Source column</th><th>Target column</th></tr>{pairs}</table>
 {not_compared}
 <h2>Mismatches by kind</h2><table>{kinds}</table>
+{_bridge_html(money) if money else ""}
 <h2>Findings</h2>{"".join(cards) or "<p>No findings yet.</p>"}
 {broken_html}
 <h2>Not explained yet</h2>
@@ -356,6 +440,7 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
         cov = coverage(con, trusted)
         findings = [f for f in live if f.finding_id not in broken]
         checks = _checks(con, findings)
+        money = bridge(con, meta.mapping, findings)
         # Numbers printed in the report come from the job database, not from job.json.
         by_kind = dict.fromkeys(meta.diff.by_kind, 0)
         for kind, n in con.execute("SELECT kind, count(*) FROM mismatches GROUP BY 1").fetchall():
@@ -390,8 +475,8 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
         "markdown": job.dir / "report.md",
         "checks_sql": job.dir / "checks.sql",
     }
-    paths["html"].write_text(_html(meta, cov, findings, broken), "utf-8")
-    paths["markdown"].write_text(_markdown(meta, cov, findings, broken), "utf-8")
+    paths["html"].write_text(_html(meta, cov, findings, broken, money), "utf-8")
+    paths["markdown"].write_text(_markdown(meta, cov, findings, broken, money), "utf-8")
     paths["checks_sql"].write_text(checks, "utf-8")
     return ReportPaths(
         headline=headline(
