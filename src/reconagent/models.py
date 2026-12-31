@@ -578,6 +578,7 @@ class AgreedInLatest(BaseModel):
     type: str
     matched: int
     status: Literal["agreed"] = "agreed"
+    unconfirmed: str = Field("", description="Who agreed, unless the user confirmed it directly")
     warning: str = ""
 
 

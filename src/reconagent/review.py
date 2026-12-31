@@ -81,11 +81,11 @@ def record_decision(
             f"{finding_id} changed while the user was being asked, so the decision was not "
             "saved. Ask again."
         )
-    if (
-        finding.decision_source == CONFIRMED
-        and source != CONFIRMED
-        and decision != finding.decision
-    ):
+    if finding.decision_source == CONFIRMED and source != CONFIRMED:
+        if decision == finding.decision:
+            # Nothing to change. Saving it would replace the user's own confirmation with a
+            # relayed one, which the next relayed decision could then overturn.
+            return finding
         raise ValueError(
             f"The user confirmed '{finding.decision}' for {finding_id} directly. A relayed "
             "decision cannot change that; the user has to confirm the change."

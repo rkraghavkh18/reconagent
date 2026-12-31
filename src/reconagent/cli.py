@@ -13,7 +13,7 @@ from .jobs import Job
 from .models import APPLIED_FROM_CLI, AmountPair, Bridge, ColumnPair, MappingSuggestion
 from .money import Table, bridge_table, control_notes, control_table, unparsed_text
 from .score import score
-from .sql import one_line
+from .sql import one_line, reveal
 from .synth import OPEN_ITEM_ROWS, Truth, write_dataset, write_open_items
 
 
@@ -38,18 +38,25 @@ def _pair(text: str) -> ColumnPair:
 def _amount(text: str, source: list[str], target: list[str]) -> AmountPair:
     """SRC=TGT[:CURSRC=CURTGT]. Column names may contain a colon themselves, so every reading
     is tried against the real columns."""
-    splits = [(text, "")] + [(text[:i], text[i + 1 :]) for i, ch in enumerate(text) if ch == ":"]
+    splits: list[tuple[str, str | None]] = [(text, None)]
+    splits += [(text[:i], text[i + 1 :]) for i, ch in enumerate(text) if ch == ":"]
     fits = []
     for pair, currency in splits:
-        parts = [p.partition("=") for p in ([pair, currency] if currency else [pair])]
+        parts = [p.partition("=") for p in ([pair] if currency is None else [pair, currency])]
         if all(s in source and t in target for s, _, t in parts):
             fits.append((pair, currency))
     if len(fits) > 1:
         raise SystemExit(f"{text!r} can be read in more than one way. Use --profile instead.")
-    pair, currency = fits[0] if fits else (text.partition(":")[0], text.partition(":")[2])
+    if fits:
+        pair, currency = fits[0]
+    else:
+        pair, colon, rest = text.partition(":")
+        currency = rest if colon else None
     p = _pair(pair)
     return AmountPair(
-        source=p.source, target=p.target, currency=_pair(currency) if currency else None
+        source=p.source,
+        target=p.target,
+        currency=None if currency is None else _pair(currency),
     )
 
 
@@ -113,7 +120,7 @@ def _run(args: argparse.Namespace) -> None:
     # Before anything is printed: if the bridge does not add up, no partial result is shown.
     view = engine.findings(summary.job_id)
     print(f"Job: {summary.job_id}")
-    print(f"Key: {', '.join(f'{k.source}={k.target}' for k in keys)}")
+    print(f"Key: {', '.join(f'{reveal(k.source)}={reveal(k.target)}' for k in keys)}")
     print(f"Unmatched source columns: {summary.suggestion.unmatched_source}")
     print(f"Unmatched target columns: {summary.suggestion.unmatched_target}")
     print(f"Mismatches: {diff.total_mismatches:,}")
@@ -121,7 +128,8 @@ def _run(args: argparse.Namespace) -> None:
         if n:
             print(f"  {kind}: {n:,}")
     for col in diff.columns:
-        print(f"  {col.source_column} -> {col.target_column}: {col.mismatches:,} {col.hints}")
+        names = f"{reveal(col.source_column)} -> {reveal(col.target_column)}"
+        print(f"  {names}: {col.mismatches:,} {col.hints}")
     if loaded:
         cov = view.coverage
         print(
@@ -209,7 +217,11 @@ def main() -> None:
     sc.set_defaults(func=_score)
 
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except (ValueError, OSError) as exc:
+        # The text can hold names from a file. "from None": a traceback would print them raw.
+        raise SystemExit(one_line(exc)) from None
 
 
 if __name__ == "__main__":

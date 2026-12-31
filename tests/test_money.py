@@ -412,7 +412,9 @@ def test_the_bridge_names_its_currency_columns(tmp_path: Path) -> None:
         tmp_path, text, text, ["co=co", "cur=cur", "amt=amt"], [_amount("amt=amt", "co=co")]
     )
     html = Path(engine.report(job_id, root=tmp_path / "ws").html).read_text("utf-8")
-    assert "amt: currency from co -&gt; co; source 0 blank" in html
+    assert (
+        "&quot;amt&quot;: currency from &quot;co&quot; -&gt; &quot;co&quot;; source 0 blank" in html
+    )
 
 
 def test_groups_that_differ_by_a_hidden_character_look_different(tmp_path: Path) -> None:
@@ -450,7 +452,7 @@ def test_amount_option_accepts_colons_in_column_names(tmp_path: Path) -> None:
     (tmp_path / "s.csv").write_text(text, "utf-8")
     amount = "Betrag: netto=Betrag: netto:cur=cur"
     out = _cli(tmp_path, "run", "s.csv", "s.csv", "--key", "id=id", "--amount", amount)
-    assert "Betrag: netto: currency from cur -> cur" in out
+    assert '"Betrag: netto": currency from "cur" -> "cur"' in out
 
 
 # --- nothing changes without amounts ---------------------------------------------------------

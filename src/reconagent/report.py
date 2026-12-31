@@ -16,12 +16,11 @@ from .customer_profile import (
     agreement_text,
     is_confirmed,
     job_bridge,
-    quoted,
     rejected_rules,
     results_text,
     rule_result,
 )
-from .jobs import Job
+from .jobs import Job, write_text
 from .models import Bridge, Coverage, Finding, JobMeta, ReportPaths, RuleResult
 from .money import (
     Table,
@@ -32,10 +31,17 @@ from .money import (
     finding_class,
     unparsed_text,
 )
-from .sql import SQLRejected, canonical, check_select, one, one_line, sandbox
-from .verify import active, coverage, fingerprint, frozen_fingerprint, valid_body
+from .sql import SQLRejected, canonical, check_select, one, one_line, quoted, reveal, sandbox
+from .verify import (
+    active,
+    coverage,
+    fingerprint,
+    frozen_fingerprint,
+    has_evidence_table,
+    valid_body,
+)
 
-_MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~])")
+_MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~&])")
 
 
 def md(text: object) -> str:
@@ -99,6 +105,9 @@ def integrity(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> dict[s
     """Re-run every finding's evidence. Returns finding id -> problem for those that no
     longer verify (for example because job.json was edited by hand)."""
     broken: dict[str, str] = {}
+    if findings and not has_evidence_table(con):  # a job from before v0.3
+        why = "an older version saved it without freezing its ids; submit it again"
+        return {f.finding_id: why for f in findings}
     for f in findings:
         body = valid_body(con, f)
         if body is None:
@@ -131,8 +140,8 @@ def integrity(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> dict[s
 def _not_compared(meta: JobMeta) -> tuple[list[str], list[str]]:
     assert meta.mapping is not None
     used = meta.mapping.keys + meta.mapping.compare
-    src = [c for c in meta.source.columns if c not in {p.source for p in used}]
-    tgt = [c for c in meta.target.columns if c not in {p.target for p in used}]
+    src = [reveal(c) for c in meta.source.columns if c not in {p.source for p in used}]
+    tgt = [reveal(c) for c in meta.target.columns if c not in {p.target for p in used}]
     return src, tgt
 
 
@@ -236,7 +245,7 @@ def _markdown(
         "",
         "| Source column | Target column |",
         "|---|---|",
-        *[f"| {md(p.source)} | {md(p.target)} |" for p in meta.mapping.compare],
+        *[f"| {md(reveal(p.source))} | {md(reveal(p.target))} |" for p in meta.mapping.compare],
         "",
     ]
     if src_left or tgt_left:
@@ -397,7 +406,7 @@ def _html(
     pairs = "".join(
         f"<tr><td>{e(p.source)}</td><td>{e(p.target)}</td></tr>" for p in meta.mapping.compare
     )
-    keys = e(", ".join(f"{k.source} = {k.target}" for k in meta.mapping.keys))
+    keys = e(", ".join(f"{reveal(k.source)} = {reveal(k.target)}" for k in meta.mapping.keys))
     broken_html = (
         "<h2>Left out of the counts</h2><ul>"
         + "".join(f"<li>{e(fid)}: {e(why)}</li>" for fid, why in broken.items())
@@ -546,9 +555,9 @@ def write_report(job: Job, meta: JobMeta) -> ReportPaths:
         "markdown": job.dir / "report.md",
         "checks_sql": job.dir / "checks.sql",
     }
-    paths["html"].write_text(_html(meta, cov, findings, broken, money), "utf-8")
-    paths["markdown"].write_text(_markdown(meta, cov, findings, broken, money), "utf-8")
-    paths["checks_sql"].write_text(checks, "utf-8")
+    write_text(paths["html"], _html(meta, cov, findings, broken, money))
+    write_text(paths["markdown"], _markdown(meta, cov, findings, broken, money))
+    write_text(paths["checks_sql"], checks)
     return ReportPaths(
         headline=headline(
             cov,

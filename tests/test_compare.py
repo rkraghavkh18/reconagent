@@ -227,7 +227,7 @@ def test_left_out_columns_and_other_warnings(tmp_path: Path) -> None:
     first = _small(tmp_path, "l1", src, tgt, ("source_column = 'st'", 1), (IS_BAD, 1))
     second = _small(tmp_path, "l2", src, tgt, (IS_BAD, 1), compare="a")
     c = engine.compare_loads([first, second], root=tmp_path / "ws")
-    assert c.left_out_columns == ["st"] and "st." in c.warnings[0]
+    assert c.left_out_columns == ["st"] and '"st".' in c.warnings[0]
     assert [x.status for x in c.causes] == ["still open"]  # the cause on st is not compared
     assert [x.total for x in c.loads] == [1, 1]
     meta = Job(first, tmp_path / "ws").load()
@@ -261,7 +261,7 @@ def test_comparing_another_target_column_is_said(tmp_path: Path) -> None:
     engine.diff(second, root=root)
     c = engine.compare_loads([first, second], root=root)
     assert any(
-        "Source column a was compared with different target columns: a in load 1, old in load 2"
+        'Source column "a" was compared with different target columns: "a" in load 1, "old" in load 2'
         in w
         for w in c.warnings
     )

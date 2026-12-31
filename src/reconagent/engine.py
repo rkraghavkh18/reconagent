@@ -24,6 +24,7 @@ from .customer_profile import (
     job_bridge,
     parse,
     read_limited,
+    rejected_rules,
     rule_finding,
     rule_result,
     to_mapping,
@@ -33,6 +34,7 @@ from .jobs import Job, now_iso
 from .loader import load_table
 from .mapping import suggest_mapping
 from .models import (
+    CONFIRMED,
     AmountPair,
     AppliedProfile,
     Bridge,
@@ -141,6 +143,7 @@ def _write_connection(job: Job) -> duckdb.DuckDBPyConnection:
     con.execute("SET memory_limit = '4GB'")
     con.execute("SET threads = 4")
     con.execute("SET autoinstall_known_extensions = false")
+    con.execute("SET TimeZone = 'UTC'")  # a loaded time must not depend on this computer
     return con
 
 
@@ -194,15 +197,35 @@ def findings_at_risk(job_id: str, root: Path | None = None) -> int:
         return len(_at_risk(job.load()))
 
 
-def _guard_findings(job: Job, meta: JobMeta, discard_findings: bool, action: str) -> None:
+def rejections_at_risk(job_id: str, root: Path | None = None) -> list[str]:
+    """Agreed rules the user rejected in an earlier diff. A new mapping or profile forgets it."""
+    job = Job(job_id, root)
+    with job.lock:
+        return _earlier_rejections(job.load())
+
+
+def _earlier_rejections(meta: JobMeta) -> list[str]:
+    return meta.profile.rejected_rules if meta.profile else []
+
+
+def _guard_findings(
+    job: Job, meta: JobMeta, discard_findings: bool, action: str, forgets: bool = False
+) -> None:
+    """forgets: the action also drops the list of rules the user rejected before."""
     at_risk = _at_risk(meta)
-    if not at_risk:
+    rules = _earlier_rejections(meta) if forgets else []
+    if not at_risk and not rules:
         return
     if not discard_findings:
         decided = sum(f.decision != "pending" for f in at_risk)
+        lost = [f"discard {len(at_risk)} findings ({decided} with the user's decision)"]
+        if not at_risk:
+            lost = []
+        if rules:
+            lost.append(f"forget that the user rejected agreed rules ({', '.join(rules)})")
         raise ValueError(
-            f"{action} would discard {len(at_risk)} findings ({decided} with the user's "
-            "decision). Ask the user first, then call again with discard_findings=true."
+            f"{action} would {' and '.join(lost)}. Ask the user first, then call again with "
+            "discard_findings=true."
         )
     # Keep a copy, so discarded findings and decisions can always be recovered.
     stamp = now_iso().replace(":", "").replace("-", "")
@@ -223,7 +246,7 @@ def set_mapping(
     job = Job(job_id, root)
     with job.lock:
         meta = job.load()
-        _guard_findings(job, meta, discard_findings, "Changing the mapping")
+        _guard_findings(job, meta, discard_findings, "Changing the mapping", forgets=True)
         key_set = {(k.source, k.target) for k in keys}
         if compare is None:
             compare = [
@@ -243,7 +266,10 @@ def set_mapping(
 
 
 def load_profile(path: str) -> LoadedProfile:
-    return parse(read_limited(resolve_path(path)))
+    resolved = resolve_path(path)
+    if resolved.suffix.lower() not in (".yaml", ".yml"):
+        raise ValueError("A customer profile must be a .yaml or .yml file.")
+    return parse(read_limited(resolved))
 
 
 def _profile_mapping(meta: JobMeta, loaded: LoadedProfile) -> Mapping:
@@ -264,7 +290,11 @@ def profile_text(
         _profile_mapping(meta, loaded)
         if not discard_findings:
             _guard_findings(job, meta, False, "Applying a profile")
-        return describe(loaded, meta.source.columns, meta.target.columns)
+        text = describe(loaded, meta.source.columns, meta.target.columns)
+        again = sorted(rejected_rules(meta) & {r.id for r in loaded.profile.agreed})
+        if again:
+            text += f"\nYou rejected these rules before, and this applies them again: {', '.join(again)}."
+        return text
 
 
 def apply_profile(
@@ -279,7 +309,10 @@ def apply_profile(
     with job.lock:
         meta = job.load()
         mapping = _profile_mapping(meta, loaded)
-        _guard_findings(job, meta, discard_findings, "Applying a profile")
+        # Only the user's own answer brings back a rule the user rejected.
+        _guard_findings(
+            job, meta, discard_findings, "Applying a profile", forgets=label != CONFIRMED
+        )
         meta.mapping = mapping
         meta.profile = AppliedProfile(profile=loaded.profile, sha256=loaded.sha256, label=label)
         meta.diff = None
@@ -462,7 +495,12 @@ def findings(job_id: str, root: Path | None = None) -> FindingsView:
             coverage=cov,
             bridge=money,
             agreement=agreement_text(meta.profile) if meta.profile else "",
-            agreed_rules=meta.diff.agreed_rules,
+            agreed_rules=[
+                r.model_copy(update={"rejected": True, "not_followed": 0, "warning": ""})
+                if r.rule_id in rejected_rules(meta)
+                else r
+                for r in meta.diff.agreed_rules
+            ],
         )
 
 

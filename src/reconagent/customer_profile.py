@@ -46,7 +46,17 @@ from .models import (
     ValueMapRule,
 )
 from .money import amount_sql, bridge
-from .sql import DATE_FORMATS, execute, has_hidden_characters, one, one_line, qi, ql, reveal
+from .sql import (
+    DATE_FORMATS,
+    execute,
+    has_hidden_characters,
+    one,
+    one_line,
+    qi,
+    ql,
+    quoted,
+    reveal,
+)
 
 MAX_BYTES = 64 * 1024
 MAX_DEPTH = 20
@@ -75,12 +85,6 @@ class LoadedProfile:
         self.sha256 = sha256
 
 
-def quoted(text: object) -> str:
-    """Text from a file, in quotes it cannot close, with nothing hidden or tidied away."""
-    escaped = str(text).replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{reveal(escaped)}"'
-
-
 # --- loading ---------------------------------------------------------------------------
 
 
@@ -101,7 +105,7 @@ def _only_strings(value: Any, where: str) -> None:
         for i, v in enumerate(value, start=1):
             _only_strings(v, f"{where}[{i}]")
         return
-    kind = "empty" if value is None else f"read as {type(value).__name__} {quoted(value)[:80]}"
+    kind = "empty" if value is None else f"read as {type(value).__name__}"
     raise ValueError(
         f"{where} is {kind}, not text. Put quotes around the value, or YAML changes values such "
         "as 0100 and NO."
@@ -155,7 +159,11 @@ def parse(raw: bytes) -> LoadedProfile:
     except UnicodeDecodeError as exc:
         raise ValueError("The profile is not UTF-8 text.") from exc
     except yaml.YAMLError as exc:
-        raise ValueError(f"The profile is not valid YAML: {one_line(exc)[:300]}") from exc
+        # Not str(exc): it quotes the line, and the file may be something else, with a password.
+        mark = getattr(exc, "problem_mark", None)
+        where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+        problem = one_line(getattr(exc, "problem", None) or "unreadable character")[:120]
+        raise ValueError(f"The profile is not valid YAML{where}: {problem}.") from exc
     except RecursionError as exc:
         raise ValueError("The profile is nested too deeply.") from exc
     except ValidationError as exc:
@@ -432,7 +440,7 @@ def rule_result(
     finding_id: str | None,
     rejected: bool = False,
 ) -> RuleResult:
-    broken, what = not_followed(con, rule, mapping)
+    broken, what = (0, "") if rejected else not_followed(con, rule, mapping)
     return RuleResult(
         rule_id=rule.id,
         type=rule.type,
@@ -550,7 +558,18 @@ def export(meta: JobMeta) -> str:
         data["totals_by"] = pair(meta.mapping.totals_by)
     data["agreed"] = [r.model_dump() for r in rules if r.id not in rejected]
     text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100)
-    parse(text.encode("utf-8"))  # what is written must load again
+    readable = not any(reveal(ch) != ch for ch in text if ch not in " \n")
+    if not readable:
+        # YAML would keep hidden characters as they are, and read U+0085 back as a space.
+        text = yaml.safe_dump(data, sort_keys=False, width=100)
+    if len(text.encode("utf-8")) > MAX_BYTES:  # a long value map: one line instead of many
+        text = yaml.safe_dump(
+            data, sort_keys=False, allow_unicode=readable, width=10**9, default_flow_style=True
+        )
+    if len(text.encode("utf-8")) > MAX_BYTES:
+        raise ValueError(f"The exported profile would be larger than {MAX_BYTES // 1024} KB.")
+    if parse(text.encode("utf-8")).profile != CustomerProfile.model_validate(data):
+        raise ValueError("The exported profile would not load back unchanged, so it was not saved.")
     return text
 
 

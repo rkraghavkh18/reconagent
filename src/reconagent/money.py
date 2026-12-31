@@ -28,7 +28,7 @@ from .models import (
     Mapping,
     UnparsedAmounts,
 )
-from .sql import one, qi, ql, reveal
+from .sql import clip, one, qi, ql, quoted, reveal
 
 DECIMAL_TYPE = "DECIMAL(38,6)"
 # At most 18 digits before the dot, so that summing millions of rows cannot overflow. Longer
@@ -36,6 +36,7 @@ DECIMAL_TYPE = "DECIMAL(38,6)"
 _PLAIN = "[0-9]{1,18}([.][0-9]{1,6})?"
 MAX_CURRENCIES = 200
 MAX_CONTROL_ROWS = 200
+MAX_LABEL_CHARS = 200  # currency and group values come from the files, uncapped
 
 # Which class a mismatch counts towards when several findings cover it: the lowest rank wins.
 CLASS_RANK = {"real": 1, "cosmetic": 2, "agreed": 3}
@@ -60,6 +61,11 @@ def amount_sql(expr: str) -> str:
 def _currency_sql(column: str | None) -> str:
     """NULL when there is no currency column; '' for a blank currency, which is its own group."""
     return "NULL::VARCHAR" if column is None else f"upper(trim(coalesce({qi(column)}, '')))"
+
+
+def _label(currency: str | None) -> str | None:
+    """A currency as it is shown. Totals are always grouped by the full value."""
+    return None if currency is None else clip(currency, MAX_LABEL_CHARS)
 
 
 def currency_label(currency: str | None) -> str:
@@ -232,7 +238,7 @@ def _check_effects(con: duckdb.DuckDBPyConnection, mapping: Mapping) -> None:
 
 def _does_not_add_up(amount: AmountPair, currency: str | None) -> BridgeError:
     return BridgeError(
-        f"The money bridge for {amount.source!r} ({currency_label(currency)}) does not add up to "
+        f"The money bridge for {amount.source!r} ({currency_label(_label(currency))}) does not add up to "
         "the difference between the files, so no amounts are shown. Run the diff again; if this "
         "stays, it is a bug in ReconAgent."
     )
@@ -261,7 +267,7 @@ def finding_effects(
         out[str(fid)].append(
             AmountEffect(
                 amount_column=mapping.amounts[number].source,
-                currency=currency,
+                currency=_label(currency),
                 net=tidy(net),
                 gross=tidy(gross),
             )
@@ -365,8 +371,8 @@ def _control_totals(
         out += [
             ControlTotal(
                 amount_column=amount.source,
-                currency=c,
-                group=str(g),
+                currency=_label(c),
+                group=clip(str(g), MAX_LABEL_CHARS),
                 source=tidy(s),
                 target=tidy(t),
                 difference=tidy(d),
@@ -402,7 +408,7 @@ def bridge(
                 BridgeLine(
                     amount_column=amount.source,
                     target_column=amount.target,
-                    currency=currency,
+                    currency=_label(currency),
                     source=tidy(source),
                     target=tidy(target),
                     difference=tidy(difference),
@@ -430,7 +436,7 @@ def bridge(
 
 def unparsed_text(u: UnparsedAmounts) -> str:
     currency = (
-        f"currency from {u.currency.source} -> {u.currency.target}"
+        f"currency from {quoted(u.currency.source)} -> {quoted(u.currency.target)}"
         if u.currency
         else "no currency column named"
     )
@@ -441,14 +447,14 @@ def unparsed_text(u: UnparsedAmounts) -> str:
         else ""
     )
     return (
-        f"{u.amount_column}: {currency}; source {u.source_blank:,} blank, {u.source_unreadable:,} unreadable; "
+        f"{quoted(u.amount_column)}: {currency}; source {u.source_blank:,} blank, {u.source_unreadable:,} unreadable; "
         f"target {u.target_blank:,} blank, {u.target_unreadable:,} unreadable (each counted as 0){inexact}"
     )
 
 
 def effect_text(e: AmountEffect) -> str:
     return (
-        f"{e.amount_column} ({currency_label(e.currency)}): net {money_text(e.net)}, "
+        f"{quoted(e.amount_column)} ({currency_label(e.currency)}): net {money_text(e.net)}, "
         f"gross {money_text(e.gross)}"
     )
 
@@ -480,7 +486,7 @@ def bridge_table(b: Bridge) -> Table:
     ]
     rows = [
         [
-            f"{x.amount_column} -> {x.target_column}",
+            f"{reveal(x.amount_column)} -> {reveal(x.target_column)}",
             currency_label(x.currency),
             money_text(x.source),
             money_text(x.target),
@@ -496,13 +502,13 @@ def bridge_table(b: Bridge) -> Table:
 
 
 def control_table(b: Bridge) -> Table:
-    by = f"{b.totals_by.source} -> {b.totals_by.target}" if b.totals_by else ""
+    by = f"{reveal(b.totals_by.source)} -> {reveal(b.totals_by.target)}" if b.totals_by else ""
     header = ["Amount", "Currency", by, "Source total", "Target total", "Difference"]
     rows = [
         [
-            c.amount_column,
+            reveal(c.amount_column),
             currency_label(c.currency),
-            reveal(c.group) or "(blank)",
+            quoted(c.group) if c.group == "(blank)" else reveal(c.group) or "(blank)",
             money_text(c.source),
             money_text(c.target),
             money_text(c.difference),

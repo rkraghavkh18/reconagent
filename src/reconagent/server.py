@@ -41,6 +41,7 @@ from .models import (
 )
 from .money import finding_class
 from .review import load_rubric
+from .sql import quoted
 
 INSTRUCTIONS = """\
 ReconAgent compares two versions of a dataset (for example a source system and the system
@@ -131,20 +132,25 @@ class DiscardPrompt(BaseModel):
     discard: bool = Field(description="Discard the findings, reviews and decisions?")
 
 
-async def _confirm_discard(ctx: Context, job_id: str, discard_findings: bool) -> None:
+async def _confirm_discard(
+    ctx: Context, job_id: str, discard_findings: bool, forgets: bool = False
+) -> None:
     """The discard flag comes from the model, so when the client can ask the user, the server
     asks before anything is thrown away. A backup is written either way."""
     if not discard_findings or not _can_ask_user(ctx):
         return
     before = engine.findings_snapshot(job_id)
     at_risk = engine.findings_at_risk(job_id)
-    if not at_risk:
+    rules = engine.rejections_at_risk(job_id) if forgets else []
+    if not at_risk and not rules:
         return
     decided = sum(1 for _, decision, _ in before if decision != "pending")
     answer = await ctx.elicit(
         message=(
             f"ReconAgent: this discards {at_risk} findings, their reviews and {decided} "
-            "decisions (a backup copy is kept). Continue?"
+            "decisions (a backup copy is kept). "
+            + (f"It also forgets that you rejected {', '.join(rules)}. " if rules else "")
+            + "Continue?"
         ),
         schema=DiscardPrompt,
     )
@@ -183,7 +189,7 @@ async def set_mapping(
     mapping discards them with their reviews and decisions, and needs discard_findings=true;
     the user is then asked to confirm when the client supports it."""
     try:
-        await _confirm_discard(ctx, job_id, discard_findings)
+        await _confirm_discard(ctx, job_id, discard_findings, forgets=True)
         return engine.set_mapping(
             job_id, keys, compare, discard_findings, amounts=amounts, totals_by=totals_by
         )
@@ -358,7 +364,7 @@ async def record_decision(
                     f"Marked as: {_marked_as(job_id, finding)}. "
                     f"AI reviewer: {review}.\n"
                     f"The assistant proposes: {decision}.\n"
-                    f'Title written by the assistant: "{finding.title}"'
+                    f"Title written by the assistant: {quoted(finding.title)}"
                 ),
                 schema=DecisionPrompt,
             )
@@ -366,7 +372,7 @@ async def record_decision(
                 raise ValueError("The user did not confirm, so no decision was recorded.")
             decision, note, source = (
                 answer.data.decision,
-                answer.data.note or note,
+                answer.data.note,  # never the assistant's note: the user did not see it
                 CONFIRMED,
             )
         # Saved only if the finding is exactly what the user was shown.

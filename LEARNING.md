@@ -284,6 +284,22 @@ person who has to decide after each load whether the data is ready.
 10. **Libraries are more lenient than your sentence.** "The same date in this format" was not what
     `try_strptime` checked. Compare what a rule says with what the code accepts.
 
+**What the security pass before publishing taught**
+- **The oldest line can hold the worst bug.** The two most serious findings were not in v0.4 at
+  all. A file column called `_KEY` was compared with the diff's own `_key`, because the check
+  was case-sensitive and DuckDB is not. And JSON types were guessed from the first 20,480
+  records, so a later `1.55` and `2.45` both became `2`. Both showed 0 mismatches.
+- **"Every value as text" has to hold for every reader.** It was true for CSV, and the docs said
+  it for all formats. Test a promise once per input format.
+- **An error message is an output.** PyYAML quotes the line it cannot read. For a tool that opens
+  a path the model names, that line could be a password.
+- **Check the harmless-looking step too.** A relayed decision could not change a confirmed one,
+  but it could repeat it, which replaced the label. The next relayed decision then went through.
+- **A fix is new code, so review it too.** The JSON fix also hit Parquet columns that are typed
+  JSON, and made 6 planted differences disappear. A separate reviewer found it, not my tests.
+- **Prove a regression test by running it on the old code.** A test that passes there checks
+  nothing.
+
 **Exercise:** add a rule type `ignore_leading_zeros`. Write down first what it must never match,
 then the test, then the template.
 

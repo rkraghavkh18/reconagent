@@ -222,7 +222,9 @@ appeared to explain, and let slow evidence block the user's decision prompt. Now
 | User decision wins over reviewer verdicts; decided findings cannot be re-reviewed or replaced | a later model action quietly undoing what the user decided |
 | `record_decision` asks the user through MCP elicitation, or labels the decision "relayed by the assistant" | decisions that came from the model alone looking like the user's |
 | `discard_findings=true` required to re-map or re-diff | silently wiping findings and decisions |
+| Repeating a confirmed decision as a relayed one changes nothing; the assistant's own note is never saved with a confirmed decision | the user's confirmation being downgraded first and overturned next; words put in the user's mouth |
 | Per-job lock across threads and processes | lost findings from parallel subagents or two sessions |
+| Output files are written as new files and moved into place | a link planted in a job folder sending a report over another file |
 
 **Money, profiles and comparisons (v0.4)**
 
@@ -231,10 +233,11 @@ appeared to explain, and let slow evidence block the user's decision prompt. Now
 | Effects are written by `run_diff` into a table agent SQL cannot read, and checked against the raw rows whenever they are shown | an amount that came from the model, or a bridge that quietly leaves something out |
 | `apply_profile` shows text written by the server and applies the object it was made from, never the file again | a profile swapped while the prompt is open, or one that describes itself as something else |
 | Hidden characters, unusual spaces and outer or repeated spaces are written as escapes in the confirmation | a rule or column that looks like another one |
-| Rejected rules are stored with the profile | a rejected rule coming back as agreed after the next diff |
+| Rejected rules are stored with the profile, and only the user confirming the profile again, or `discard_findings=true`, drops them | a rejected rule coming back as agreed after the next diff, or after a new mapping |
 | The agreement is labelled "confirmed by you", "relayed by the assistant" or "applied from the command line, not confirmed", and anything but the first is printed next to the agreed count | a profile the model wrote looking like the customer's agreement |
 | Real beats cosmetic and cosmetic beats agreed; agreed findings cannot be replaced or reviewed, only rejected by the user | a broad rule hiding a problem someone found |
-| Profile loading: confined path, 64 KB, `safe_load`, no YAML aliases or tags, limited nesting, no unknown fields, text values only | files outside the project, expansion attacks, `0100` or `NO` changing meaning |
+| Profile loading: confined path, 64 KB, `safe_load`, no YAML aliases or tags, limited nesting, no unknown fields, text values only; only `.yaml` and `.yml`, and errors give a line number, not the line | files outside the project, expansion attacks, `0100` or `NO` changing meaning, a password file read back through an error |
+| Currency and group labels are capped at 200 characters; column names in sentences are quoted | one huge cell flooding the model's context; a column name posing as a sentence of the report |
 | Comparison: a cause is clear only when affected records could be checked; "fixed" also says how many of them still differ | "fixed" because records vanished, or because the evidence only fitted its own load |
 | Several jobs are always locked in the same order | two comparisons blocking each other |
 
@@ -247,6 +250,7 @@ appeared to explain, and let slow evidence block the user's decision prompt. Now
 | `checks.sql` starts with external access off and settings locked | `COPY`, `ATTACH` or file reads if anything slips into the file |
 | Rejected findings listed with who rejected them; uncompared columns named in the headline | findings or gaps disappearing without a trace |
 | HTML escaped, Markdown escaped, code fences longer than any backtick run | script or Markdown injection from column names and model text |
+| Terminal output shows control characters in names as escapes, also in errors | a column name moving the cursor and rewriting the mismatch count |
 
 **Supply chain:** `uv run --frozen --no-dev` (no silent re-locking); the package builds with
 uv's bundled `uv_build` backend, so nothing is downloaded and run from PyPI at install time
@@ -256,7 +260,10 @@ pinned to commit SHAs; Docker base images pinned by digest.
 **Inputs:** besides confinement to the project folder, hidden files and hidden folders inside
 it (`.env`, `.claude`, `.git`, `.mcp.json`) are never loaded; row counts (checked from
 Parquet metadata before loading) and value lengths are capped; composite keys escape `|`
-and `\` so records from the two files cannot collide; discarding findings asks the user when
+and `\` so records from the two files cannot collide; a column called `_key` in any case is
+refused, because the diff uses that name; JSON values are read as written, never typed from a
+sample, so a late decimal is not rounded and date-like text is not rewritten;
+an error about a file that cannot be loaded gives the reason, never the line; discarding findings asks the user when
 the client supports it and always keeps a backup.
 
 **Threat model boundary.** ReconAgent protects against a model that is steered by the data

@@ -73,6 +73,8 @@ ENVIRONMENT_FUNCTIONS = frozenset(
         "version",
         "txid_current",
         "nextval",
+        "setval",
+        "index_key",
         "currval",
         "query",
         "query_table",
@@ -508,6 +510,7 @@ def one_line(text: object) -> str:
 # Printable according to Unicode, but drawn as nothing or as a blank.
 _LOOKS_BLANK = frozenset(
     [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0]
+    + [0x13441, 0x13442, 0x16FE4, 0x1D159]
     + [*range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)]
 )
 
@@ -524,11 +527,19 @@ def reveal(text: str) -> str:
         visible = ch != " " and ch.isprintable() and ord(ch) not in _LOOKS_BLANK
         if split_accents and unicodedata.category(ch).startswith("M"):
             visible = False
+        if unicodedata.normalize("NFC", ch) != ch:  # the Kelvin sign, drawn exactly like a K
+            visible = False
         if visible or plain_space:
             out.append(ch)
         else:
             out.append(f"\\u{ord(ch):04x}" if ord(ch) < 0x10000 else f"\\U{ord(ch):08x}")
     return "".join(out)
+
+
+def quoted(text: object) -> str:
+    """Text from a file, in quotes it cannot close, with nothing hidden or tidied away."""
+    escaped = str(text).replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{reveal(escaped)}"'
 
 
 def to_cell(value: Any) -> Cell:

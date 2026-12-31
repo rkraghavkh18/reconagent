@@ -18,9 +18,10 @@ from dataclasses import dataclass, field
 import duckdb
 
 from .customer_profile import agreement_text, is_confirmed, job_bridge, rejected_rules
-from .jobs import Job
+from .jobs import Job, write_text
 from .models import (
     AgreedInLatest,
+    AppliedProfile,
     Bridge,
     CauseComparison,
     CauseState,
@@ -40,7 +41,7 @@ from .money import (
     unparsed_text,
 )
 from .report import BRIDGE_NOTE, CSS, html_table, integrity, md, md_table, rule_results
-from .sql import SQLRejected, clip, execute, one_line, ql, reveal, sandbox
+from .sql import SQLRejected, clip, execute, one_line, ql, quoted, sandbox
 from .verify import active, evidence_ids_sql, valid_body
 
 MIN_LOADS, MAX_LOADS = 2, 5
@@ -264,9 +265,10 @@ def _states(loads: list[_Load], cause: _Cause) -> list[CauseState]:
 
 
 def _status(
-    states: list[CauseState], agreed_now: bool, already: list[int]
+    states: list[CauseState], agreed_now: bool, already: list[int], unconfirmed: str
 ) -> tuple[LoadStatus, str]:
-    """already: how many of the latest load's mismatches of this cause each load has."""
+    """already: how many of the latest load's mismatches of this cause each load has.
+    unconfirmed: who agreed in the latest load, unless the user confirmed it directly."""
     now = states[-1]
     if now.state == "unknown":
         return "not testable", now.detail
@@ -280,7 +282,7 @@ def _status(
         return "fixed", detail
     rows = f"{now.mismatches:,} mismatches"
     if agreed_now:
-        return "agreed", f"{rows}, all covered by agreed rules"
+        return "agreed", f"{rows}, all covered by agreed rules{unconfirmed}"
     known = [s for s in states[:-1] if s.state != "unknown"]
     if not any(s.state == "open" for s in known):
         seen = [f"{n:,} in load {i}" for i, n in enumerate(already, start=1) if n]
@@ -295,6 +297,10 @@ def _status(
             "where this cause was clear"
         )
     return "back", rows
+
+
+def _unconfirmed(profile: AppliedProfile | None) -> str:
+    return "" if profile is None or is_confirmed(profile) else f" ({agreement_text(profile)})"
 
 
 def _class_ids(load: _Load, wanted: str) -> set[str]:
@@ -341,21 +347,29 @@ def _warnings(loads: list[_Load], left_out: list[str], same_amounts: bool) -> li
     if left_out:
         out.append(
             "Not every load compared these source columns, so they are left out here: "
-            + ", ".join(left_out)
+            + ", ".join(map(quoted, left_out))
             + "."
         )
     # A renamed column is normal, but comparing another target column can also make a problem
     # disappear, so it is always said.
-    targets: list[dict[str, str]] = []
+    targets: list[dict[str, list[str]]] = []
     for x in loads:
         assert x.meta.mapping is not None
-        targets.append({**_compared(x.meta), **{k.source: k.target for k in x.meta.mapping.keys}})
+        # A key column can be compared as well, with another target column.
+        pairs = {(p.source, p.target) for p in x.meta.mapping.keys + x.meta.mapping.compare}
+        used: dict[str, list[str]] = {}
+        for source, target in sorted(pairs):
+            used.setdefault(source, []).append(target)
+        targets.append(used)
     for column in [c for c in targets[0] if all(c in t for t in targets)]:
         names = [t[column] for t in targets]
-        if len(set(names)) > 1:
+        if any(n != names[0] for n in names):
             out.append(
-                f"Source column {reveal(column)} was compared with different target columns: "
-                + ", ".join(f"{reveal(n)} in load {i}" for i, n in enumerate(names, start=1))
+                f"Source column {quoted(column)} was compared with different target columns: "
+                + ", ".join(
+                    f"{' and '.join(map(quoted, n))} in load {i}"
+                    for i, n in enumerate(names, start=1)
+                )
                 + ". A change in its mismatches may only come from that."
             )
     hashes = [x.meta.profile.sha256 if x.meta.profile else "" for x in loads]
@@ -408,7 +422,10 @@ def compare_loads(jobs: list[Job]) -> Comparison:
             raise ValueError(
                 "The jobs do not use the same source key columns in the same order, so their "
                 "records cannot be matched: "
-                + "; ".join(f"{j.job_id}: {', '.join(k)}" for j, k in zip(jobs, keys, strict=True))
+                + "; ".join(
+                    f"{j.job_id}: {', '.join(map(quoted, k))}"
+                    for j, k in zip(jobs, keys, strict=True)
+                )
             )
         with ExitStack() as stack:
             loads = []
@@ -421,8 +438,8 @@ def compare_loads(jobs: list[Job]) -> Comparison:
         folder = jobs[-1].dir
         paths = (folder / "comparison.html", folder / "comparison.md")
         result.html, result.markdown = (str(p) for p in paths)
-        paths[0].write_text(_html(result), "utf-8")
-        paths[1].write_text(_markdown(result), "utf-8")
+        write_text(paths[0], _html(result))
+        write_text(paths[1], _markdown(result))
     return result
 
 
@@ -452,6 +469,7 @@ def _compare(loads: list[_Load]) -> Comparison:
             states,
             bool(now) and set(now) <= agreed_ids,
             [_already_there(x, now) for x in loads[:-1]] if now else [],
+            _unconfirmed(latest.meta.profile),
         )
         causes.append(
             CauseComparison(
@@ -466,7 +484,13 @@ def _compare(loads: list[_Load]) -> Comparison:
         loads=summaries,
         causes=causes,
         agreed=[
-            AgreedInLatest(rule_id=r.rule_id, type=r.type, matched=r.matched, warning=r.warning)
+            AgreedInLatest(
+                rule_id=r.rule_id,
+                type=r.type,
+                matched=r.matched,
+                unconfirmed=_unconfirmed(latest.meta.profile),
+                warning=r.warning,
+            )
             for r in rule_results(latest.con, latest.meta)
             if not r.rejected and r.finding_id not in latest.broken
         ],
@@ -509,6 +533,7 @@ def causes_table(c: Comparison) -> Table:
     blank = [""] * (len(c.loads) - 1)
     for a in c.agreed:
         detail = "matched nothing" if not a.matched else f"{a.matched:,} mismatches"
+        detail += a.unconfirmed
         rows.append(
             [
                 f"Agreed rule {a.rule_id} ({a.type})",

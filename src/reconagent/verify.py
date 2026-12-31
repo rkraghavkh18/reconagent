@@ -74,7 +74,7 @@ def frozen_fingerprint(con: duckdb.DuckDBPyConnection, finding_id: str) -> tuple
     return int(row[0]), int(row[1])
 
 
-def _has_evidence_table(con: duckdb.DuckDBPyConnection) -> bool:
+def has_evidence_table(con: duckdb.DuckDBPyConnection) -> bool:
     row = con.execute(
         "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'evidence'"
     ).fetchone()
@@ -89,7 +89,7 @@ def coverage(con: duckdb.DuckDBPyConnection, findings: list[Finding]) -> Coverag
     """How much is explained, counted only from frozen, verified id sets."""
     live = active(findings)
     total = int(execute(con, "SELECT count(*) FROM mismatches")[1][0][0])
-    have = _has_evidence_table(con)
+    have = has_evidence_table(con)
 
     def explained_ids(subset: list[Finding]) -> str:
         if not have or not subset:
@@ -257,7 +257,7 @@ def verify_and_save(
                     [ids],
                 ).fetchall()
             ]
-            if _has_evidence_table(con):
+            if has_evidence_table(con):
                 others = [f for f in active(meta.findings) if f.finding_id != replace_id]
                 for fid, shared in con.execute(
                     "SELECT finding_id, count(*) FROM evidence WHERE finding_id IN "
